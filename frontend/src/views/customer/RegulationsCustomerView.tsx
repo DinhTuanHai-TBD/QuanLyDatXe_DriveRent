@@ -1186,7 +1186,7 @@ export const RegulationsCustomerView: React.FC = () => {
                           <h3 className="font-black text-xs sm:text-base text-slate-900 text-balance">
                             {item.title}
                           </h3>
-                          <span className="text-[10px] sm:text-xs font-bold px-2 sm:px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-900 border border-sky-200">
+                          <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-900 border border-sky-200">
                             {item.tag}
                           </span>
                         </div>
@@ -1213,6 +1213,39 @@ export const RegulationsCustomerView: React.FC = () => {
                             </li>
                           ))}
                         </ul>
+
+                        {/* Banner ảnh minh họa chuyên đề */}
+                        {item.id === 1 && (
+                          <div className="relative rounded-xl sm:rounded-2xl overflow-hidden aspect-[21/9] sm:aspect-[24/9] border border-sky-100 shadow-2xs mt-2">
+                            <img
+                              src={nhatrangCurveBg}
+                              alt="Bảo hiểm vật chất 2 chiều an tâm trên mọi cung đường biển Khánh Hòa"
+                              className="w-full h-full object-cover"
+                              loading="lazy"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent flex items-end p-2.5 sm:p-3 pointer-events-none">
+                              <span className="text-white text-[11px] sm:text-xs font-bold drop-shadow-sm flex items-center gap-1.5">
+                                🛡️ Bảo hiểm vật chất 2 chiều an tâm trên mọi cung đường biển Khánh Hòa
+                              </span>
+                            </div>
+                          </div>
+                        )}
+
+                        {item.id === 3 && (
+                          <div className="relative rounded-xl sm:rounded-2xl overflow-hidden aspect-[21/9] sm:aspect-[24/9] border border-sky-100 shadow-2xs mt-2">
+                            <img
+                              src={carInteriorClean}
+                              alt="Xe luôn được khử khuẩn, vệ sinh sạch sẽ và kiểm tra xăng/pin rõ ràng"
+                              className="w-full h-full object-cover"
+                              loading="lazy"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent flex items-end p-2.5 sm:p-3 pointer-events-none">
+                              <span className="text-white text-[11px] sm:text-xs font-bold drop-shadow-sm flex items-center gap-1.5">
+                                ✨ Xe luôn được khử khuẩn, vệ sinh sạch sẽ và kiểm tra xăng/pin rõ ràng
+                              </span>
+                            </div>
+                          </div>
+                        )}
 
                         {item.csgtLink && (
                           <div className="pt-1">
@@ -1303,16 +1336,20 @@ export const RegulationsCustomerView: React.FC = () => {
         {/* ===================================================================== */}
         {/* SECTION 5: HOTLINE CTA GỌN GÀNG 1 DÒNG                                */}
         {/* ===================================================================== */}
-        <section className="rounded-2xl sm:rounded-3xl bg-slate-900 p-5 sm:p-8 text-white border border-slate-800 shadow-md flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-5 text-center md:text-left">
-          <div className="space-y-1 max-w-[58ch]">
+        <section className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-slate-900 p-5 sm:p-8 text-white border border-slate-800 shadow-md flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-5 text-center md:text-left">
+          <div
+            className="absolute inset-0 opacity-20 bg-cover bg-center pointer-events-none mix-blend-overlay"
+            style={{ backgroundImage: `url(${nhatrangCurveBg})` }}
+          />
+          <div className="relative z-10 space-y-1 max-w-[58ch]">
             <h2 className="text-base sm:text-xl font-black text-white text-balance">
               Cần Kiểm Tra Bằng Quốc Tế Hoặc Xuất Hóa Đơn VAT?
             </h2>
             <p className="text-xs sm:text-sm text-sky-100 leading-[1.6] text-pretty">
-              Điều phối viên hỗ trợ trực tiếp 24/7 trong 30 giây.
+              Điều phối viên hỗ trợ trực tiếp 24/7, phản hồi nhanh chóng.
             </p>
           </div>
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 sm:gap-3 shrink-0 w-full md:w-auto">
+          <div className="relative z-10 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 sm:gap-3 shrink-0 w-full md:w-auto">
             <a
               href={`tel:${hotline.replace(/\s+/g, '')}`}
               className="w-full sm:w-auto min-h-[44px] sm:min-h-[48px] px-5 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-sky-800 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm border border-sky-600/60 transition-all flex items-center justify-center gap-2"
@@ -1397,7 +1434,7 @@ export const RegulationsCustomerView: React.FC = () => {
                         <div className="text-[11px] sm:text-xs text-slate-600">{c.nameEn}</div>
                       </div>
                     </div>
-                    <span className="text-[10px] sm:text-[11px] font-bold px-2 sm:px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-800">
+                    <span className="text-xs font-bold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-800">
                       {c.groupBadge}
                     </span>
                   </button>
