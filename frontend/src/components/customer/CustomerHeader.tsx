@@ -98,9 +98,9 @@ export const CustomerHeader: React.FC = () => {
           : 'bg-transparent border-b border-white/20'
       }`}
     >
-      {/* Thanh thông tin trên cùng (Trong suốt ở đầu trang -> Mờ khi kéo xuống) */}
+      {/* Thanh thông tin trên cùng (Ẩn trên mobile nhỏ để navbar gọn gàng, hiển thị từ tablet sm:block) */}
       <div
-        className={`relative z-30 text-xs py-1.5 px-4 sm:px-8 transition-colors duration-300 ${
+        className={`hidden sm:block relative z-30 text-xs py-1.5 px-4 sm:px-8 transition-colors duration-300 ${
           isScrolled
             ? 'bg-white/70 backdrop-blur-md border-b border-slate-100/80 text-slate-600'
             : 'bg-transparent border-b border-white/10 text-slate-800'
@@ -346,7 +346,7 @@ export const CustomerHeader: React.FC = () => {
 
 
       {/* 2. CỤM TIỆN ÍCH NỔI GÓC PHẢI MÀN HÌNH (SCROLL TO TOP & HOTLINE 24/7) */}
-      <aside aria-label="Floating Actions" className="fixed bottom-6 right-6 z-50 select-none flex flex-col items-end gap-3 pointer-events-none">
+      <aside aria-label="Floating Actions" className="fixed bottom-4 right-3 sm:bottom-6 sm:right-6 z-40 select-none flex flex-col items-end gap-2.5 sm:gap-3 pointer-events-none">
         
         {/* Nút Cuộn Lên Đầu Trang (Tự động hiển thị khi lướt xuống > 280px) */}
         <button

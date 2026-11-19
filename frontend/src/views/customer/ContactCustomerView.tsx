@@ -4,45 +4,40 @@ import {
   MapPin,
   Phone,
   Clock,
-  ShieldCheck,
   CheckCircle2,
   Send,
-  Car,
-  Bike,
-  Users,
   Sparkles,
   ExternalLink,
   MessageSquare,
-  Mail,
   User,
   PhoneCall,
   ChevronDown,
-  Wrench,
   Navigation,
-  HelpCircle,
-  Zap,
   LocateFixed,
   Building2,
   QrCode,
   Plane,
   Train,
-  FileText
+  FileText,
+  Users,
+  LifeBuoy,
+  ArrowRight,
+  Mail
 } from 'lucide-react';
 
 import nhaTrangCoastalBay from '../../assets/images/nha_trang_coastal_bay.jpg';
 
-export const ContactCustomerView: React.FC = () => {
-  const { settings, showToast, t } = useApp();
+type StationId = 'showroom' | 'airport' | 'train';
 
-  const brandName = settings?.brandTitle || settings?.storeName || 'DriveRent Nha Trang';
-  const address = settings?.address || '25 Lê Lợi, Phường Xương Huân, TP. Nha Trang, Tỉnh Khánh Hòa';
+export const ContactCustomerView: React.FC = () => {
+  const { settings, showToast } = useApp();
+
   const hotline = settings?.hotline || '0905 888 999';
   const email = settings?.email || 'hotro@driverent.vn';
 
   // Form state
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
-  const [emailInput, setEmailInput] = useState('');
   const [vehicleInterest, setVehicleInterest] = useState<'car' | 'motorbike' | 'chauffeur'>('car');
   const [message, setMessage] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -52,10 +47,10 @@ export const ContactCustomerView: React.FC = () => {
   const [isLocating, setIsLocating] = useState(false);
   const [gpsLocation, setGpsLocation] = useState<{ lat: number; lng: number } | null>(null);
 
-  // Active Station (Showroom / Cam Ranh Airport / Nha Trang Railway Station)
-  const [selectedStation, setSelectedStation] = useState<'showroom' | 'airport' | 'train'>('showroom');
+  // Progressive Disclosure: Tab 3 trạm bàn giao
+  const [selectedStation, setSelectedStation] = useState<StationId>('showroom');
 
-  // FAQ Accordion State (first open by default)
+  // Progressive Disclosure: FAQ Accordion
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
   // Submitted ticket summary
@@ -67,16 +62,28 @@ export const ContactCustomerView: React.FC = () => {
     gps?: { lat: number; lng: number };
   } | null>(null);
 
-  // 3 Key delivery stations in Nha Trang
+  // 1. 4 ĐIỂM NHẤN DỊCH VỤ NỔI BẬT (KHÔNG CAM KẾT CỨNG THỜI GIAN)
+  const contactMetrics = [
+    { value: 'Nhanh Chóng', label: 'Tiếp nhận cuộc gọi 24/7', icon: PhoneCall, accent: 'text-rose-800 bg-rose-100' },
+    { value: 'Kịp Thời', label: 'Cứu hộ lưu động Nha Trang', icon: LifeBuoy, accent: 'text-sky-800 bg-sky-100' },
+    { value: 'Phản Hồi Sớm', label: 'Tư vấn Zalo & WhatsApp', icon: MessageSquare, accent: 'text-emerald-800 bg-emerald-100' },
+    { value: 'Linh Hoạt', label: 'Giao nhận Sân bay CXR', icon: Plane, accent: 'text-cyan-800 bg-cyan-100' }
+  ];
+
+  // 2. 3 TRẠM BÀN GIAO TRỌNG ĐIỂM (TINH GỌN BULLET IN ĐẬM)
   const stations = [
     {
       id: 'showroom' as const,
+      tabLabel: 'Showroom 25 Lê Lợi',
       name: 'Showroom Trung Tâm Lê Lợi',
-      badge: 'Trạm Chính',
-      badgeColor: 'bg-sky-100 text-sky-800 border-sky-200',
+      badge: 'Trạm chính',
+      benefit: 'Xem xe trực tiếp, làm thủ tục và nhận chìa khóa nhanh gọn.',
       address: '25 Lê Lợi, P. Xương Huân, TP. Nha Trang',
-      landmark: 'Góc ngã 4 Lê Lợi - Phan Chu Trinh (Cách Chợ Đầm 300m, Biển Trần Phú 400m)',
-      hours: '06:00 - 22:00 hàng ngày',
+      hours: '06:00 – 22:00 hằng ngày',
+      bullets: [
+        { lead: 'Vị trí trung tâm:', text: 'Ngã 4 Lê Lợi – Phan Chu Trinh, cách biển khoảng 400m.' },
+        { lead: 'Bãi đỗ thuận tiện:', text: 'Không gian rộng rãi để khách đến xem và nhận xe.' }
+      ],
       icon: Building2,
       mapQuery: '25%20L%C3%AA%20L%E1%BB%A3i%2C%20X%C6%B0%C6%A1ng%20Hu%C3%A2n%2C%20Nha%20Trang%2C%20Kh%C3%A1nh%20H%C3%B2a',
       directionsUrl: 'https://www.google.com/maps/dir/?api=1&destination=25+L%C3%AA+L%E1%BB%A3i,+X%C6%B0%C6%A1ng+Hu%C3%A2n,+Nha+Trang,+Kh%C3%A1nh+H%C3%B2a',
@@ -84,12 +91,16 @@ export const ContactCustomerView: React.FC = () => {
     },
     {
       id: 'airport' as const,
-      name: 'Sân bay Quốc tế Cam Ranh (CXR)',
-      badge: 'Giao Sảnh Ga Đến',
-      badgeColor: 'bg-indigo-100 text-indigo-800 border-indigo-200',
-      address: 'Cổng Ga Đến Quốc Nội (T1) & Quốc Tế (T2), Sân bay Cam Ranh',
-      landmark: 'Nhân viên trực tiếp đón khách tại sảnh đến, kiểm tra và bàn giao xe trong 10 phút',
-      hours: 'Phục vụ 24/7 theo số hiệu chuyến bay hạ cánh',
+      tabLabel: 'Sân bay Cam Ranh',
+      name: 'Sân Bay Quốc Tế Cam Ranh (CXR)',
+      badge: 'Giao sảnh sân bay',
+      benefit: 'Hỗ trợ đón nhận xe linh hoạt theo lịch trình chuyến bay thực tế.',
+      address: 'Cổng Ga Đến Quốc Nội (T1) & Quốc Tế (T2), Cam Ranh',
+      hours: 'Linh hoạt theo giờ bay',
+      bullets: [
+        { lead: 'Đón tại ga đến:', text: 'Nhân viên hẹn đón tại khu vực Cột 3–5 cửa ra sảnh.' },
+        { lead: 'Bàn giao nhanh chóng:', text: 'Hỗ trợ sắp xếp hành lý thuận tiện tại bãi đỗ đối diện.' }
+      ],
       icon: Plane,
       mapQuery: 'Cam%20Ranh%20International%20Airport%2C%20Khanh%20Hoa',
       directionsUrl: 'https://www.google.com/maps/dir/?api=1&destination=Cam+Ranh+International+Airport,+Khanh+Hoa',
@@ -97,12 +108,16 @@ export const ContactCustomerView: React.FC = () => {
     },
     {
       id: 'train' as const,
+      tabLabel: 'Ga Nha Trang',
       name: 'Ga Đường Sắt Nha Trang',
       badge: 'Quảng Trường 19/8',
-      badgeColor: 'bg-cyan-100 text-cyan-800 border-cyan-200',
+      benefit: 'Thuận tiện đón nhận xe nhanh chóng ngay khu vực cổng ga.',
       address: '17 Thái Nguyên, P. Phước Tân, TP. Nha Trang',
-      landmark: 'Cổng ga trung tâm, đón khách tàu hỏa Bắc - Nam, giao xe nhanh 10 phút sau khi tàu dừng',
-      hours: '06:00 - 22:00 (Linh hoạt theo lịch trình tàu)',
+      hours: '06:00 – 22:00 theo giờ tàu',
+      bullets: [
+        { lead: 'Đón tàu Bắc – Nam:', text: 'Linh hoạt điều chỉnh giờ gặp theo lịch tàu đến thực tế.' },
+        { lead: 'Bàn giao tiện lợi:', text: 'Hỗ trợ giao nhận xe nhanh gọn ngay tại khu vực cổng ga.' }
+      ],
       icon: Train,
       mapQuery: 'Ga%20Nha%20Trang%2C%20Th%C3%A1i%20Nguy%C3%AAn%2C%20Nha%20Trang',
       directionsUrl: 'https://www.google.com/maps/dir/?api=1&destination=Ga+Nha+Trang,+Th%C3%A1i+Nguy%C3%AAn,+Nha+Trang',
@@ -116,27 +131,27 @@ export const ContactCustomerView: React.FC = () => {
   const quickTags = [
     {
       id: 'sos',
-      label: '🆘 Cứu hộ sự cố khẩn cấp',
+      label: '🆘 Cứu hộ khẩn cấp',
       category: 'car' as const,
-      presetMsg: 'Tôi cần hỗ trợ cứu hộ xe gặp sự cố (thủng lốp / ắc quy / chết máy) tại Nha Trang.'
+      presetMsg: 'Tôi cần cứu hộ xe gặp sự cố (thủng lốp / ắc quy / chết máy) tại Nha Trang.'
     },
     {
       id: 'airport',
-      label: '✈️ Đón tiễn Sân bay Cam Ranh',
+      label: '✈️ Giao xe Sân bay CXR',
       category: 'car' as const,
-      presetMsg: 'Tôi cần hỗ trợ giao xe tại Sân bay Quốc tế Cam Ranh theo mã chuyến bay.'
+      presetMsg: 'Tôi cần giao xe tại Sân bay Cam Ranh theo mã chuyến bay.'
     },
     {
       id: 'family',
-      label: '🚗 Thuê ô tô tự lái du lịch',
+      label: '🚗 Tư vấn ô tô tự lái',
       category: 'car' as const,
-      presetMsg: 'Tôi cần tư vấn thủ tục và nhận xe ô tô tự lái tại khách sạn nội thành Nha Trang.'
+      presetMsg: 'Tôi cần tư vấn thuê ô tô tự lái giao tận khách sạn Nha Trang.'
     },
     {
       id: 'bike',
-      label: '🛵 Thuê xe máy vi vu nội ô',
+      label: '🛵 Thuê xe máy / điện',
       category: 'motorbike' as const,
-      presetMsg: 'Tôi muốn tư vấn thuê xe máy / xe máy điện giao tận nơi tại khách sạn.'
+      presetMsg: 'Tôi muốn thuê xe máy / xe điện VinFast giao tận nơi.'
     }
   ];
 
@@ -152,7 +167,7 @@ export const ContactCustomerView: React.FC = () => {
     }
   };
 
-  // Helper auto-format Vietnamese phone numbers
+  // Auto-format Vietnamese phone numbers
   const formatPhoneNumber = (val: string) => {
     const raw = val.replace(/[^\d+]/g, '');
     if (raw.startsWith('+84')) {
@@ -182,12 +197,12 @@ export const ContactCustomerView: React.FC = () => {
         setIsLocating(false);
         showToast(`Đã xác định vị trí vệ tinh: ${lat}, ${lng}`, 'success');
 
-        const gpsNote = `[Tọa độ GPS sự cố: ${lat}, ${lng}]`;
+        const gpsNote = `[Tọa độ GPS: ${lat}, ${lng}]`;
         setMessage((prev) => (prev.includes(gpsNote) ? prev : `${prev ? prev + '\n' : ''}${gpsNote}`));
       },
       () => {
         setIsLocating(false);
-        showToast('Chưa thể lấy vị trí. Vui lòng cấp quyền truy cập vị trí trên trình duyệt.', 'error');
+        showToast('Chưa thể lấy vị trí. Vui lòng cấp quyền truy cập vị trí.', 'error');
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
@@ -208,441 +223,413 @@ export const ContactCustomerView: React.FC = () => {
       gps: gpsLocation || undefined
     });
     setIsSubmitted(true);
-    showToast('Đã gửi thông tin! Đội ngũ điều phối sẽ liên hệ lại ngay.', 'success');
+    showToast('Đã gửi thông tin! Điều phối viên sẽ liên hệ lại sớm nhất.', 'success');
   };
 
-  // Concise FAQs under 2 sentences
+  // FAQ Kim tự tháp ngược (Kết luận in đậm ngay dòng đầu, không cam kết cứng)
   const faqs = [
     {
-      q: 'Khách hạ cánh đêm sau 22:00 tại Sân bay Cam Ranh có được bàn giao xe không?',
-      a: 'Có. Đội ngũ DriveRent trực sảnh 24/7 theo số hiệu chuyến bay thực tế của quý khách mà không tính phụ phí đêm.'
+      q: 'Hạ cánh tối muộn tại Cam Ranh có hỗ trợ giao xe không?',
+      lead: 'Có — Hỗ trợ giao nhận linh hoạt cả khung giờ tối muộn.',
+      detail: 'Bạn chỉ cần gửi số hiệu chuyến bay để điều phối viên sắp xếp đón xe nhanh chóng.'
     },
     {
-      q: 'Dịch vụ giao nhận xe tận sảnh khách sạn hoặc resort có tính thêm phí không?',
-      a: 'Hoàn toàn miễn phí 100% trong phạm vi nội thành Nha Trang cho tất cả các đơn thuê xe từ 1 ngày trở lên.'
+      q: 'Có hỗ trợ giao xe tận khách sạn nội thành Nha Trang không?',
+      lead: 'Có — Giao nhận tận nơi nhanh gọn tại khu vực nội thành.',
+      detail: 'Vui lòng nhắn tên khách sạn và lịch trình để nhân viên tư vấn phương án giao xe thuận tiện nhất.'
     },
     {
-      q: 'Nếu xe gặp sự cố thủng lốp hoặc chết máy trên đường thì liên hệ bằng cách nào?',
-      a: 'Quý khách hãy gọi ngay Hotline 0905 888 999 hoặc bấm nút gửi GPS trên trang web; đội cứu hộ sẽ có mặt trong 15–20 phút để hỗ trợ miễn phí.'
+      q: 'Xe gặp sự cố giữa đường thì gọi cứu hộ thế nào?',
+      lead: `Gọi ngay ${hotline} hoặc bấm nút gửi GPS bên trên.`,
+      detail: 'Đội kỹ thuật lưu động sẽ tiếp nhận và di chuyển hỗ trợ bạn trong thời gian sớm nhất.'
     },
     {
-      q: 'Khách hàng đoàn thể, công tác cần xuất hóa đơn VAT điện tử thì thủ tục ra sao?',
-      a: 'Quý khách chỉ cần gửi mã số thuế và thông tin công ty qua Zalo hoặc Email; hóa đơn điện tử hợp lệ sẽ được xuất và gửi trong ngày.'
+      q: 'Khách công tác cần xuất hóa đơn VAT điện tử thì sao?',
+      lead: 'Hỗ trợ xuất hóa đơn VAT điện tử nhanh chóng.',
+      detail: `Bạn chỉ cần gửi mã số thuế và thông tin công ty qua Zalo hoặc email ${email}.`
     }
   ];
 
   return (
-    <div className="bg-slate-50 min-h-screen text-slate-900 pb-20 space-y-10 sm:space-y-12">
-      
-      {/* ========================================================================= */}
-      {/* SECTION 1: HERO COVER WIDE PANORAMA 1440PX                                */}
-      {/* ========================================================================= */}
-      <section
-        className="relative overflow-hidden w-full min-h-[380px] sm:min-h-[420px] flex flex-col justify-center px-4 sm:px-6 lg:px-8 py-10 sm:py-14 border-b border-sky-200/80 shadow-xs"
-        style={{
-          backgroundImage: `url(${nhaTrangCoastalBay})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center 38%'
-        }}
-      >
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/90 via-sky-950/85 to-slate-950/90 pointer-events-none" />
+    <div className="w-full bg-slate-50 min-h-screen text-slate-900">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 py-8 sm:py-12 space-y-14 sm:space-y-16">
 
-        <div className="max-w-[1440px] w-full mx-auto relative z-10 text-center space-y-4 my-auto">
-          {/* Eyebrow Badge */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 text-cyan-300 border border-white/20 backdrop-blur-md text-xs font-bold shadow-xs">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
-            </span>
-            <span className="tracking-wide uppercase font-black">
-              TRUNG TÂM ĐIỀU HÀNH &amp; CỨU HỘ 24/7 &bull; NHA TRANG
-            </span>
-          </div>
-
-          <div className="space-y-2.5">
-            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white leading-tight uppercase drop-shadow-md">
-              Kênh Liên Hệ &bull; Điều Phối &amp; Cứu Hộ Giao Thông
-            </h1>
-            <p className="text-xs sm:text-sm md:text-base font-medium text-slate-200 max-w-3xl mx-auto drop-shadow-sm leading-relaxed">
-              Tổng đài tiếp nhận yêu cầu giao nhận xe tận nơi, cứu hộ kỹ thuật lưu động và hỗ trợ pháp lý du khách 24/7 toàn tỉnh Khánh Hòa.
-            </p>
-          </div>
-
-          {/* 3 Quick Commitment Pills */}
-          <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 text-xs font-black">
-            <div className="px-3.5 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 backdrop-blur-md flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>Bắt máy sau 3 tiếng chuông</span>
-            </div>
-            <div className="px-3.5 py-1.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 backdrop-blur-md flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
-              <span>Cứu hộ nội thành &lt; 20 phút</span>
-            </div>
-            <div className="px-3.5 py-1.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 backdrop-blur-md flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-cyan-400 shrink-0" />
-              <span>Trực sảnh Sân bay Cam Ranh 24/7</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Main Container 1440px chứa các Section độc lập */}
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 space-y-10 sm:space-y-12">
-        
         {/* ========================================================================= */}
-        {/* SECTION 2: ĐƯỜNG DÂY NÓNG & KÊNH KẾT NỐI TRỰC TIẾP                        */}
+        {/* 1. HERO KIM TỰ THÁP NGƯỢC + 4 ĐIỂM NHẤN NỔI BẬT                           */}
         {/* ========================================================================= */}
-        <section className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-8 shadow-xs space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-4">
-            <div>
-              <span className="text-xs font-black text-sky-700 uppercase tracking-wider block">
-                Kênh liên hệ trực tiếp
-              </span>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-0.5">
-                Đường Dây Nóng Khẩn Cấp &amp; Hỗ Trợ Đa Kênh
-              </h2>
-            </div>
-            <span className="text-xs font-semibold text-slate-500">
-              Phục vụ liên tục 24/7 &bull; Không nghỉ Lễ, Tết
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            
-            {/* Card 1: Tổng đài SOS 24/7 */}
-            <div className="rounded-2xl border-2 border-rose-200 bg-rose-50/20 p-5 sm:p-6 flex flex-col justify-between space-y-5">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between pb-3 border-b border-rose-200/80">
-                  <div className="flex items-center gap-2">
-                    <span className="relative flex h-2.5 w-2.5">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-600" />
-                    </span>
-                    <h3 className="font-black text-slate-900 text-base">Tổng Đài Cứu Hộ SOS</h3>
-                  </div>
-                  <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-600 text-white">
-                    24/7 Toàn Tỉnh
-                  </span>
-                </div>
-
-                <p className="text-xs text-slate-600 leading-relaxed font-normal">
-                  Chuyên tiếp nhận sự cố kỹ thuật dọc đường (thủng lốp, hết bình, chết máy) và hỗ trợ đổi chuyến bay khẩn cấp.
+        <section className="space-y-6">
+          <div className="relative rounded-3xl overflow-hidden border border-sky-200/80 shadow-sm bg-gradient-to-br from-sky-950 via-sky-900 to-slate-900 text-white p-6 sm:p-10 lg:p-12">
+            <div
+              className="absolute inset-0 opacity-20 bg-cover bg-center pointer-events-none mix-blend-overlay"
+              style={{ backgroundImage: `url(${nhaTrangCoastalBay})` }}
+            />
+            <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+              <div className="max-w-[60ch] space-y-3">
+                <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white leading-tight text-balance">
+                  Liên Hệ &amp; Hỗ Trợ Nhanh Tại Nha Trang
+                </h1>
+                <p className="text-sm sm:text-base text-sky-100 leading-[1.6] text-pretty">
+                  Tiếp nhận cuộc gọi nhanh chóng. Hỗ trợ cứu hộ kịp thời. Giao nhận linh hoạt tại Nha Trang &amp; Sân bay Cam Ranh.
                 </p>
+              </div>
 
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
                 <a
                   href={`tel:${hotline.replace(/\s+/g, '')}`}
-                  className="block p-3.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-center font-black transition-all shadow-sm active:scale-[0.98] cursor-pointer"
+                  className="min-h-[48px] px-6 py-3 rounded-2xl bg-white hover:bg-sky-50 text-slate-900 font-black text-xs sm:text-sm shadow-md flex items-center gap-2 transition-all active:scale-[0.98]"
                 >
-                  <div className="text-[11px] font-bold text-rose-100 uppercase tracking-wider">Bấm gọi tức thì</div>
-                  <div className="text-2xl font-mono tracking-tight tabular-nums mt-0.5 flex items-center justify-center gap-2">
-                    <PhoneCall className="w-5 h-5 shrink-0" />
-                    <span>{hotline}</span>
-                  </div>
+                  <PhoneCall className="w-4 h-4 text-rose-700" />
+                  <span>Gọi SOS: {hotline}</span>
+                </a>
+                <a
+                  href={`https://zalo.me/${hotline.replace(/\s+/g, '')}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="min-h-[48px] px-5 py-3 rounded-2xl bg-sky-800/90 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm border border-sky-600/60 flex items-center gap-2 transition-all"
+                >
+                  <MessageSquare className="w-4 h-4" />
+                  <span>Chat Zalo OA</span>
                 </a>
               </div>
-
-              <div className="pt-3 border-t border-rose-200/80 text-[11px] font-bold text-rose-800 flex items-center justify-between">
-                <span>Vá vỏ &bull; Kích bình</span>
-                <span>Đổi xe lưu động 0đ</span>
-              </div>
             </div>
+          </div>
 
-            {/* Card 2: Zalo OA & WhatsApp */}
-            <div className="rounded-2xl border-2 border-sky-200 bg-sky-50/20 p-5 sm:p-6 flex flex-col justify-between space-y-5">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between pb-3 border-b border-sky-200/80">
-                  <div className="flex items-center gap-2">
-                    <QrCode className="w-5 h-5 text-sky-700" />
-                    <h3 className="font-black text-slate-900 text-base">Zalo &amp; WhatsApp</h3>
+          {/* 4 Con số thống kê nổi bật */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            {contactMetrics.map((m) => {
+              const IconComp = m.icon;
+              return (
+                <div
+                  key={m.label}
+                  className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs flex items-center gap-4"
+                >
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${m.accent}`}>
+                    <IconComp className="w-6 h-6 stroke-[2.2]" />
                   </div>
-                  <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-700 text-white">
-                    Phản Hồi &lt; 3 Phút
-                  </span>
-                </div>
-
-                <p className="text-xs text-slate-600 leading-relaxed font-normal">
-                  Kênh gửi ảnh xe thực tế, gửi định vị vị trí gặp sự cố và trao đổi hợp đồng song ngữ cho khách quốc tế.
-                </p>
-
-                <div className="grid grid-cols-2 gap-2 pt-1">
-                  <a
-                    href={`https://zalo.me/${hotline.replace(/\s+/g, '')}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="min-h-[44px] px-3 py-2 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-all active:scale-[0.98] cursor-pointer"
-                  >
-                    <MessageSquare className="w-4 h-4" />
-                    <span>Chat Zalo OA</span>
-                  </a>
-
-                  <a
-                    href={`https://wa.me/${hotline.replace(/\s+/g, '').replace(/^0/, '84')}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="min-h-[44px] px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-all active:scale-[0.98] cursor-pointer"
-                  >
-                    <Users className="w-4 h-4" />
-                    <span>WhatsApp</span>
-                  </a>
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-sky-200/80 text-[11px] font-bold text-sky-800 flex items-center justify-between">
-                <span>Hỗ trợ tiếng Anh &bull; Nga</span>
-                <span>Gửi ảnh xe thật 100%</span>
-              </div>
-            </div>
-
-            {/* Card 3: Khách hàng doanh nghiệp & Hóa đơn VAT */}
-            <div className="rounded-2xl border-2 border-slate-200 bg-slate-50/50 p-5 sm:p-6 flex flex-col justify-between space-y-5">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-                  <div className="flex items-center gap-2">
-                    <FileText className="w-5 h-5 text-slate-700" />
-                    <h3 className="font-black text-slate-900 text-base">Hợp Đồng &amp; VAT</h3>
+                  <div className="min-w-0">
+                    <div className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-tight">
+                      {m.value}
+                    </div>
+                    <div className="text-xs sm:text-sm font-semibold text-slate-600 mt-1 leading-snug">
+                      {m.label}
+                    </div>
                   </div>
-                  <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-800 text-white">
-                    Doanh Nghiệp
-                  </span>
                 </div>
-
-                <p className="text-xs text-slate-600 leading-relaxed font-normal">
-                  Chuyên trách hợp đồng thuê xe công tác dài hạn, xe đưa đón chuyên gia và xuất hóa đơn điện tử VAT trong ngày.
-                </p>
-
-                <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-1 text-xs">
-                  <div className="text-slate-500 font-semibold">Email phòng kế toán:</div>
-                  <a
-                    href={`mailto:${email}`}
-                    className="font-bold text-sky-800 hover:underline block truncate"
-                  >
-                    {email}
-                  </a>
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-slate-200 text-[11px] font-bold text-slate-700 flex items-center justify-between">
-                <span>Xuất hóa đơn trong ngày</span>
-                <span>Thanh toán công nợ linh hoạt</span>
-              </div>
-            </div>
-
+              );
+            })}
           </div>
         </section>
 
         {/* ========================================================================= */}
-        {/* SECTION 3: MẠNG LƯỚI 3 TRẠM BÀN GIAO & BẢN ĐỒ GOOGLE MAPS TƯƠNG TÁC       */}
+        {/* 2. 3 KÊNH KẾT NỐI TRỰC TIẾP (GRID 3 THẺ ĐỘC LẬP, ZERO NESTED CARDS)      */}
         {/* ========================================================================= */}
-        <section className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-8 shadow-xs space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-4">
-            <div>
-              <span className="text-xs font-black text-sky-700 uppercase tracking-wider block">
-                Mạng lưới bàn giao xe
-              </span>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-0.5">
-                3 Trạm Bàn Giao Trọng Điểm &amp; Bản Đồ Vị Trí
+        <section className="space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-200 pb-4">
+            <div className="space-y-1 max-w-[62ch]">
+              <h2 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight text-balance">
+                Đường Dây Nóng &amp; Hỗ Trợ Đa Kênh
               </h2>
+              <p className="text-xs sm:text-sm text-slate-600 leading-[1.6] text-pretty">
+                Chọn kênh phù hợp nhất — đội ngũ trực ban 24/7 kể cả Lễ, Tết.
+              </p>
             </div>
-            <span className="text-xs font-semibold text-slate-500">
-              Miễn phí giao nhận tại sảnh khách sạn nội ô Nha Trang
+            <span className="text-xs font-bold text-slate-600">
+              Toàn tỉnh Khánh Hòa
             </span>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            
-            {/* Cột trái (5/12): Danh sách 3 trạm tiếp nhận */}
-            <div className="lg:col-span-5 space-y-3 flex flex-col justify-between">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* Kênh 1: Tổng đài SOS 24/7 */}
+            <div className="bg-white rounded-3xl border-2 border-rose-200 p-6 shadow-2xs flex flex-col justify-between space-y-5">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-800 flex items-center justify-center shrink-0">
+                      <PhoneCall className="w-5 h-5" />
+                    </div>
+                    <h3 className="font-black text-slate-900 text-base text-balance">Tổng Đài Cứu Hộ SOS</h3>
+                  </div>
+                  <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-rose-700 text-white shrink-0">
+                    24/7
+                  </span>
+                </div>
+
+                <ul className="space-y-2 text-xs sm:text-sm text-slate-600 leading-[1.55]">
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-rose-700 shrink-0 mt-0.5" />
+                    <span className="text-pretty"><strong className="text-slate-900">Hỗ trợ sự cố:</strong> Điều phối vá vỏ, kích bình &amp; đổi xe nhanh chóng.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-rose-700 shrink-0 mt-0.5" />
+                    <span className="text-pretty"><strong className="text-slate-900">Đổi giờ bay:</strong> Hỗ trợ điều chỉnh lịch giao xe linh hoạt.</span>
+                  </li>
+                </ul>
+              </div>
+
+              <a
+                href={`tel:${hotline.replace(/\s+/g, '')}`}
+                className="min-h-[52px] px-4 py-3 rounded-2xl bg-rose-700 hover:bg-rose-800 text-white text-center font-black transition-all shadow-xs flex items-center justify-center gap-2"
+              >
+                <PhoneCall className="w-4 h-4 shrink-0" />
+                <span className="text-lg font-mono tracking-tight tabular-nums">{hotline}</span>
+              </a>
+            </div>
+
+            {/* Kênh 2: Zalo OA & WhatsApp */}
+            <div className="bg-white rounded-3xl border border-slate-200/90 hover:border-sky-300 p-6 shadow-2xs flex flex-col justify-between space-y-5 transition-all">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-10 h-10 rounded-xl bg-sky-100 text-sky-800 flex items-center justify-center shrink-0">
+                      <QrCode className="w-5 h-5" />
+                    </div>
+                    <h3 className="font-black text-slate-900 text-base text-balance">Zalo &amp; WhatsApp</h3>
+                  </div>
+                  <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-sky-800 text-white shrink-0">
+                    Phản hồi nhanh
+                  </span>
+                </div>
+
+                <ul className="space-y-2 text-xs sm:text-sm text-slate-600 leading-[1.55]">
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-sky-700 shrink-0 mt-0.5" />
+                    <span className="text-pretty"><strong className="text-slate-900">Ảnh xe thực tế:</strong> Gửi hình &amp; clip tình trạng xe nhanh chóng.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-sky-700 shrink-0 mt-0.5" />
+                    <span className="text-pretty"><strong className="text-slate-900">Đa ngôn ngữ:</strong> Hỗ trợ tiếng Việt, Anh &amp; Nga.</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <a
+                  href={`https://zalo.me/${hotline.replace(/\s+/g, '')}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="min-h-[48px] px-3 py-2 rounded-xl bg-sky-800 hover:bg-sky-900 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-2xs transition-all"
+                >
+                  <MessageSquare className="w-4 h-4 shrink-0" />
+                  <span>Zalo OA</span>
+                </a>
+                <a
+                  href={`https://wa.me/${hotline.replace(/\s+/g, '').replace(/^0/, '84')}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="min-h-[48px] px-3 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-2xs transition-all"
+                >
+                  <Users className="w-4 h-4 shrink-0" />
+                  <span>WhatsApp</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Kênh 3: Hợp đồng doanh nghiệp & VAT */}
+            <div className="bg-white rounded-3xl border border-slate-200/90 hover:border-sky-300 p-6 shadow-2xs flex flex-col justify-between space-y-5 transition-all">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center shrink-0">
+                      <FileText className="w-5 h-5" />
+                    </div>
+                    <h3 className="font-black text-slate-900 text-base text-balance">Hợp Đồng &amp; VAT</h3>
+                  </div>
+                  <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-slate-900 text-white shrink-0">
+                    Doanh nghiệp
+                  </span>
+                </div>
+
+                <ul className="space-y-2 text-xs sm:text-sm text-slate-600 leading-[1.55]">
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />
+                    <span className="text-pretty"><strong className="text-slate-900">Hỗ trợ VAT:</strong> Xuất hóa đơn điện tử nhanh gọn theo yêu cầu.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />
+                    <span className="text-pretty"><strong className="text-slate-900">Thuê dài hạn:</strong> Ưu đãi riêng cho đoàn &amp; công tác.</span>
+                  </li>
+                </ul>
+              </div>
+
+              <a
+                href={`mailto:${email}`}
+                className="min-h-[48px] px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all truncate"
+              >
+                <Mail className="w-4 h-4 shrink-0" />
+                <span className="truncate">{email}</span>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* ========================================================================= */}
+        {/* 3. PROGRESSIVE DISCLOSURE: TABS 3 TRẠM BÀN GIAO + BẢN ĐỒ GOOGLE MAPS     */}
+        {/* ========================================================================= */}
+        <section className="space-y-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 pb-4">
+            <div className="space-y-1 max-w-[62ch]">
+              <h2 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight text-balance">
+                3 Trạm Bàn Giao &amp; Bản Đồ Trực Quan
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 leading-[1.6] text-pretty">
+                Chọn điểm gần bạn nhất để xem địa chỉ, giờ phục vụ và mở chỉ đường Google Maps.
+              </p>
+            </div>
+
+            {/* Segmented Tabs 3 trạm >= 44px */}
+            <div
+              role="tablist"
+              aria-label="Chọn trạm bàn giao xe"
+              className="flex items-center gap-1.5 bg-slate-200/70 p-1.5 rounded-2xl overflow-x-auto no-scrollbar touch-pan-x"
+            >
               {stations.map((st) => {
-                const isSelected = selectedStation === st.id;
-                const Icon = st.icon;
+                const IconComp = st.icon;
+                const isActive = selectedStation === st.id;
                 return (
-                  <div
+                  <button
                     key={st.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
                     onClick={() => setSelectedStation(st.id)}
-                    className={`p-4 rounded-2xl border transition-all duration-200 cursor-pointer flex flex-col gap-2 ${
-                      isSelected
-                        ? 'bg-sky-50/50 border-sky-500 shadow-xs ring-1 ring-sky-500/20'
-                        : 'bg-slate-50/50 hover:bg-white border-slate-200/90'
+                    className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap transition-all cursor-pointer select-none ${
+                      isActive
+                        ? 'bg-sky-800 text-white shadow-xs'
+                        : 'text-slate-700 hover:text-slate-900 hover:bg-white/70'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <div
-                          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                            isSelected ? 'bg-sky-700 text-white' : 'bg-slate-200 text-slate-700'
-                          }`}
-                        >
-                          <Icon className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <h4 className="font-black text-sm text-slate-900 leading-snug">
-                            {st.name}
-                          </h4>
-                          <span className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-md border mt-0.5 ${st.badgeColor}`}>
-                            {st.badge}
-                          </span>
-                        </div>
-                      </div>
-
-                      <span
-                        className={`text-[11px] font-bold px-2.5 py-1 rounded-full shrink-0 ${
-                          isSelected ? 'bg-sky-700 text-white' : 'bg-slate-200/80 text-slate-600'
-                        }`}
-                      >
-                        {isSelected ? 'Đang chọn' : 'Xem vị trí'}
-                      </span>
-                    </div>
-
-                    <p className="text-xs text-slate-600 leading-relaxed font-medium pl-11">
-                      {st.address}
-                    </p>
-
-                    <div className="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-200/60 pl-11">
-                      <span className="truncate">{st.landmark}</span>
-                      <span className="font-bold text-sky-800 shrink-0 ml-2">{st.hours}</span>
-                    </div>
-                  </div>
+                    <IconComp className="w-4 h-4 shrink-0" />
+                    <span>{st.tabLabel}</span>
+                  </button>
                 );
               })}
             </div>
+          </div>
 
-            {/* Cột phải (7/12): Khung bản đồ Google Maps tương tác */}
-            <div className="lg:col-span-7 rounded-2xl border border-slate-200/90 overflow-hidden bg-slate-100 flex flex-col min-h-[360px] sm:min-h-[420px]">
-              
-              {/* Map header toolbar */}
-              <div className="p-3.5 bg-white border-b border-slate-200 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <MapPin className="w-4 h-4 text-sky-700 shrink-0" />
-                  <span className="text-xs font-black text-slate-900 truncate">
-                    {activeStationData.name}
-                  </span>
-                  <span className="text-[10px] font-mono font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 shrink-0 hidden sm:inline-block">
-                    {activeStationData.coords}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            {/* Cột Trái (5/12): Thông tin trạm đang chọn */}
+            <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-2xs flex flex-col justify-between space-y-6">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-2xl bg-sky-800 text-white flex items-center justify-center shrink-0">
+                      <activeStationData.icon className="w-5 h-5" />
+                    </div>
+                    <h3 className="text-lg font-black text-slate-900 leading-snug text-balance">
+                      {activeStationData.name}
+                    </h3>
+                  </div>
+                  <span className="text-xs font-extrabold text-sky-900 bg-sky-100 px-3 py-1 rounded-full border border-sky-200">
+                    {activeStationData.badge}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <a
-                    href={activeStationData.directionsUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="min-h-[36px] px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-600 text-white text-xs font-black flex items-center gap-1.5 transition-all shadow-2xs active:scale-[0.98] cursor-pointer"
-                  >
-                    <Navigation className="w-3.5 h-3.5" />
-                    <span>Chỉ đường</span>
-                  </a>
+                {/* Kim tự tháp ngược: Lợi ích cốt lõi */}
+                <p className="text-sm font-bold text-sky-900 leading-[1.6] text-pretty">
+                  {activeStationData.benefit}
+                </p>
 
-                  <a
-                    href={`https://www.google.com/maps/search/?api=1&query=${activeStationData.mapQuery}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1 transition-all border border-slate-200 cursor-pointer"
-                    title="Mở Google Maps toàn màn hình"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                <div className="divide-y divide-slate-100 text-xs sm:text-sm pt-2 border-t border-slate-100">
+                  <div className="py-3 flex items-start gap-2.5">
+                    <MapPin className="w-4 h-4 text-sky-700 shrink-0 mt-0.5" />
+                    <span className="text-slate-800 font-semibold text-pretty">{activeStationData.address}</span>
+                  </div>
+                  <div className="py-3 flex items-center gap-2.5">
+                    <Clock className="w-4 h-4 text-sky-700 shrink-0" />
+                    <span className="text-slate-800 font-semibold">{activeStationData.hours}</span>
+                  </div>
                 </div>
+
+                <ul className="space-y-2.5 pt-2 border-t border-slate-100 text-xs sm:text-sm text-slate-600 leading-[1.55]">
+                  {activeStationData.bullets.map((b, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-sky-700 shrink-0 mt-0.5" />
+                      <span className="text-pretty">
+                        <strong className="text-slate-900">{b.lead}</strong> {b.text}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </div>
 
-              {/* Iframe Maps */}
+              <div className="flex items-center gap-2.5 pt-2">
+                <a
+                  href={activeStationData.directionsUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex-1 min-h-[48px] px-4 py-2.5 rounded-xl bg-sky-800 hover:bg-sky-900 text-white text-xs sm:text-sm font-black flex items-center justify-center gap-2 transition-all shadow-xs"
+                >
+                  <Navigation className="w-4 h-4" />
+                  <span>Chỉ đường Google Maps</span>
+                </a>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${activeStationData.mapQuery}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Mở bản đồ toàn màn hình"
+                  title="Mở bản đồ toàn màn hình"
+                  className="min-h-[48px] min-w-[48px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center border border-slate-200 transition-all"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                </a>
+              </div>
+            </div>
+
+            {/* Cột Phải (7/12): Khung bản đồ Google Maps trực quan */}
+            <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200/90 overflow-hidden shadow-2xs flex flex-col min-h-[380px] sm:min-h-[440px]">
+              <div className="px-5 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <MapPin className="w-4 h-4 text-sky-800 shrink-0" />
+                  <span className="text-xs sm:text-sm font-black text-slate-900 truncate">
+                    {activeStationData.name}
+                  </span>
+                </div>
+                <span className="text-xs font-mono font-bold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-lg border border-slate-200 shrink-0 hidden sm:inline-block">
+                  {activeStationData.coords}
+                </span>
+              </div>
+
               <div className="flex-1 w-full relative">
                 <iframe
                   title={`Bản đồ ${activeStationData.name}`}
                   src={`https://maps.google.com/maps?q=${activeStationData.mapQuery}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
-                  className="w-full h-full min-h-[320px] border-0"
+                  className="w-full h-full min-h-[340px] border-0"
                   loading="lazy"
                   allowFullScreen
                   referrerPolicy="no-referrer-when-downgrade"
                 />
               </div>
-
             </div>
-
           </div>
         </section>
 
         {/* ========================================================================= */}
-        {/* SECTION 4: BIỂU MẪU TIẾP NHẬN YÊU CẦU & ĐỊNH VỊ CỨU HỘ GPS 1-CHẠM          */}
+        {/* 4. GỬI YÊU CẦU NHANH & ĐỊNH VỊ CỨU HỘ GPS 1-CHẠM (2 CỘT THOÁNG MẮT)     */}
         {/* ========================================================================= */}
-        <section className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-8 shadow-xs space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-4">
-            <div>
-              <span className="text-xs font-black text-sky-700 uppercase tracking-wider block">
-                Tiếp nhận yêu cầu 24/7
-              </span>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-0.5">
-                Gửi Yêu Cầu Hỗ Trợ Nhanh Hoặc Định Vị Cứu Hộ
+        <section className="space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-200 pb-4">
+            <div className="space-y-1 max-w-[62ch]">
+              <h2 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight text-balance">
+                Gửi Yêu Cầu Hỗ Trợ Hoặc Tọa Độ Cứu Hộ
               </h2>
+              <p className="text-xs sm:text-sm text-slate-600 leading-[1.6] text-pretty">
+                Chọn nhu cầu 1-chạm để điền sẵn nội dung — điều phối viên sẽ liên hệ lại nhanh chóng.
+              </p>
             </div>
-            <span className="text-xs font-semibold text-slate-500">
-              Điều phối viên liên hệ lại trong vòng 3 &ndash; 15 phút
+            <span className="text-xs font-bold text-emerald-800">
+              Bảo mật thông tin khách hàng
             </span>
           </div>
 
-          {isSubmitted ? (
-            /* Confirmation card */
-            <div className="p-6 sm:p-10 bg-sky-50/40 border border-sky-200/90 rounded-2xl text-center space-y-5 max-w-2xl mx-auto">
-              <div className="w-14 h-14 rounded-full bg-emerald-100 border-2 border-emerald-300 text-emerald-600 flex items-center justify-center mx-auto">
-                <CheckCircle2 className="w-8 h-8 text-emerald-600" />
-              </div>
-
-              <div className="space-y-1.5">
-                <span className="text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 inline-block">
-                  Tiếp nhận thành công
-                </span>
-                <h3 className="font-black text-xl sm:text-2xl text-slate-900 tracking-tight">
-                  Tổng Đài Đang Điều Phối Xử Lý Yêu Cầu
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal">
-                  Chuyên viên hỗ trợ sẽ gọi lại trực tiếp qua số <strong className="text-sky-800 font-mono font-bold">{lastSubmittedInfo?.phone || phone}</strong>.
-                </p>
-              </div>
-
-              {/* Receipt Summary */}
-              <div className="bg-white rounded-xl border border-slate-200 p-4 text-left text-xs space-y-2">
-                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                  <span className="text-slate-500 font-semibold">Khách hàng:</span>
-                  <span className="font-bold text-slate-900">{lastSubmittedInfo?.name || fullName}</span>
-                </div>
-                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                  <span className="text-slate-500 font-semibold">Số điện thoại:</span>
-                  <span className="font-bold text-sky-800 font-mono">{lastSubmittedInfo?.phone || phone}</span>
-                </div>
-                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                  <span className="text-slate-500 font-semibold">Nhu cầu:</span>
-                  <span className="font-bold text-slate-800">{lastSubmittedInfo?.tagLabel || 'Yêu cầu hỗ trợ'}</span>
-                </div>
-                {lastSubmittedInfo?.gps && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-semibold">Tọa độ sự cố:</span>
-                    <span className="font-mono font-bold text-rose-700">{lastSubmittedInfo.gps.lat}, {lastSubmittedInfo.gps.lng}</span>
-                  </div>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setIsSubmitted(false);
-                  setMessage('');
-                  setSelectedTag(null);
-                  setGpsLocation(null);
-                }}
-                className="min-h-[44px] px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition-all cursor-pointer"
-              >
-                Gửi thêm yêu cầu khác
-              </button>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-5 max-w-3xl mx-auto">
-              
-              {/* Quick Tags Selection */}
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
-                  <span className="flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-sky-700" />
-                    <span>Chọn nhanh nhu cầu phổ biến (1-chạm điền sẵn nội dung):</span>
-                  </span>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Cột Trái (5/12): Chọn nhanh nhu cầu & Định vị GPS cứu hộ */}
+            <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200/90 p-6 shadow-2xs space-y-6">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-sky-800" />
+                    <span>Chọn nhanh nhu cầu</span>
+                  </h3>
                   {selectedTag && (
                     <button
                       type="button"
@@ -650,14 +637,14 @@ export const ContactCustomerView: React.FC = () => {
                         setSelectedTag(null);
                         setMessage('');
                       }}
-                      className="text-[11px] text-sky-700 hover:underline font-bold cursor-pointer"
+                      className="text-xs text-sky-800 hover:underline font-bold cursor-pointer"
                     >
                       Bỏ chọn
                     </button>
                   )}
-                </label>
+                </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
                   {quickTags.map((tag) => {
                     const isSelected = selectedTag === tag.id;
                     return (
@@ -665,10 +652,10 @@ export const ContactCustomerView: React.FC = () => {
                         key={tag.id}
                         type="button"
                         onClick={() => handleSelectTag(tag)}
-                        className={`min-h-[44px] text-left px-3.5 py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                        className={`min-h-[46px] text-left px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-between gap-2 ${
                           isSelected
-                            ? 'bg-sky-700 text-white border-sky-700 shadow-xs'
-                            : 'bg-slate-50/60 text-slate-700 border-slate-200 hover:bg-sky-50 hover:border-sky-300'
+                            ? 'bg-sky-800 text-white border-sky-800 shadow-xs'
+                            : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-sky-50 hover:border-sky-300'
                         }`}
                       >
                         <span className="truncate">{tag.label}</span>
@@ -679,56 +666,17 @@ export const ContactCustomerView: React.FC = () => {
                 </div>
               </div>
 
-              {/* Name & Phone */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-700">
-                    <span className="flex items-center gap-1.5">
-                      <User className="w-3.5 h-3.5 text-sky-700" />
-                      <span>Họ và tên của bạn:</span>
-                      <span className="text-rose-500 font-bold">*</span>
-                    </span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Nguyễn Văn A / John Doe"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 min-h-[44px] bg-slate-50/60 hover:bg-white focus:bg-white border border-slate-300 focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20 rounded-xl text-xs sm:text-sm font-medium focus:outline-hidden transition-all"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-700">
-                    <span className="flex items-center gap-1.5">
-                      <Phone className="w-3.5 h-3.5 text-sky-700" />
-                      <span>Số điện thoại liên hệ:</span>
-                      <span className="text-rose-500 font-bold">*</span>
-                    </span>
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    placeholder="0905 123 456"
-                    value={phone}
-                    onChange={(e) => setPhone(formatPhoneNumber(e.target.value))}
-                    className="w-full px-3.5 py-2.5 min-h-[44px] bg-slate-50/60 hover:bg-white focus:bg-white border border-slate-300 focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20 rounded-xl text-xs sm:text-sm font-mono font-medium focus:outline-hidden transition-all"
-                  />
-                </div>
-              </div>
-
-              {/* 1-Touch GPS Geolocation Bar */}
-              <div className="p-3.5 rounded-2xl bg-sky-50/60 border border-sky-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-0.5">
-                  <div className="flex items-center gap-1.5 text-xs font-black text-slate-900">
-                    <LocateFixed className="w-4 h-4 text-sky-700" />
-                    <span>Dành cho xe gặp sự cố: Gửi tọa độ GPS cứu hộ lưu động</span>
+              {/* Thanh lấy tọa độ GPS cứu hộ (phẳng, ngăn bằng đường kẻ thay vì nested card) */}
+              <div className="pt-5 border-t border-slate-200 space-y-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-sm font-black text-slate-900">
+                    <LocateFixed className="w-4 h-4 text-rose-700 shrink-0" />
+                    <span>Xe gặp sự cố? Gửi tọa độ GPS</span>
                   </div>
-                  <p className="text-[11px] text-slate-600 font-medium">
+                  <p className="text-xs text-slate-600 leading-[1.55] text-pretty">
                     {gpsLocation
-                      ? `Đã định vị thành công: Tọa độ (${gpsLocation.lat}, ${gpsLocation.lng})`
-                      : 'Bấm nút để trình duyệt tự gửi vị trí cho đội cứu hộ lưu động có mặt chính xác'}
+                      ? `Đã lấy tọa độ vệ tinh: ${gpsLocation.lat}, ${gpsLocation.lng}`
+                      : 'Tự động đính kèm vị trí chính xác để đội cứu hộ tiếp cận nhanh nhất.'}
                   </p>
                 </div>
 
@@ -736,96 +684,191 @@ export const ContactCustomerView: React.FC = () => {
                   type="button"
                   onClick={handleGetGPS}
                   disabled={isLocating}
-                  className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 shrink-0 cursor-pointer active:scale-[0.98] ${
+                  className={`w-full min-h-[46px] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center justify-center gap-2 cursor-pointer ${
                     gpsLocation
-                      ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs'
-                      : 'bg-sky-700 hover:bg-sky-600 text-white shadow-xs'
+                      ? 'bg-emerald-800 hover:bg-emerald-900 text-white'
+                      : 'bg-slate-900 hover:bg-slate-800 text-white'
                   }`}
                 >
-                  <LocateFixed className={`w-3.5 h-3.5 ${isLocating ? 'animate-spin' : ''}`} />
+                  <LocateFixed className={`w-4 h-4 ${isLocating ? 'animate-spin' : ''}`} />
                   <span>
                     {isLocating
                       ? 'Đang lấy tọa độ...'
                       : gpsLocation
-                      ? 'Đã lấy GPS (Lấy lại)'
+                      ? 'Đã lấy GPS (Cập nhật lại)'
                       : 'Lấy định vị GPS 1-chạm'}
                   </span>
                 </button>
               </div>
+            </div>
 
-              {/* Message text area */}
-              <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-700">
-                  <span className="flex items-center gap-1.5">
-                    <MessageSquare className="w-3.5 h-3.5 text-sky-700" />
-                    <span>Nội dung yêu cầu hoặc tình trạng xe:</span>
-                  </span>
-                </label>
-                <textarea
-                  rows={3}
-                  placeholder="Ví dụ: Xe ô tô đang ở đèo Lương Sơn bị thủng lốp sau bên phải..."
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50/60 hover:bg-white focus:bg-white border border-slate-300 focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20 rounded-xl text-xs sm:text-sm font-medium focus:outline-hidden transition-all"
-                />
-              </div>
+            {/* Cột Phải (7/12): Form liên hệ 3 trường tinh gọn */}
+            <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-2xs">
+              {isSubmitted ? (
+                <div className="py-4 text-center space-y-5 max-w-lg mx-auto">
+                  <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center mx-auto">
+                    <CheckCircle2 className="w-8 h-8" />
+                  </div>
 
-              {/* Submit Button */}
-              <button
-                type="submit"
-                className="w-full min-h-[48px] py-3 bg-sky-700 hover:bg-sky-600 text-white font-black text-xs sm:text-sm rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-[0.99]"
-              >
-                <Send className="w-4 h-4" />
-                <span>Gửi yêu cầu điều phối ngay</span>
-              </button>
+                  <div className="space-y-1.5">
+                    <h3 className="font-black text-xl text-slate-900 text-balance">
+                      Đã Tiếp Nhận Yêu Cầu Thành Công
+                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-600 leading-[1.6] text-pretty">
+                      Điều phối viên sẽ liên hệ lại qua số{' '}
+                      <strong className="text-sky-900 font-mono">{lastSubmittedInfo?.phone || phone}</strong> trong thời gian sớm nhất.
+                    </p>
+                  </div>
 
-              <p className="text-[11px] text-center text-slate-500">
-                DriveRent cam kết bảo mật thông tin liên hệ và chỉ sử dụng cho mục đích điều phối dịch vụ.
-              </p>
+                  <div className="divide-y divide-slate-100 text-left text-xs sm:text-sm border-y border-slate-200">
+                    <div className="py-2.5 flex items-center justify-between gap-2">
+                      <span className="text-slate-600">Khách hàng</span>
+                      <span className="font-bold text-slate-900">{lastSubmittedInfo?.name || fullName}</span>
+                    </div>
+                    <div className="py-2.5 flex items-center justify-between gap-2">
+                      <span className="text-slate-600">Nhu cầu</span>
+                      <span className="font-bold text-slate-900">{lastSubmittedInfo?.tagLabel || 'Hỗ trợ nhanh'}</span>
+                    </div>
+                    {lastSubmittedInfo?.gps && (
+                      <div className="py-2.5 flex items-center justify-between gap-2">
+                        <span className="text-slate-600">Tọa độ GPS</span>
+                        <span className="font-mono font-bold text-rose-700">
+                          {lastSubmittedInfo.gps.lat}, {lastSubmittedInfo.gps.lng}
+                        </span>
+                      </div>
+                    )}
+                  </div>
 
-            </form>
-          )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsSubmitted(false);
+                      setMessage('');
+                      setSelectedTag(null);
+                      setGpsLocation(null);
+                    }}
+                    className="min-h-[46px] px-6 py-2.5 rounded-xl bg-sky-800 hover:bg-sky-900 text-white font-bold text-xs sm:text-sm transition-all cursor-pointer"
+                  >
+                    Gửi thêm yêu cầu khác
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmit} className="space-y-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label htmlFor="contact-fullname" className="block text-xs font-bold text-slate-700">
+                        <span className="flex items-center gap-1.5">
+                          <User className="w-3.5 h-3.5 text-sky-800" />
+                          <span>Họ và tên</span>
+                          <span className="text-rose-700 font-bold">*</span>
+                        </span>
+                      </label>
+                      <input
+                        id="contact-fullname"
+                        type="text"
+                        required
+                        placeholder="Nguyễn Văn A"
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        className="w-full px-4 py-2.5 min-h-[46px] bg-slate-50 hover:bg-white focus:bg-white border border-slate-300 focus:border-sky-700 focus:ring-2 focus:ring-sky-600/20 rounded-xl text-sm font-medium text-slate-900 placeholder:text-slate-500 focus:outline-hidden transition-all"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label htmlFor="contact-phone" className="block text-xs font-bold text-slate-700">
+                        <span className="flex items-center gap-1.5">
+                          <Phone className="w-3.5 h-3.5 text-sky-800" />
+                          <span>Số điện thoại</span>
+                          <span className="text-rose-700 font-bold">*</span>
+                        </span>
+                      </label>
+                      <input
+                        id="contact-phone"
+                        type="tel"
+                        required
+                        placeholder="0905 123 456"
+                        value={phone}
+                        onChange={(e) => setPhone(formatPhoneNumber(e.target.value))}
+                        className="w-full px-4 py-2.5 min-h-[46px] bg-slate-50 hover:bg-white focus:bg-white border border-slate-300 focus:border-sky-700 focus:ring-2 focus:ring-sky-600/20 rounded-xl text-sm font-mono font-medium text-slate-900 placeholder:text-slate-500 focus:outline-hidden transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="contact-message" className="block text-xs font-bold text-slate-700">
+                      <span className="flex items-center gap-1.5">
+                        <MessageSquare className="w-3.5 h-3.5 text-sky-800" />
+                        <span>Nội dung yêu cầu hoặc vị trí xe</span>
+                      </span>
+                    </label>
+                    <textarea
+                      id="contact-message"
+                      rows={4}
+                      placeholder="Nhập mã chuyến bay, tên khách sạn hoặc tình trạng xe cần hỗ trợ..."
+                      value={message}
+                      onChange={(e) => setMessage(e.target.value)}
+                      className="w-full px-4 py-3 bg-slate-50 hover:bg-white focus:bg-white border border-slate-300 focus:border-sky-700 focus:ring-2 focus:ring-sky-600/20 rounded-xl text-sm font-medium text-slate-900 placeholder:text-slate-500 focus:outline-hidden transition-all leading-[1.6]"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full min-h-[48px] py-3 bg-sky-800 hover:bg-sky-900 text-white font-black text-xs sm:text-sm rounded-2xl shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-[0.99]"
+                  >
+                    <Send className="w-4 h-4" />
+                    <span>Gửi yêu cầu điều phối ngay</span>
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
         </section>
 
         {/* ========================================================================= */}
-        {/* SECTION 5: GIẢI ĐÁP THẮC MẮC LIÊN HỆ & BÀN GIAO XE                        */}
+        {/* 5. FAQ ACCORDION 2 CỘT (PROGRESSIVE DISCLOSURE - KẾT LUẬN ĐẦU CÂU)       */}
         {/* ========================================================================= */}
-        <section className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-8 shadow-xs space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-4">
-            <div>
-              <span className="text-xs font-black text-sky-700 uppercase tracking-wider block">
-                Giải đáp thắc mắc
-              </span>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-0.5">
-                Câu Hỏi Phổ Biến Về Giao Nhận &amp; Cứu Hộ
+        <section className="space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-200 pb-4">
+            <div className="space-y-1 max-w-[62ch]">
+              <h2 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight text-balance">
+                Giải Đáp Nhanh Về Giao Nhận &amp; Cứu Hộ
               </h2>
+              <p className="text-xs sm:text-sm text-slate-600 leading-[1.6] text-pretty">
+                Nhấp từng câu hỏi để xem câu trả lời ngắn gọn trong 2 dòng.
+              </p>
             </div>
-            <span className="text-xs font-semibold text-slate-500">
-              Giải đáp ngắn gọn trực diện dưới 2 câu
+            <span className="text-xs font-bold text-slate-600">
+              {faqs.length} câu hỏi phổ biến
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
             {faqs.map((faq, idx) => {
               const isOpen = openFaqIndex === idx;
               return (
                 <div
                   key={idx}
-                  className={`rounded-2xl border transition-all overflow-hidden ${
-                    isOpen ? 'bg-white border-sky-300 shadow-xs' : 'bg-slate-50/50 border-slate-200/90'
+                  className={`rounded-3xl border transition-all overflow-hidden bg-white ${
+                    isOpen ? 'border-sky-300 shadow-xs' : 'border-slate-200/90 hover:border-sky-200'
                   }`}
                 >
                   <button
                     type="button"
+                    aria-expanded={isOpen}
                     onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                    className="w-full p-4 flex items-center justify-between gap-2 text-left font-bold text-xs sm:text-sm text-slate-900 cursor-pointer select-none"
+                    className="w-full min-h-[56px] p-5 flex items-center justify-between gap-3 text-left font-bold text-xs sm:text-sm text-slate-900 cursor-pointer select-none"
                   >
-                    <span className="leading-snug">{faq.q}</span>
-                    <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${isOpen ? 'rotate-180 text-sky-700' : 'text-slate-400'}`} />
+                    <span className="leading-snug text-pretty">{faq.q}</span>
+                    <ChevronDown
+                      className={`w-4 h-4 shrink-0 transition-transform ${
+                        isOpen ? 'rotate-180 text-sky-800' : 'text-slate-600'
+                      }`}
+                    />
                   </button>
                   {isOpen && (
-                    <div className="px-4 pb-4 pt-1 text-xs text-slate-600 leading-relaxed border-t border-slate-100 bg-white">
-                      {faq.a}
+                    <div className="px-5 pb-5 pt-2 text-xs sm:text-sm text-slate-600 leading-[1.6] border-t border-slate-100 space-y-1">
+                      <p className="font-extrabold text-sky-900 text-pretty">{faq.lead}</p>
+                      <p className="text-pretty">{faq.detail}</p>
                     </div>
                   )}
                 </div>
@@ -835,27 +878,24 @@ export const ContactCustomerView: React.FC = () => {
         </section>
 
         {/* ========================================================================= */}
-        {/* SECTION 6: KHỐI CAM KẾT TRỰC BAN ĐIỀU PHỐI 24/7                            */}
+        {/* 6. CTA CHỐT TRỰC BAN 24/7                                                 */}
         {/* ========================================================================= */}
-        <section className="rounded-3xl bg-slate-900 p-6 sm:p-10 text-white border border-slate-800 shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="space-y-2 text-center md:text-left max-w-xl">
-            <span className="text-xs font-black uppercase tracking-wider text-sky-400 bg-sky-950 px-3 py-1 rounded-full border border-sky-800 inline-block">
-              Trực ban điều phối 24/7
-            </span>
-            <h3 className="text-xl sm:text-2xl font-black text-white">
-              Đội Ngũ Kỹ Thuật Viên Sẵn Sàng Đồng Hành Cùng Bạn
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-normal">
-              Bất kể chuyến bay hạ cánh muộn lúc nửa đêm hay sự cố xe bất ngờ dọc đèo vịnh biển, nhân viên điều phối DriveRent luôn túc trực hỗ trợ tức thì.
+        <section className="rounded-3xl bg-sky-950 p-6 sm:p-10 text-white border border-sky-900 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="space-y-1.5 text-center md:text-left max-w-[58ch]">
+            <h2 className="text-xl sm:text-2xl font-black text-white text-balance">
+              Cần Hỗ Trợ Gấp Ngay Lúc Này?
+            </h2>
+            <p className="text-xs sm:text-sm text-sky-100 leading-[1.6] text-pretty">
+              Chuyến bay đáp muộn hay cần hỗ trợ dọc đường — đội ngũ điều phối luôn sẵn sàng tiếp nhận nhanh chóng.
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto shrink-0">
+          <div className="flex flex-wrap items-center justify-center gap-3 w-full md:w-auto shrink-0">
             <a
               href={`tel:${hotline.replace(/\s+/g, '')}`}
-              className="min-h-[48px] px-6 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-black text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer select-none active:scale-[0.98]"
+              className="min-h-[48px] px-6 py-3 rounded-2xl bg-white hover:bg-sky-50 text-slate-900 font-black text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2"
             >
-              <PhoneCall className="w-4 h-4" />
+              <PhoneCall className="w-4 h-4 text-rose-700" />
               <span>Gọi ngay: {hotline}</span>
             </a>
 
@@ -863,16 +903,16 @@ export const ContactCustomerView: React.FC = () => {
               href={`https://zalo.me/${hotline.replace(/\s+/g, '')}`}
               target="_blank"
               rel="noreferrer"
-              className="min-h-[48px] px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer select-none active:scale-[0.98]"
+              className="min-h-[48px] px-5 py-3 rounded-2xl bg-sky-800 hover:bg-sky-700 text-white border border-sky-600/60 font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2"
             >
-              <MessageSquare className="w-4 h-4 text-sky-400" />
+              <MessageSquare className="w-4 h-4" />
               <span>Nhắn tin Zalo</span>
+              <ArrowRight className="w-4 h-4" />
             </a>
           </div>
         </section>
 
       </div>
-
     </div>
   );
 };

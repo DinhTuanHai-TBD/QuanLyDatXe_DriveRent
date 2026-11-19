@@ -18,6 +18,31 @@
   <body class="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-blue-600 selection:text-white">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      // Tu dong phat hien va huong dan neu nguoi dung mo truc tiep bang file:///
+      if (window.location.protocol === 'file:') {
+        setTimeout(function() {
+          var root = document.getElementById('root');
+          if (!root || root.children.length === 0) {
+            var notice = document.createElement('div');
+            notice.style.cssText = 'position:fixed;inset:0;background:#090d16;color:#fff;display:flex;align-items:center;justify-content:center;font-family:Plus Jakarta Sans,system-ui,-apple-system,sans-serif;padding:20px;z-index:999999;text-align:center;';
+            notice.innerHTML = '<div style="max-width:540px;background:#0f172a;padding:36px 28px;border-radius:24px;border:1px solid #334155;box-shadow:0 25px 50px -12px rgba(0,0,0,0.6);">' +
+              '<div style="font-size:46px;margin-bottom:12px;">🚗</div>' +
+              '<h2 style="font-size:22px;font-weight:800;color:#38bdf8;margin:0 0 10px 0;">Website DriveRent (Nha Trang Car)</h2>' +
+              '<p style="font-size:13px;color:#94a3b8;line-height:1.6;margin:0 0 20px 0;">Trình duyệt đang chặn mã JavaScript bảo mật khi mở trực tiếp file từ ổ đĩa (<code>file:///</code>).</p>' +
+              '<div style="background:#1e293b;border-radius:18px;padding:20px;text-align:left;font-size:13px;line-height:1.7;color:#f1f5f9;margin-bottom:20px;border:1px solid #38bdf8/40;">' +
+              '<div style="font-weight:800;color:#4ade80;font-size:14px;margin-bottom:8px;">👉 CÁCH MỞ WEB TỨC THÌ (1-CLICK):</div>' +
+              'Trong thư mục vừa giải nén, bạn hãy nhấp đúp vào file:<br>' +
+              '<div style="margin:8px 0;padding:10px 14px;background:#0f172a;border-radius:12px;border:1px dashed #facc15;color:#facc15;font-weight:800;font-size:15px;display:inline-block;">⚡ BAM-DE-XEM-WEBSITE.bat</div><br>' +
+              '<span style="color:#94a3b8;font-size:12px;">(Trình duyệt sẽ tự động bật website lên đầy đủ 100% hình ảnh & tính năng mà không cần cài đặt bất cứ phần mềm nào).</span>' +
+              '</div>' +
+              '<div style="font-size:12px;color:#64748b;">Nếu bạn dùng XAMPP / WordPress, mở tại: <code style="color:#38bdf8;font-weight:700;">http://localhost/WP/</code></div>' +
+              '</div>';
+            document.body.appendChild(notice);
+          }
+        }, 600);
+      }
+    </script>
   </body>
 </html>
 
