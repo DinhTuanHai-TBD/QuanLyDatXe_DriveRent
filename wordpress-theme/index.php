@@ -47,10 +47,10 @@ if (!empty($css_files)) {
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     
     <?php if ($js_url): ?>
-    <script type="module" crossorigin src="<?php echo esc_url($js_url); ?>"></script>
+    <script defer src="<?php echo esc_url($js_url); ?>"></script>
     <?php endif; ?>
     <?php if ($css_url): ?>
-    <link rel="stylesheet" crossorigin href="<?php echo esc_url($css_url); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($css_url); ?>">
     <?php endif; ?>
     
     <?php wp_head(); ?>
