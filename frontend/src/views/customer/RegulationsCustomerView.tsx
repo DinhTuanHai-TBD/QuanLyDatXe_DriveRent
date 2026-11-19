@@ -15,7 +15,6 @@ import {
   ExternalLink,
   Info,
   Clock,
-  Camera,
   Shield,
   ArrowRight,
   HelpCircle,
@@ -27,12 +26,9 @@ import {
 } from 'lucide-react';
 
 import nhaTrangCoastalBay from '../../assets/images/nha_trang_coastal_bay.jpg';
-import nhatrangCoastalRoad from '../../assets/images/nhatrang_coastal_road.jpg';
 import nhatrangCurveBg from '../../assets/images/nhatrang_curve_bg.jpg';
 import carInteriorClean from '../../assets/images/car_interior_clean.jpg';
-import carRearTrunk from '../../assets/images/car_rear_trunk.jpg';
 import carViosShadow from '../../assets/images/car_vios_realistic_shadow.png';
-import carXpanderShadow from '../../assets/images/car_xpander_realistic_shadow.png';
 import scooterAirBladeShadow from '../../assets/images/scooter_airblade_realistic_shadow.png';
 import scooterVisionTransparent from '../../assets/images/scooter_honda_vision_transparent.png';
 
@@ -352,85 +348,6 @@ const COMPARISON_ROWS = [
   { topic: 'Hoàn & đổi cọc', other: 'Mất cọc / om vốn lâu ngày', ours: 'Hoàn cọc nhanh chóng, hỗ trợ bảo lưu linh hoạt' },
   { topic: 'Bàn giao xe', other: 'Qua loa, dễ tranh chấp xước', ours: 'Video 360° công khai, bình đầy nhiên liệu' },
   { topic: 'Sự cố dọc đường', other: 'Khách tự gọi thợ & trả phí', ours: 'Hỗ trợ kỹ thuật 24/7, đổi xe khi cần' }
-];
-
-// Bảng định mức tiền cọc (Kim tự tháp ngược: Số cọc lớn lên đầu)
-const DEPOSIT_CARDS = [
-  {
-    id: 'ev_scooter',
-    name: 'Xe máy điện',
-    models: 'VinFast Feliz S, Evo 200',
-    mainDeposit: '1.000.000₫',
-    holdOnline: '200k – 500k',
-    trafficFine: 'Không (Miễn)',
-    alt: 'Miễn cọc tiền mặt khi có vé bay khứ hồi.',
-    highlight: true,
-    image: scooterVisionTransparent
-  },
-  {
-    id: 'scooter',
-    name: 'Xe máy xăng',
-    models: 'Vision, Air Blade, Wave',
-    mainDeposit: '1 – 2 triệu',
-    holdOnline: '200k – 500k',
-    trafficFine: 'Không (Miễn)',
-    alt: 'Hoặc thế chấp 01 xe máy cá nhân.',
-    highlight: false,
-    image: scooterAirBladeShadow
-  },
-  {
-    id: 'sedan',
-    name: 'Ô tô 4–5 chỗ',
-    models: 'Vios, Accent, Mazda 3, VF5',
-    mainDeposit: '5.000.000₫',
-    holdOnline: '500k – 1tr',
-    trafficFine: '1tr (hoàn sau 15 ngày)',
-    alt: 'Hoặc thế chấp xe máy chính chủ kèm Cavet.',
-    highlight: false,
-    image: carViosShadow
-  },
-  {
-    id: 'suv',
-    name: 'Ô tô 7 chỗ & SUV',
-    models: 'Xpander, Everest, Carnival',
-    mainDeposit: '10.000.000₫',
-    holdOnline: '1.000.000₫',
-    trafficFine: '2tr (hoàn sau 15 ngày)',
-    alt: 'Hoặc thế chấp xe tay ga giá trị tương đương.',
-    highlight: false,
-    image: carXpanderShadow
-  }
-];
-
-// Sơ đồ quy trình 3 bước trực quan
-const PROCESS_STEPS = [
-  {
-    step: '1',
-    metric: 'Nhanh gọn',
-    title: 'Nhận xe & Video 360°',
-    desc: 'Đối chiếu CCCD nhanh chóng, quay clip ngoại quan và ghi nhận mức nhiên liệu thực tế.',
-    icon: Camera,
-    image: carInteriorClean,
-    imageAlt: 'Kiểm tra nội thất và ngoại quan xe lúc nhận'
-  },
-  {
-    step: '2',
-    metric: 'Kịp thời',
-    title: 'Lái xe an tâm',
-    desc: 'Bảo hiểm vật chất 2 chiều toàn diện, hỗ trợ kỹ thuật lưu động trên mọi cung đường.',
-    icon: ShieldCheck,
-    image: nhatrangCoastalRoad,
-    imageAlt: 'Lái xe an tâm trên các cung đường biển Nha Trang'
-  },
-  {
-    step: '3',
-    metric: 'Minh bạch',
-    title: 'Trả xe & Hoàn cọc',
-    desc: 'Kiểm tra xe nhanh gọn, đối chiếu cốp xe và hỗ trợ hoàn cọc qua VietQR trong thời gian sớm nhất.',
-    icon: CheckCircle2,
-    image: carRearTrunk,
-    imageAlt: 'Kiểm tra cốp hành lý và hoàn tất thủ tục trả xe'
-  }
 ];
 
 // Tab 1: Điều khoản cốt lõi (Bullet in đậm 2-3 từ đầu, ẩn trong Accordion)
@@ -959,139 +876,7 @@ export const RegulationsCustomerView: React.FC = () => {
         </section>
 
         {/* ===================================================================== */}
-        {/* SECTION 3: ĐỊNH MỨC CỌC (BIG NUMBERS) + SƠ ĐỒ 3 BƯỚC TRỰC QUAN        */}
-        {/* ===================================================================== */}
-        <section className="space-y-4 sm:space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-3 border-b border-slate-200 pb-3 sm:pb-4">
-            <div className="space-y-1 max-w-[62ch]">
-              <h2 className="text-lg sm:text-3xl font-black text-slate-900 tracking-tight text-balance">
-                Định Mức Cọc &amp; Quy Trình Bàn Giao
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-600 leading-[1.6] text-pretty">
-                Công khai mức cọc theo từng dòng xe — hỗ trợ hoàn cọc nhanh chóng qua VietQR khi trả xe.
-              </p>
-            </div>
-            <span className="text-xs sm:text-sm font-bold text-emerald-800 flex items-center gap-1.5 shrink-0">
-              <CheckCircle2 className="w-4 h-4 text-emerald-700" />
-              <span>Hoàn cọc nhanh chóng qua VietQR</span>
-            </span>
-          </div>
-
-          {/* 4 Thẻ Định Mức Cọc */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
-            {DEPOSIT_CARDS.map((card) => (
-              <div
-                key={card.id}
-                className={`rounded-2xl sm:rounded-3xl border p-4 sm:p-6 flex flex-col justify-between gap-4 sm:gap-5 transition-all hover:shadow-md shadow-2xs ${
-                  card.highlight
-                    ? 'bg-gradient-to-b from-emerald-50/70 to-white border-emerald-300'
-                    : 'bg-white border-slate-200/90 hover:border-sky-300'
-                }`}
-              >
-                <div className="space-y-2.5 sm:space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h3 className="font-black text-sm sm:text-base text-slate-900 text-balance">{card.name}</h3>
-                      <p className="text-xs text-slate-600 mt-0.5">{card.models}</p>
-                    </div>
-                    {card.highlight && (
-                      <span className="text-xs font-black uppercase px-2.5 py-0.5 rounded-full bg-emerald-800 text-white shrink-0">
-                        Không cần bằng
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Ảnh minh họa xe chân thực */}
-                  <div className="h-24 sm:h-28 w-full flex items-center justify-center p-1.5 relative my-1">
-                    <img
-                      src={card.image}
-                      alt={card.name}
-                      className="max-h-full max-w-full object-contain filter drop-shadow-md hover:scale-105 transition-transform duration-300"
-                      loading="lazy"
-                    />
-                  </div>
-
-                  {/* Con số quan trọng nhất lên đầu */}
-                  <div className="py-2.5 sm:py-3 border-y border-slate-200/80">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-600 block">
-                      Cọc nhận xe
-                    </span>
-                    <span className="font-mono text-xl sm:text-2xl font-black text-sky-900 tabular-nums">
-                      {card.mainDeposit}
-                    </span>
-                  </div>
-
-                  <ul className="space-y-1.5 sm:space-y-2 text-xs text-slate-700">
-                    <li className="flex items-center justify-between gap-2">
-                      <span className="text-slate-600">Giữ lịch online:</span>
-                      <strong className="font-mono text-slate-900">{card.holdOnline}</strong>
-                    </li>
-                    <li className="flex items-center justify-between gap-2">
-                      <span className="text-slate-600">Phạt nguội:</span>
-                      <strong className="font-mono text-slate-900">{card.trafficFine}</strong>
-                    </li>
-                  </ul>
-                </div>
-
-                <p className="text-xs text-slate-600 pt-2.5 sm:pt-3 border-t border-slate-100 leading-[1.55] text-pretty">
-                  <strong className="text-slate-900">Thay thế:</strong> {card.alt}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          {/* Sơ đồ quy trình 3 bước trực quan kèm hình ảnh thực tế */}
-          <div className="space-y-3 sm:space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <h3 className="text-sm sm:text-lg font-black text-slate-900 text-balance">
-                Quy Trình 3 Bước Nhận &amp; Trả Xe Nhanh Gọn
-              </h3>
-              <span className="text-xs text-slate-600 font-medium">
-                Hình ảnh thực tế từ quy trình kiểm tra xe tại Nha Trang
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-              {PROCESS_STEPS.map((s) => {
-                const Icon = s.icon;
-                return (
-                  <div
-                    key={s.title}
-                    className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 overflow-hidden shadow-2xs hover:shadow-md hover:border-sky-300 transition-all flex flex-col group"
-                  >
-                    <div className="aspect-[16/10] overflow-hidden relative bg-slate-100">
-                      <img
-                        src={s.image}
-                        alt={s.imageAlt}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        loading="lazy"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-slate-950/20 to-transparent pointer-events-none" />
-                      <div className="absolute top-3 left-3 px-3 py-1 rounded-full bg-slate-900/85 backdrop-blur-md text-white text-xs font-bold flex items-center gap-1.5 shadow-xs border border-white/10">
-                        <Icon className="w-3.5 h-3.5 text-cyan-300" />
-                        <span>Bước {s.step} &bull; {s.metric}</span>
-                      </div>
-                    </div>
-
-                    <div className="p-4 sm:p-6 space-y-2 flex-1 flex flex-col justify-between">
-                      <div>
-                        <h4 className="font-black text-base text-slate-900 text-balance">
-                          {s.title}
-                        </h4>
-                        <p className="text-xs sm:text-sm text-slate-600 leading-[1.6] mt-1 text-pretty">
-                          {s.desc}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* ===================================================================== */}
-        {/* SECTION 4: HIỂN THỊ TỪNG PHẦN (TABS + ACCORDIONS + BẢNG PHỤ PHÍ)      */}
+        {/* SECTION 3: HIỂN THỊ TỪNG PHẦN (TABS + ACCORDIONS + BẢNG PHỤ PHÍ)      */}
         {/* ===================================================================== */}
         <section className="space-y-4 sm:space-y-6">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 border-b border-slate-200 pb-3 sm:pb-4">
@@ -1334,7 +1119,7 @@ export const RegulationsCustomerView: React.FC = () => {
         </section>
 
         {/* ===================================================================== */}
-        {/* SECTION 5: HOTLINE CTA GỌN GÀNG 1 DÒNG                                */}
+        {/* SECTION 4: HOTLINE CTA GỌN GÀNG 1 DÒNG                                */}
         {/* ===================================================================== */}
         <section className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-slate-900 p-5 sm:p-8 text-white border border-slate-800 shadow-md flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-5 text-center md:text-left">
           <div
