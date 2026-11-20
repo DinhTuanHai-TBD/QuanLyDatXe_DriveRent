@@ -244,11 +244,11 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
         </p>
       </div>
 
-      {/* 3. KHU VỰC TRUNG TÂM: XE CHẠY VÀO TRÊN ĐƯỜNG & 2 Ô GIỚI THIỆU XẾP CHỒNG BÊN PHẢI (CĂN VÀO GIỮA CÂN ĐỐI) */}
-      <div className="relative z-20 my-auto py-1 w-full max-w-[1260px] mx-auto px-6 sm:px-10 md:px-12 lg:px-14 xl:px-16 flex flex-col lg:flex-row items-center lg:items-center justify-between gap-4 lg:gap-8 xl:gap-12 mb-3 sm:mb-5 lg:mb-6">
+      {/* 3. KHU VỰC TRUNG TÂM: XE CHẠY VÀO TRÊN ĐƯỜNG & 2 Ô GIỚI THIỆU XẾP CHỒNG BÊN PHẢI (KHOẢNG CÁCH THOÁNG ĐÃNG) */}
+      <div className="relative z-20 my-auto py-1 w-full max-w-[1380px] mx-auto px-6 sm:px-10 md:px-12 lg:px-14 xl:px-16 flex flex-col lg:flex-row items-center lg:items-center justify-between gap-6 lg:gap-10 xl:gap-14 mb-3 sm:mb-5 lg:mb-6">
         
-        {/* KHU VỰC XE BÊN TRÁI / TRUNG TÂM: XE ĐỖ VỮNG VÀNG TRÊN LÀN ĐƯỜNG BIỂN, NHÍCH VÀO TRUNG TÂM */}
-        <div className="relative flex-1 w-full flex items-center justify-center lg:justify-center lg:translate-x-4 xl:translate-x-6">
+        {/* KHU VỰC XE BÊN TRÁI: XE ĐỖ VỮNG VÀNG TRÊN LÀN ĐƯỜNG BIỂN, KHOẢNG CÁCH CÂN ĐỐI */}
+        <div className="relative flex-1 w-full flex items-center justify-center lg:justify-center">
           <div
             key={`car-viewport-${animKey}`}
             className="relative z-20 animate-carDriveIn flex flex-col items-center justify-center"
@@ -280,10 +280,10 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
           </div>
         </div>
 
-        {/* 2 Ô GIỚI THIỆU BÊN PHẢI: NHÍCH VÀO TRUNG TÂM GỌN GÀNG */}
+        {/* 2 Ô GIỚI THIỆU BÊN PHẢI: KHOẢNG CÁCH THOÁNG ĐÃNG SO VỚI THÂN XE */}
         <div
           key={`right-panels-stack-${animKey}`}
-          className="hidden lg:block lg:w-[320px] xl:w-[350px] shrink-0 space-y-2.5 animate-rightPanel lg:-translate-x-2 xl:-translate-x-4"
+          className="hidden lg:block lg:w-[320px] xl:w-[350px] shrink-0 space-y-2.5 animate-rightPanel"
         >
           {/* Ô 1: VẬN HÀNH ÊM ÁI & TIÊU CHUẨN TRANG BỊ */}
           <div className="p-4 rounded-2xl bg-white/75 hover:bg-white/90 backdrop-blur-2xl border border-white/80 shadow-[0_8px_24px_rgba(0,0,0,0.06),inset_0_1px_2px_rgba(255,255,255,0.9)] space-y-2 transition-all">
