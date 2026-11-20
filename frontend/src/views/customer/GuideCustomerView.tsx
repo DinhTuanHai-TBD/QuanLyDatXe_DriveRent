@@ -293,23 +293,23 @@ export const GuideCustomerView: React.FC = () => {
 
   return (
     <div className="w-full bg-slate-50 min-h-screen">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 py-8 sm:py-12 space-y-14 sm:space-y-16">
+      <div className="w-full max-w-[1760px] mx-auto px-3.5 sm:px-6 lg:px-8 xl:px-12 py-4 sm:py-7 lg:py-9 space-y-10 sm:space-y-14">
 
         {/* ========================================================================= */}
-        {/* 1. HERO KIM TỰ THÁP NGƯỢC + 4 ĐIỂM NHẤN NỔI BẬT                           */}
+        {/* 1. HERO KIM TỰ THÁP NGƯỢC + 4 ĐIỂM NHẤN NỔI BẬT (TRÀN RỘNG MÀN HÌNH)      */}
         {/* ========================================================================= */}
-        <section className="space-y-6">
-          <div className="relative rounded-3xl overflow-hidden border border-sky-200/80 shadow-sm bg-gradient-to-br from-sky-950 via-sky-900 to-slate-900 text-white p-6 sm:p-10 lg:p-12">
+        <section className="space-y-4 sm:space-y-6">
+          <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden border border-sky-200/80 shadow-sm bg-gradient-to-br from-sky-950 via-sky-900 to-slate-900 text-white p-6 sm:p-10 lg:p-14 xl:p-16">
             <div
               className="absolute inset-0 opacity-20 bg-cover bg-center pointer-events-none mix-blend-overlay"
               style={{ backgroundImage: `url(${nhaTrangCoastalBay})` }}
             />
             <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-              <div className="max-w-[60ch] space-y-3">
+              <div className="max-w-[70ch] space-y-3">
                 <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight text-white text-balance">
                   Hướng Dẫn Thuê Xe Tự Lái Nha Trang Tinh Gọn
                 </h1>
-                <p className="text-sm sm:text-base text-sky-100 leading-[1.6] text-pretty">
+                <p className="text-sm sm:text-base lg:text-lg text-sky-100 leading-[1.6] text-pretty">
                   Đặt online nhanh chóng. Hỗ trợ giao nhận tận nơi linh hoạt. Kiểm tra minh bạch và hoàn cọc nhanh gọn qua VietQR.
                 </p>
               </div>
@@ -336,19 +336,19 @@ export const GuideCustomerView: React.FC = () => {
           </div>
 
           {/* 4 Điểm nhấn dịch vụ nổi bật */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
             {keyMetrics.map((m, idx) => {
               const IconComp = m.icon;
               return (
                 <div
                   key={idx}
-                  className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs flex items-center gap-4"
+                  className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-5 sm:p-6 lg:p-7 shadow-2xs flex items-center gap-4 hover:shadow-md hover:border-sky-300 transition-all"
                 >
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${m.accent}`}>
-                    <IconComp className="w-6 h-6 stroke-[2.2]" />
+                  <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0 ${m.accent}`}>
+                    <IconComp className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.2]" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-tight">
+                    <div className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight leading-tight">
                       {m.value}
                     </div>
                     <div className="text-xs sm:text-sm font-semibold text-slate-600 mt-1 leading-snug">

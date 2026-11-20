@@ -607,23 +607,23 @@ export const RegulationsCustomerView: React.FC = () => {
 
   return (
     <div className="w-full bg-slate-50 min-h-screen text-slate-900 pb-20 sm:pb-16">
-      <div className="max-w-[1440px] mx-auto px-3.5 sm:px-8 py-3 sm:py-8 space-y-6 sm:space-y-12">
+      <div className="w-full max-w-[1760px] mx-auto px-3.5 sm:px-6 lg:px-8 xl:px-12 py-3 sm:py-7 lg:py-9 space-y-6 sm:space-y-12">
 
         {/* ===================================================================== */}
-        {/* SECTION 1: HERO KIM TỰ THÁP NGƯỢC + 4 ĐIỂM NHẤN NỔI BẬT               */}
+        {/* SECTION 1: HERO KIM TỰ THÁP NGƯỢC + 4 ĐIỂM NHẤN NỔI BẬT (TRÀN RỘNG)   */}
         {/* ===================================================================== */}
         <section className="space-y-4 sm:space-y-6">
-          <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden border border-sky-200/80 shadow-xs bg-gradient-to-br from-sky-950 via-sky-900 to-slate-900 text-white p-4 sm:p-8 lg:p-12">
+          <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden border border-sky-200/80 shadow-xs bg-gradient-to-br from-sky-950 via-sky-900 to-slate-900 text-white p-6 sm:p-10 lg:p-14 xl:p-16">
             <div
               className="absolute inset-0 opacity-20 bg-cover bg-center pointer-events-none mix-blend-overlay"
               style={{ backgroundImage: `url(${nhaTrangCoastalBay})` }}
             />
             <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-4 sm:gap-6">
-              <div className="max-w-[60ch] space-y-2 sm:space-y-3">
-                <h1 className="text-xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white leading-tight text-balance">
+              <div className="max-w-[70ch] space-y-2 sm:space-y-3">
+                <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white leading-tight text-balance">
                   Quy Định Thuê Xe Minh Bạch &amp; Tinh Gọn
                 </h1>
-                <p className="text-xs sm:text-sm text-sky-100 leading-[1.6] text-pretty">
+                <p className="text-sm sm:text-base lg:text-lg text-sky-100 leading-[1.6] text-pretty">
                   Thủ tục nhanh gọn, không giữ giấy tờ gốc. Chi phí rõ ràng, hỗ trợ hoàn cọc nhanh chóng qua VietQR.
                 </p>
               </div>
