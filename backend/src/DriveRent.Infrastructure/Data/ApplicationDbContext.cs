@@ -26,6 +26,8 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<Vehicle>(entity =>
         {
             entity.HasKey(e => e.Id);
+            entity.Property(e => e.Type).HasConversion<string>();
+            entity.Property(e => e.Status).HasConversion<string>();
             entity.Property(e => e.HourlyPrice).HasPrecision(18, 2);
             entity.Property(e => e.DailyPrice).HasPrecision(18, 2);
         });
@@ -40,6 +42,8 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<RentalContract>(entity =>
         {
             entity.HasKey(e => e.Id);
+            entity.Property(e => e.PricingType).HasConversion<string>();
+            entity.Property(e => e.Status).HasConversion<string>();
             entity.Property(e => e.Rate).HasPrecision(18, 2);
             entity.Property(e => e.Units).HasPrecision(18, 2);
             entity.Property(e => e.BaseRentalFee).HasPrecision(18, 2);
@@ -49,33 +53,47 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
             entity.Property(e => e.TotalServiceFee).HasPrecision(18, 2);
             entity.Property(e => e.AmountPaid).HasPrecision(18, 2);
 
-            entity.OwnsOne(e => e.HandoverRecord);
-            entity.OwnsOne(e => e.ReturnRecord, r =>
+            if (Database.IsNpgsql())
             {
-                r.Property(x => x.DamageFee).HasPrecision(18, 2);
-                r.OwnsOne(x => x.Checklist);
-            });
-            entity.OwnsOne(e => e.FinalSettlement, s =>
+                entity.OwnsOne(e => e.HandoverRecord, b => b.ToJson());
+                entity.OwnsOne(e => e.ReturnRecord, b =>
+                {
+                    b.ToJson();
+                    b.OwnsOne(x => x.Checklist);
+                });
+                entity.OwnsOne(e => e.FinalSettlement, b => b.ToJson());
+            }
+            else
             {
-                s.Property(x => x.ActualUnitsBilled).HasPrecision(18, 2);
-                s.Property(x => x.UnitRate).HasPrecision(18, 2);
-                s.Property(x => x.ActualRentalFee).HasPrecision(18, 2);
-                s.Property(x => x.SurchargesTotal).HasPrecision(18, 2);
-                s.Property(x => x.DamageFee).HasPrecision(18, 2);
-                s.Property(x => x.Discount).HasPrecision(18, 2);
-                s.Property(x => x.TotalServiceFee).HasPrecision(18, 2);
-                s.Property(x => x.AmountPaid).HasPrecision(18, 2);
-                s.Property(x => x.DepositHeld).HasPrecision(18, 2);
-                s.Property(x => x.DepositDeducted).HasPrecision(18, 2);
-                s.Property(x => x.AdditionalDue).HasPrecision(18, 2);
-                s.Property(x => x.RefundAmount).HasPrecision(18, 2);
-            });
+                entity.OwnsOne(e => e.HandoverRecord);
+                entity.OwnsOne(e => e.ReturnRecord, r =>
+                {
+                    r.Property(x => x.DamageFee).HasPrecision(18, 2);
+                    r.OwnsOne(x => x.Checklist);
+                });
+                entity.OwnsOne(e => e.FinalSettlement, s =>
+                {
+                    s.Property(x => x.ActualUnitsBilled).HasPrecision(18, 2);
+                    s.Property(x => x.UnitRate).HasPrecision(18, 2);
+                    s.Property(x => x.ActualRentalFee).HasPrecision(18, 2);
+                    s.Property(x => x.SurchargesTotal).HasPrecision(18, 2);
+                    s.Property(x => x.DamageFee).HasPrecision(18, 2);
+                    s.Property(x => x.Discount).HasPrecision(18, 2);
+                    s.Property(x => x.TotalServiceFee).HasPrecision(18, 2);
+                    s.Property(x => x.AmountPaid).HasPrecision(18, 2);
+                    s.Property(x => x.DepositHeld).HasPrecision(18, 2);
+                    s.Property(x => x.DepositDeducted).HasPrecision(18, 2);
+                    s.Property(x => x.AdditionalDue).HasPrecision(18, 2);
+                    s.Property(x => x.RefundAmount).HasPrecision(18, 2);
+                });
+            }
         });
 
         // MaintenanceTask config
         modelBuilder.Entity<MaintenanceTask>(entity =>
         {
             entity.HasKey(e => e.Id);
+            entity.Property(e => e.Status).HasConversion<string>();
             entity.Property(e => e.Cost).HasPrecision(18, 2);
         });
 
@@ -83,6 +101,8 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<OnlineBooking>(entity =>
         {
             entity.HasKey(e => e.Id);
+            entity.Property(e => e.PricingType).HasConversion<string>();
+            entity.Property(e => e.Status).HasConversion<string>();
             entity.Property(e => e.Units).HasPrecision(18, 2);
             entity.Property(e => e.Rate).HasPrecision(18, 2);
             entity.Property(e => e.RentalFee).HasPrecision(18, 2);
@@ -92,6 +112,13 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
             entity.Property(e => e.BookingDepositPaid).HasPrecision(18, 2);
             entity.Property(e => e.RemainingAmountDue).HasPrecision(18, 2);
             entity.Property(e => e.SecurityDepositOnPickup).HasPrecision(18, 2);
+        });
+
+        // User config
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Role).HasConversion<string>();
         });
     }
 }

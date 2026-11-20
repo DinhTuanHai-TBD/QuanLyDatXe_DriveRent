@@ -15,10 +15,21 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
     });
 
-// 2. Add DbContext (InMemory for instant zero-config run, can switch to SQL Server)
+// 2. Add DbContext (Supports Supabase PostgreSQL or InMemory fallback)
+var dbProvider = builder.Configuration["DatabaseProvider"] ?? "Supabase";
+var supabaseConnection = builder.Configuration.GetConnectionString("SupabaseConnection");
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
-    options.UseInMemoryDatabase("DriveRentDb");
+    if (dbProvider.Equals("Supabase", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(supabaseConnection))
+    {
+        options.UseNpgsql(supabaseConnection)
+               .UseSnakeCaseNamingConvention();
+    }
+    else
+    {
+        options.UseInMemoryDatabase("DriveRentDb");
+    }
 });
 
 builder.Services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
@@ -59,11 +70,18 @@ builder.Services.AddSwaggerGen(c =>
 
 var app = builder.Build();
 
-// Seed initial mock data
+// Seed initial mock data if database is empty
 using (var scope = app.Services.CreateScope())
 {
-    var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    await DbInitializer.SeedAsync(context);
+    try
+    {
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        await DbInitializer.SeedAsync(context);
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"[Database Initialization Notice] {ex.Message}");
+    }
 }
 
 // Configure HTTP request pipeline

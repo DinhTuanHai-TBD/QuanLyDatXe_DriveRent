@@ -67,12 +67,36 @@ export const GuideCustomerView: React.FC = () => {
     };
   }, [activeModal]);
 
-  // 1. 4 ĐIỂM NHẤN DỊCH VỤ NỔI BẬT (KHÔNG CAM KẾT CỨNG MỐC THỜI GIAN)
+  // 1. 4 ĐIỂM NHẤN DỊCH VỤ NỔI BẬT (ĐỒNG BỘ 100% THIẾT KẾ & BỐ CỤC VỚI TRANG QUY ĐỊNH)
   const keyMetrics = [
-    { value: 'Nhanh Chóng', label: 'Đặt & khóa xe online', icon: CalendarCheck, accent: 'text-sky-800 bg-sky-100' },
-    { value: 'Linh Hoạt', label: 'Giao sân bay & khách sạn', icon: Plane, accent: 'text-cyan-800 bg-cyan-100' },
-    { value: 'Minh Bạch', label: 'Kiểm tra 360° & hoàn cọc', icon: RotateCcw, accent: 'text-emerald-800 bg-emerald-100' },
-    { value: 'Kịp Thời', label: 'Cứu hộ lưu động 24/7', icon: LifeBuoy, accent: 'text-amber-800 bg-amber-100' }
+    {
+      metric: 'Nhanh chóng',
+      label: 'Đặt & Khóa xe online',
+      sub: 'Thao tác dễ dàng trong 2 phút, xác nhận lịch trình nhanh chóng.',
+      icon: CalendarCheck,
+      accent: 'text-sky-800 bg-sky-100'
+    },
+    {
+      metric: 'Linh hoạt',
+      label: 'Giao tận nơi 24/7',
+      sub: 'Đón trả xe tại sân bay Cam Ranh, ga tàu và khách sạn nội thành.',
+      icon: Plane,
+      accent: 'text-cyan-800 bg-cyan-100'
+    },
+    {
+      metric: 'Minh bạch',
+      label: 'Kiểm tra 360° & Hoàn cọc',
+      sub: 'Quay video hiện trạng rõ ràng, hoàn cọc nhanh chóng qua VietQR.',
+      icon: RotateCcw,
+      accent: 'text-emerald-800 bg-emerald-100'
+    },
+    {
+      metric: 'Kịp thời',
+      label: 'Cứu hộ lưu động 24/7',
+      sub: 'Kỹ thuật viên hỗ trợ nhanh chóng trên mọi cung đường Khánh Hòa.',
+      icon: LifeBuoy,
+      accent: 'text-amber-800 bg-amber-100'
+    }
   ];
 
   // 2. INFOGRAPHIC SƠ ĐỒ 4 BƯỚC (TINH GỌN THEO QUY TẮC 50% + BULLET IN ĐẬM)
@@ -292,8 +316,8 @@ export const GuideCustomerView: React.FC = () => {
   ];
 
   return (
-    <div className="w-full bg-slate-50 min-h-screen">
-      <div className="max-w-[1520px] mx-auto px-4 sm:px-8 space-y-12 sm:space-y-16">
+    <div className="w-full bg-slate-50 min-h-screen text-slate-900 pb-20 sm:pb-16">
+      <div className="max-w-[1520px] mx-auto px-4 sm:px-8 space-y-10 sm:space-y-14">
 
         {/* ========================================================================= */}
         {/* 1. HERO KIM TỰ THÁP NGƯỢC + 4 ĐIỂM NHẤN CHIẾM TRỌN 1 MÀN HÌNH ĐẦU TIÊN     */}
@@ -315,11 +339,11 @@ export const GuideCustomerView: React.FC = () => {
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 shrink-0 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setCustomerTab('vehicles')}
-                  className="min-h-[42px] sm:min-h-[46px] px-5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-white hover:bg-sky-50 text-slate-900 font-black text-xs sm:text-sm shadow-md flex items-center gap-2 transition-all cursor-pointer active:scale-[0.98]"
+                  className="w-full sm:w-auto min-h-[42px] sm:min-h-[46px] px-5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-white hover:bg-sky-50 text-slate-900 font-black text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-[0.98]"
                 >
                   <Car className="w-4 h-4 text-sky-800" />
                   <span>Chọn xe &amp; Đặt ngay</span>
@@ -327,34 +351,35 @@ export const GuideCustomerView: React.FC = () => {
                 </button>
                 <a
                   href={`tel:${hotline.replace(/\s+/g, '')}`}
-                  className="min-h-[42px] sm:min-h-[46px] px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-sky-800/90 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm border border-sky-600/60 flex items-center gap-2 transition-all"
+                  className="w-full sm:w-auto min-h-[42px] sm:min-h-[46px] px-5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-sky-500/25 hover:bg-sky-500/35 text-white font-bold text-xs sm:text-sm border border-sky-400/50 flex items-center justify-center gap-2 transition-all"
                 >
-                  <PhoneCall className="w-4 h-4" />
+                  <PhoneCall className="w-4 h-4 text-sky-300" />
                   <span>{hotline}</span>
                 </a>
               </div>
             </div>
           </div>
 
-          {/* 4 ĐIỂM NHẤN DỊCH VỤ NẰM Ở ĐÁY MÀN HÌNH ĐẦU TIÊN */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 lg:gap-4 mt-3 sm:mt-4 shrink-0">
-            {keyMetrics.map((m, idx) => {
-              const IconComp = m.icon;
+          {/* 4 ĐIỂM NHẤN DỊCH VỤ NẰM Ở ĐÁY MÀN HÌNH ĐẦU TIÊN (ĐỒNG BỘ 100% VỚI TRANG QUY ĐỊNH) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 lg:gap-4 mt-3 sm:mt-4 shrink-0">
+            {keyMetrics.map((item) => {
+              const IconComp = item.icon;
               return (
                 <div
-                  key={idx}
-                  className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-3.5 sm:p-4 lg:p-4.5 shadow-2xs flex items-center gap-3 sm:gap-3.5 hover:shadow-md hover:border-sky-300 transition-all"
+                  key={item.label}
+                  className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-3.5 sm:p-4 lg:p-4.5 shadow-2xs hover:border-sky-300 hover:shadow-md transition-all flex flex-col justify-between gap-2 sm:gap-2.5"
                 >
-                  <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 ${m.accent}`}>
-                    <IconComp className="w-5 h-5 sm:w-5.5 sm:h-5.5 stroke-[2.2]" />
+                  <div className="flex items-center justify-between gap-2.5">
+                    <span className="text-base sm:text-xl lg:text-2xl font-black tracking-tight text-slate-900 leading-tight">
+                      {item.metric}
+                    </span>
+                    <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 ${item.accent}`}>
+                      <IconComp className="w-4.5 h-4.5 sm:w-5 sm:h-5 stroke-[2.2]" />
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <div className="text-sm sm:text-base lg:text-lg font-black text-slate-900 tracking-tight leading-tight">
-                      {m.value}
-                    </div>
-                    <div className="text-xs sm:text-[13px] font-semibold text-slate-600 mt-0.5 leading-snug">
-                      {m.label}
-                    </div>
+                  <div className="space-y-0.5 sm:space-y-1">
+                    <h2 className="font-black text-xs sm:text-sm lg:text-[15px] text-slate-900 text-balance">{item.label}</h2>
+                    <p className="text-xs lg:text-[13px] text-slate-600 leading-snug sm:leading-relaxed text-pretty">{item.sub}</p>
                   </div>
                 </div>
               );
