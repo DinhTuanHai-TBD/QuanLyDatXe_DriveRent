@@ -293,72 +293,68 @@ export const GuideCustomerView: React.FC = () => {
 
   return (
     <div className="w-full bg-slate-50 min-h-screen">
-      <div className="w-full max-w-[1760px] mx-auto px-3.5 sm:px-6 lg:px-8 xl:px-12 py-4 sm:py-7 lg:py-9 space-y-10 sm:space-y-14">
-
-        {/* ========================================================================= */}
-        {/* 1. HERO KIM TỰ THÁP NGƯỢC + 4 ĐIỂM NHẤN NỔI BẬT (TRÀN RỘNG MÀN HÌNH)      */}
-        {/* ========================================================================= */}
-        <section className="space-y-4 sm:space-y-6">
-          <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden border border-sky-200/80 shadow-sm bg-gradient-to-br from-sky-950 via-sky-900 to-slate-900 text-white p-6 sm:p-10 lg:p-14 xl:p-16">
-            <div
-              className="absolute inset-0 opacity-20 bg-cover bg-center pointer-events-none mix-blend-overlay"
-              style={{ backgroundImage: `url(${nhaTrangCoastalBay})` }}
-            />
-            <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-              <div className="max-w-[70ch] space-y-3">
-                <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight text-white text-balance">
-                  Hướng Dẫn Thuê Xe Tự Lái Nha Trang Tinh Gọn
-                </h1>
-                <p className="text-sm sm:text-base lg:text-lg text-sky-100 leading-[1.6] text-pretty">
-                  Đặt online nhanh chóng. Hỗ trợ giao nhận tận nơi linh hoạt. Kiểm tra minh bạch và hoàn cọc nhanh gọn qua VietQR.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setCustomerTab('vehicles')}
-                  className="min-h-[48px] px-6 py-3 rounded-2xl bg-white hover:bg-sky-50 text-slate-900 font-black text-xs sm:text-sm shadow-md flex items-center gap-2 transition-all cursor-pointer active:scale-[0.98]"
-                >
-                  <Car className="w-4 h-4 text-sky-800" />
-                  <span>Chọn xe &amp; Đặt ngay</span>
-                  <ArrowRight className="w-4 h-4 text-sky-800" />
-                </button>
-                <a
-                  href={`tel:${hotline.replace(/\s+/g, '')}`}
-                  className="min-h-[48px] px-5 py-3 rounded-2xl bg-sky-800/90 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm border border-sky-600/60 flex items-center gap-2 transition-all"
-                >
-                  <PhoneCall className="w-4 h-4" />
-                  <span>{hotline}</span>
-                </a>
-              </div>
-            </div>
+      {/* 1. HERO BANNER TRÀN VIỀN 100% CHIỀU RỘNG MÀN HÌNH (EDGE-TO-EDGE FULL-WIDTH) */}
+      <section className="w-full relative overflow-hidden bg-gradient-to-br from-sky-950 via-sky-900 to-slate-900 text-white border-b border-sky-800/40 shadow-sm">
+        <div
+          className="absolute inset-0 opacity-20 bg-cover bg-center pointer-events-none mix-blend-overlay"
+          style={{ backgroundImage: `url(${nhaTrangCoastalBay})` }}
+        />
+        <div className="relative z-10 max-w-[1520px] mx-auto px-4 sm:px-8 lg:px-12 py-10 sm:py-14 lg:py-18 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="max-w-[70ch] space-y-3">
+            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight text-white text-balance">
+              Hướng Dẫn Thuê Xe Tự Lái Nha Trang Tinh Gọn
+            </h1>
+            <p className="text-sm sm:text-base lg:text-lg text-sky-100 leading-[1.6] text-pretty">
+              Đặt online nhanh chóng. Hỗ trợ giao nhận tận nơi linh hoạt. Kiểm tra minh bạch và hoàn cọc nhanh gọn qua VietQR.
+            </p>
           </div>
 
-          {/* 4 Điểm nhấn dịch vụ nổi bật */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
-            {keyMetrics.map((m, idx) => {
-              const IconComp = m.icon;
-              return (
-                <div
-                  key={idx}
-                  className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-5 sm:p-6 lg:p-7 shadow-2xs flex items-center gap-4 hover:shadow-md hover:border-sky-300 transition-all"
-                >
-                  <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0 ${m.accent}`}>
-                    <IconComp className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.2]" />
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCustomerTab('vehicles')}
+              className="min-h-[48px] px-6 py-3 rounded-2xl bg-white hover:bg-sky-50 text-slate-900 font-black text-xs sm:text-sm shadow-md flex items-center gap-2 transition-all cursor-pointer active:scale-[0.98]"
+            >
+              <Car className="w-4 h-4 text-sky-800" />
+              <span>Chọn xe &amp; Đặt ngay</span>
+              <ArrowRight className="w-4 h-4 text-sky-800" />
+            </button>
+            <a
+              href={`tel:${hotline.replace(/\s+/g, '')}`}
+              className="min-h-[48px] px-5 py-3 rounded-2xl bg-sky-800/90 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm border border-sky-600/60 flex items-center gap-2 transition-all"
+            >
+              <PhoneCall className="w-4 h-4" />
+              <span>{hotline}</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. KHỐI NỘI DUNG CHÍNH (CĂN CHUẨN CÙNG THANH NAVBAR) */}
+      <div className="max-w-[1520px] mx-auto px-4 sm:px-8 lg:px-12 py-8 sm:py-12 space-y-12 sm:space-y-16">
+        {/* 4 Điểm nhấn dịch vụ nổi bật */}
+        <section className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          {keyMetrics.map((m, idx) => {
+            const IconComp = m.icon;
+            return (
+              <div
+                key={idx}
+                className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-5 sm:p-6 lg:p-7 shadow-2xs flex items-center gap-4 hover:shadow-md hover:border-sky-300 transition-all"
+              >
+                <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0 ${m.accent}`}>
+                  <IconComp className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.2]" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight leading-tight">
+                    {m.value}
                   </div>
-                  <div className="min-w-0">
-                    <div className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight leading-tight">
-                      {m.value}
-                    </div>
-                    <div className="text-xs sm:text-sm font-semibold text-slate-600 mt-1 leading-snug">
-                      {m.label}
-                    </div>
+                  <div className="text-xs sm:text-sm font-semibold text-slate-600 mt-1 leading-snug">
+                    {m.label}
                   </div>
                 </div>
-              );
-            })}
-          </div>
+              </div>
+            );
+          })}
         </section>
 
         {/* ========================================================================= */}
