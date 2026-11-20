@@ -298,28 +298,28 @@ export const GuideCustomerView: React.FC = () => {
         {/* ========================================================================= */}
         {/* 1. HERO KIM TỰ THÁP NGƯỢC + 4 ĐIỂM NHẤN CHIẾM TRỌN 1 MÀN HÌNH ĐẦU TIÊN     */}
         {/* ========================================================================= */}
-        <section className="min-h-[calc(100vh-6.5rem)] lg:h-[calc(100vh-6.5rem)] flex flex-col justify-between py-3 sm:py-4 pb-6 sm:pb-8">
+        <section className="min-h-[calc(100vh-7.5rem)] flex flex-col justify-between py-2 sm:py-3 pb-4 sm:pb-6">
           {/* BANNER BO GÓC TỰ ĐỘNG CO GIÃN ĐẦY KHÔNG GIAN CÒN LẠI CỦA MÀN HÌNH */}
-          <div className="relative flex-1 min-h-[340px] sm:min-h-[380px] lg:min-h-[420px] rounded-3xl overflow-hidden border border-sky-200/80 shadow-md bg-gradient-to-br from-sky-950 via-sky-900 to-slate-900 text-white p-6 sm:p-10 lg:p-14 flex flex-col justify-center">
+          <div className="relative flex-1 min-h-[220px] sm:min-h-[250px] lg:min-h-[270px] rounded-3xl overflow-hidden border border-sky-200/80 shadow-md bg-gradient-to-br from-sky-950 via-sky-900 to-slate-900 text-white p-5 sm:p-7 lg:p-9 xl:p-10 flex flex-col justify-center">
             <div
               className="absolute inset-0 opacity-20 bg-cover bg-center pointer-events-none mix-blend-overlay"
               style={{ backgroundImage: `url(${nhaTrangCoastalBay})` }}
             />
-            <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-              <div className="max-w-[65ch] space-y-3">
-                <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight text-white text-balance">
+            <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6">
+              <div className="max-w-[65ch] space-y-2 sm:space-y-2.5">
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight leading-tight text-white text-balance">
                   Hướng Dẫn Thuê Xe Tự Lái Nha Trang Tinh Gọn
                 </h1>
-                <p className="text-sm sm:text-base lg:text-lg text-sky-100 leading-[1.6] text-pretty">
+                <p className="text-xs sm:text-sm lg:text-base text-sky-100 leading-relaxed text-pretty">
                   Đặt online nhanh chóng. Hỗ trợ giao nhận tận nơi linh hoạt. Kiểm tra minh bạch và hoàn cọc nhanh gọn qua VietQR.
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
                 <button
                   type="button"
                   onClick={() => setCustomerTab('vehicles')}
-                  className="min-h-[48px] px-6 py-3 rounded-2xl bg-white hover:bg-sky-50 text-slate-900 font-black text-xs sm:text-sm shadow-md flex items-center gap-2 transition-all cursor-pointer active:scale-[0.98]"
+                  className="min-h-[42px] sm:min-h-[46px] px-5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-white hover:bg-sky-50 text-slate-900 font-black text-xs sm:text-sm shadow-md flex items-center gap-2 transition-all cursor-pointer active:scale-[0.98]"
                 >
                   <Car className="w-4 h-4 text-sky-800" />
                   <span>Chọn xe &amp; Đặt ngay</span>
@@ -327,7 +327,7 @@ export const GuideCustomerView: React.FC = () => {
                 </button>
                 <a
                   href={`tel:${hotline.replace(/\s+/g, '')}`}
-                  className="min-h-[48px] px-5 py-3 rounded-2xl bg-sky-800/90 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm border border-sky-600/60 flex items-center gap-2 transition-all"
+                  className="min-h-[42px] sm:min-h-[46px] px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-sky-800/90 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm border border-sky-600/60 flex items-center gap-2 transition-all"
                 >
                   <PhoneCall className="w-4 h-4" />
                   <span>{hotline}</span>
@@ -337,22 +337,22 @@ export const GuideCustomerView: React.FC = () => {
           </div>
 
           {/* 4 ĐIỂM NHẤN DỊCH VỤ NẰM Ở ĐÁY MÀN HÌNH ĐẦU TIÊN */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 mt-4 sm:mt-5 shrink-0">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 lg:gap-4 mt-3 sm:mt-4 shrink-0">
             {keyMetrics.map((m, idx) => {
               const IconComp = m.icon;
               return (
                 <div
                   key={idx}
-                  className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-4 sm:p-5 lg:p-6 shadow-2xs flex items-center gap-3.5 sm:gap-4 hover:shadow-md hover:border-sky-300 transition-all"
+                  className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-3.5 sm:p-4 lg:p-4.5 shadow-2xs flex items-center gap-3 sm:gap-3.5 hover:shadow-md hover:border-sky-300 transition-all"
                 >
-                  <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0 ${m.accent}`}>
-                    <IconComp className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.2]" />
+                  <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 ${m.accent}`}>
+                    <IconComp className="w-5 h-5 sm:w-5.5 sm:h-5.5 stroke-[2.2]" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-base sm:text-xl font-black text-slate-900 tracking-tight leading-tight">
+                    <div className="text-sm sm:text-base lg:text-lg font-black text-slate-900 tracking-tight leading-tight">
                       {m.value}
                     </div>
-                    <div className="text-xs sm:text-sm font-semibold text-slate-600 mt-1 leading-snug">
+                    <div className="text-xs sm:text-[13px] font-semibold text-slate-600 mt-0.5 leading-snug">
                       {m.label}
                     </div>
                   </div>
