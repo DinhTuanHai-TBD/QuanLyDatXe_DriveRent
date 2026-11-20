@@ -62,12 +62,36 @@ export const ContactCustomerView: React.FC = () => {
     gps?: { lat: number; lng: number };
   } | null>(null);
 
-  // 1. 4 ĐIỂM NHẤN DỊCH VỤ NỔI BẬT (KHÔNG CAM KẾT CỨNG THỜI GIAN)
+  // 1. 4 ĐIỂM NHẤN DỊCH VỤ NỔI BẬT (ĐỒNG BỘ 100% VỚI TRANG QUY ĐỊNH VÀ HƯỚNG DẪN)
   const contactMetrics = [
-    { value: 'Nhanh Chóng', label: 'Tiếp nhận cuộc gọi 24/7', icon: PhoneCall, accent: 'text-rose-800 bg-rose-100' },
-    { value: 'Kịp Thời', label: 'Cứu hộ lưu động Nha Trang', icon: LifeBuoy, accent: 'text-sky-800 bg-sky-100' },
-    { value: 'Phản Hồi Sớm', label: 'Tư vấn Zalo & WhatsApp', icon: MessageSquare, accent: 'text-emerald-800 bg-emerald-100' },
-    { value: 'Linh Hoạt', label: 'Giao nhận Sân bay CXR', icon: Plane, accent: 'text-cyan-800 bg-cyan-100' }
+    {
+      metric: '24/7',
+      label: 'Tổng đài cứu hộ SOS',
+      sub: 'Trực ban xuyên suốt ngày đêm, tiếp nhận và hỗ trợ xử lý tức thì.',
+      icon: PhoneCall,
+      accent: 'text-rose-800 bg-rose-100'
+    },
+    {
+      metric: 'Kịp thời',
+      label: 'Cứu hộ lưu động toàn tỉnh',
+      sub: 'Kỹ thuật viên hỗ trợ nhanh chóng vá vỏ, kích bình, sự cố trên đường.',
+      icon: LifeBuoy,
+      accent: 'text-sky-800 bg-sky-100'
+    },
+    {
+      metric: 'Phản hồi sớm',
+      label: 'Tư vấn Zalo & WhatsApp',
+      sub: 'Giải đáp thắc mắc, gửi ảnh thực tế và báo giá minh bạch nhanh chóng.',
+      icon: MessageSquare,
+      accent: 'text-emerald-800 bg-emerald-100'
+    },
+    {
+      metric: 'Linh hoạt',
+      label: 'Giao nhận Sân bay CXR',
+      sub: 'Hẹn gặp tại sảnh đến Cam Ranh theo đúng số hiệu chuyến bay thực tế.',
+      icon: Plane,
+      accent: 'text-cyan-800 bg-cyan-100'
+    }
   ];
 
   // 2. 3 TRẠM BÀN GIAO TRỌNG ĐIỂM (TINH GỌN BULLET IN ĐẬM)
@@ -251,32 +275,33 @@ export const ContactCustomerView: React.FC = () => {
   ];
 
   return (
-    <div className="w-full bg-slate-50 min-h-screen text-slate-900">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 py-8 sm:py-12 space-y-14 sm:space-y-16">
+    <div className="w-full bg-slate-50 min-h-screen text-slate-900 pb-20 sm:pb-16">
+      <div className="max-w-[1520px] mx-auto px-4 sm:px-8 space-y-10 sm:space-y-14">
 
         {/* ========================================================================= */}
-        {/* 1. HERO KIM TỰ THÁP NGƯỢC + 4 ĐIỂM NHẤN NỔI BẬT                           */}
+        {/* 1. HERO KIM TỰ THÁP NGƯỢC + 4 ĐIỂM NHẤN CHIẾM TRỌN 1 MÀN HÌNH ĐẦU TIÊN     */}
         {/* ========================================================================= */}
-        <section className="space-y-6">
-          <div className="relative rounded-3xl overflow-hidden border border-sky-200/80 shadow-sm bg-gradient-to-br from-sky-950 via-sky-900 to-slate-900 text-white p-6 sm:p-10 lg:p-12">
+        <section className="min-h-[calc(100vh-7.5rem)] flex flex-col justify-between py-2 sm:py-3 pb-4 sm:pb-6">
+          {/* BANNER BO GÓC TỰ ĐỘNG CO GIÃN ĐẦY KHÔNG GIAN CÒN LẠI CỦA MÀN HÌNH */}
+          <div className="relative flex-1 min-h-[220px] sm:min-h-[250px] lg:min-h-[270px] rounded-3xl overflow-hidden border border-sky-200/80 shadow-md bg-gradient-to-br from-sky-950 via-sky-900 to-slate-900 text-white p-5 sm:p-7 lg:p-9 xl:p-10 flex flex-col justify-center">
             <div
               className="absolute inset-0 opacity-20 bg-cover bg-center pointer-events-none mix-blend-overlay"
               style={{ backgroundImage: `url(${nhaTrangCoastalBay})` }}
             />
-            <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-              <div className="max-w-[60ch] space-y-3">
-                <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white leading-tight text-balance">
+            <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6">
+              <div className="max-w-[65ch] space-y-2 sm:space-y-2.5">
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white leading-tight text-balance">
                   Liên Hệ &amp; Hỗ Trợ Nhanh Tại Nha Trang
                 </h1>
-                <p className="text-sm sm:text-base text-sky-100 leading-[1.6] text-pretty">
+                <p className="text-xs sm:text-sm lg:text-base text-sky-100 leading-relaxed text-pretty">
                   Tiếp nhận cuộc gọi nhanh chóng. Hỗ trợ cứu hộ kịp thời. Giao nhận linh hoạt tại Nha Trang &amp; Sân bay Cam Ranh.
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 shrink-0 w-full sm:w-auto">
                 <a
                   href={`tel:${hotline.replace(/\s+/g, '')}`}
-                  className="min-h-[48px] px-6 py-3 rounded-2xl bg-white hover:bg-sky-50 text-slate-900 font-black text-xs sm:text-sm shadow-md flex items-center gap-2 transition-all active:scale-[0.98]"
+                  className="w-full sm:w-auto min-h-[42px] sm:min-h-[46px] px-5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-white hover:bg-rose-50 text-slate-900 font-black text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-[0.98]"
                 >
                   <PhoneCall className="w-4 h-4 text-rose-700" />
                   <span>Gọi SOS: {hotline}</span>
@@ -285,34 +310,35 @@ export const ContactCustomerView: React.FC = () => {
                   href={`https://zalo.me/${hotline.replace(/\s+/g, '')}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="min-h-[48px] px-5 py-3 rounded-2xl bg-sky-800/90 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm border border-sky-600/60 flex items-center gap-2 transition-all"
+                  className="w-full sm:w-auto min-h-[42px] sm:min-h-[46px] px-5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-sky-500/25 hover:bg-sky-500/35 text-white font-bold text-xs sm:text-sm border border-sky-400/50 flex items-center justify-center gap-2 transition-all"
                 >
-                  <MessageSquare className="w-4 h-4" />
+                  <MessageSquare className="w-4 h-4 text-sky-300" />
                   <span>Chat Zalo OA</span>
                 </a>
               </div>
             </div>
           </div>
 
-          {/* 4 Con số thống kê nổi bật */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-            {contactMetrics.map((m) => {
-              const IconComp = m.icon;
+          {/* 4 ĐIỂM NHẤN DỊCH VỤ NẰM Ở ĐÁY MÀN HÌNH ĐẦU TIÊN (ĐỒNG BỘ 100% VỚI TRANG QUY ĐỊNH) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 lg:gap-4 mt-3 sm:mt-4 shrink-0">
+            {contactMetrics.map((item) => {
+              const IconComp = item.icon;
               return (
                 <div
-                  key={m.label}
-                  className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs flex items-center gap-4"
+                  key={item.label}
+                  className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-3.5 sm:p-4 lg:p-4.5 shadow-2xs hover:border-sky-300 hover:shadow-md transition-all flex flex-col justify-between gap-2 sm:gap-2.5"
                 >
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${m.accent}`}>
-                    <IconComp className="w-6 h-6 stroke-[2.2]" />
+                  <div className="flex items-center justify-between gap-2.5">
+                    <span className="text-base sm:text-xl lg:text-2xl font-black tracking-tight text-slate-900 leading-tight">
+                      {item.metric}
+                    </span>
+                    <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 ${item.accent}`}>
+                      <IconComp className="w-4.5 h-4.5 sm:w-5 sm:h-5 stroke-[2.2]" />
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <div className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-tight">
-                      {m.value}
-                    </div>
-                    <div className="text-xs sm:text-sm font-semibold text-slate-600 mt-1 leading-snug">
-                      {m.label}
-                    </div>
+                  <div className="space-y-0.5 sm:space-y-1">
+                    <h2 className="font-black text-xs sm:text-sm lg:text-[15px] text-slate-900 text-balance">{item.label}</h2>
+                    <p className="text-xs lg:text-[13px] text-slate-600 leading-snug sm:leading-relaxed text-pretty">{item.sub}</p>
                   </div>
                 </div>
               );
