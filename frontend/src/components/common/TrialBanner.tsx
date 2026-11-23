@@ -16,9 +16,9 @@ export const TrialBanner: React.FC = () => {
         <span className="flex items-center justify-center w-4 h-4 rounded-full bg-amber-600 text-white text-[10px] font-bold">
           !
         </span>
-        <span className="font-semibold">Đang chờ kết nối Backend (http://localhost:5075):</span>
+        <span className="font-semibold">Đang chờ kết nối máy chủ:</span>
         <span className="text-amber-700 hidden sm:inline">
-          Hệ thống sẵn sàng đồng bộ dữ liệu thật trực tiếp từ Supabase Database.
+          Hệ thống sẵn sàng đồng bộ dữ liệu thật trực tiếp từ cơ sở dữ liệu.
         </span>
       </div>
       <div className="flex items-center gap-3">
@@ -26,7 +26,7 @@ export const TrialBanner: React.FC = () => {
           onClick={refreshData}
           disabled={isSyncing}
           className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-amber-800 bg-white border border-amber-300 rounded-md hover:bg-amber-50 transition-colors shadow-2xs cursor-pointer"
-          title="Kết nối lại với Backend"
+          title="Kết nối lại với máy chủ"
         >
           <RefreshCw className={`w-3 h-3 text-amber-700 ${isSyncing ? 'animate-spin' : ''}`} />
           <span>{isSyncing ? 'Đang kết nối...' : 'Thử kết nối lại'}</span>

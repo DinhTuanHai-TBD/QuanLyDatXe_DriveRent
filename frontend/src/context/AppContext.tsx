@@ -395,66 +395,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   };
 
-  // Real Database Entities (populated from .NET Backend & Supabase Database)
-  const [vehicles, setVehicles] = useState<Vehicle[]>(() => {
-    try {
-      const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}vehicles`);
-      if (saved) return JSON.parse(saved);
-    } catch (e) {
-      console.error(e);
-    }
-    return [];
-  });
-
-  const [customers, setCustomers] = useState<Customer[]>(() => {
-    try {
-      const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}customers`);
-      if (saved) return JSON.parse(saved);
-    } catch (e) {
-      console.error(e);
-    }
-    return [];
-  });
-
-  const [contracts, setContracts] = useState<RentalContract[]>(() => {
-    try {
-      const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}contracts`);
-      if (saved) return JSON.parse(saved);
-    } catch (e) {
-      console.error(e);
-    }
-    return [];
-  });
-
-  const [maintenanceTasks, setMaintenanceTasks] = useState<MaintenanceTask[]>(() => {
-    try {
-      const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}maintenance`);
-      if (saved) return JSON.parse(saved);
-    } catch (e) {
-      console.error(e);
-    }
-    return [];
-  });
-
-  const [onlineBookings, setOnlineBookings] = useState<OnlineBooking[]>(() => {
-    try {
-      const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}online_bookings`);
-      if (saved) return JSON.parse(saved);
-    } catch (e) {
-      console.error(e);
-    }
-    return [];
-  });
-
-  const [users, setUsers] = useState<User[]>(() => {
-    try {
-      const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}users`);
-      if (saved) return JSON.parse(saved);
-    } catch (e) {
-      console.error(e);
-    }
-    return initialUsers;
-  });
+  // Real Database Entities (Strict mode: 100% live from .NET Backend & Supabase Database, no localStorage cache)
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [contracts, setContracts] = useState<RentalContract[]>([]);
+  const [maintenanceTasks, setMaintenanceTasks] = useState<MaintenanceTask[]>([]);
+  const [onlineBookings, setOnlineBookings] = useState<OnlineBooking[]>([]);
+  const [users, setUsers] = useState<User[]>(initialUsers);
 
   const [settings, setSettings] = useState<StoreSettings>(() => {
     const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}settings`);
@@ -480,7 +427,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isMaintenanceModalOpen, setIsMaintenanceModalOpen] = useState(false);
   const [activeContractForAction, setActiveContractForAction] = useState<RentalContract | null>(null);
 
-  // Sync state changes with localStorage
+  // Purge legacy cache for database entities to enforce 100% strict live DB data
+  useEffect(() => {
+    try {
+      localStorage.removeItem(`${STORAGE_KEY_PREFIX}vehicles`);
+      localStorage.removeItem(`${STORAGE_KEY_PREFIX}customers`);
+      localStorage.removeItem(`${STORAGE_KEY_PREFIX}contracts`);
+      localStorage.removeItem(`${STORAGE_KEY_PREFIX}maintenance`);
+      localStorage.removeItem(`${STORAGE_KEY_PREFIX}online_bookings`);
+      localStorage.removeItem(`${STORAGE_KEY_PREFIX}users`);
+    } catch {}
+  }, []);
+
+  // Sync session and UI state changes with localStorage
   useEffect(() => {
     localStorage.setItem(`${STORAGE_KEY_PREFIX}user`, JSON.stringify(currentUser));
   }, [currentUser]);
@@ -488,26 +447,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     localStorage.setItem(`${STORAGE_KEY_PREFIX}auth`, JSON.stringify(isLoggedIn));
   }, [isLoggedIn]);
-
-  useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY_PREFIX}vehicles`, JSON.stringify(vehicles));
-  }, [vehicles]);
-
-  useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY_PREFIX}customers`, JSON.stringify(customers));
-  }, [customers]);
-
-  useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY_PREFIX}contracts`, JSON.stringify(contracts));
-  }, [contracts]);
-
-  useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY_PREFIX}maintenance`, JSON.stringify(maintenanceTasks));
-  }, [maintenanceTasks]);
-
-  useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY_PREFIX}online_bookings`, JSON.stringify(onlineBookings));
-  }, [onlineBookings]);
 
   useEffect(() => {
     localStorage.setItem(`${STORAGE_KEY_PREFIX}settings`, JSON.stringify(settings));
@@ -543,10 +482,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setOnlineBookings(apiBookings);
         if (apiUsers.length > 0) {
           setUsers(apiUsers);
-          localStorage.setItem(`${STORAGE_KEY_PREFIX}users`, JSON.stringify(apiUsers));
         }
       } else {
         console.warn('[DriveRent] Backend .NET (http://localhost:5075) is currently offline.');
+        setVehicles([]);
+        setCustomers([]);
+        setContracts([]);
+        setMaintenanceTasks([]);
+        setOnlineBookings([]);
+        showToast('Không thể kết nối tới máy chủ', 'error');
       }
     } catch (e) {
       console.warn('[DriveRent] Sync error:', e);

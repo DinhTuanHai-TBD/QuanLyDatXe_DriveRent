@@ -55,7 +55,7 @@ public class User
 {
     public string Id { get; set; } = string.Empty;
     public string Username { get; set; } = string.Empty;
-    public string PasswordHash { get; set; } = string.Empty;
+    public string? PasswordHash { get; set; }
     public string Name { get; set; } = string.Empty;
     public UserRole Role { get; set; } = UserRole.Staff;
     public string RoleTitle { get; set; } = "Nhân viên";

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import logoTransparent from '../../assets/images/logo_transparent.png';
-import { Car, Lock, User, ArrowRight, ShieldCheck, Sparkles, AlertCircle } from 'lucide-react';
+import { Car, Lock, User, ArrowRight, ShieldCheck, AlertCircle } from 'lucide-react';
 
 export const LoginView: React.FC = () => {
   const { login, users, setAppMode, setCustomerTab } = useApp();
@@ -31,17 +31,6 @@ export const LoginView: React.FC = () => {
         setErrorMessage('Tên đăng nhập hoặc mật khẩu không đúng. Vui lòng thử lại.');
       }
     }, 300);
-  };
-
-  const handleQuickLogin = (demoUsername: string) => {
-    setUsername(demoUsername);
-    setPassword('123456');
-    setErrorMessage('');
-    setIsLoading(true);
-    setTimeout(() => {
-      login(demoUsername, '123456');
-      setIsLoading(false);
-    }, 200);
   };
 
   return (
@@ -121,79 +110,22 @@ export const LoginView: React.FC = () => {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full flex justify-center items-center gap-2 py-2.5 px-4 border border-transparent rounded-lg text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 focus:outline-hidden focus:ring-2 focus:ring-blue-500 disabled:opacity-50 transition-colors shadow-xs"
+              className="w-full flex justify-center items-center gap-2 py-2.5 px-4 border border-transparent rounded-lg text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 focus:outline-hidden focus:ring-2 focus:ring-blue-500 disabled:opacity-50 transition-colors shadow-xs cursor-pointer active:scale-98"
             >
               {isLoading ? 'Đang xác thực...' : 'Đăng nhập'}
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
 
-          {/* Quick Experience / Demo Accounts */}
-          <div className="mt-6 pt-6 border-t border-slate-100">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                Tài khoản mẫu thử nghiệm
-              </span>
-              <span className="text-[11px] text-blue-600 font-semibold bg-blue-50 px-2 py-0.5 rounded">
-                Bản dùng thử
-              </span>
-            </div>
-
-            <div className="space-y-2">
-              <button
-                type="button"
-                onClick={() => handleQuickLogin('admin')}
-                className="w-full text-left p-2.5 rounded-lg border border-slate-200 hover:border-blue-300 hover:bg-blue-50/40 transition-colors flex items-center justify-between"
-              >
-                <div>
-                  <p className="text-xs font-bold text-slate-900">Chủ cửa hàng (Admin)</p>
-                  <p className="text-[11px] text-slate-500">Tài khoản: admin · Toàn quyền quản trị</p>
-                </div>
-                <span className="text-xs font-semibold text-blue-600">Chọn</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleQuickLogin('sales')}
-                className="w-full text-left p-2.5 rounded-lg border border-slate-200 hover:border-blue-300 hover:bg-blue-50/40 transition-colors flex items-center justify-between"
-              >
-                <div>
-                  <p className="text-xs font-bold text-slate-900">Nhân viên cho thuê (Sales/Staff)</p>
-                  <p className="text-[11px] text-slate-500">Tài khoản: sales · Lập hợp đồng, giao nhận xe</p>
-                </div>
-                <span className="text-xs font-semibold text-blue-600">Chọn</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleQuickLogin('tech')}
-                className="w-full text-left p-2.5 rounded-lg border border-slate-200 hover:border-blue-300 hover:bg-blue-50/40 transition-colors flex items-center justify-between"
-              >
-                <div>
-                  <p className="text-xs font-bold text-slate-900">Kỹ thuật viên bảo trì (Technician)</p>
-                  <p className="text-[11px] text-slate-500">Tài khoản: tech · Kiểm tra xe, sửa chữa định kỳ</p>
-                </div>
-                <span className="text-xs font-semibold text-blue-600">Chọn</span>
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => handleQuickLogin('admin')}
-              className="mt-4 w-full py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              <span>Trải nghiệm ngay không cần nhập</span>
-            </button>
-
-            {/* Back to Customer Website */}
+          {/* Back to Customer Website */}
+          <div className="mt-6 pt-5 border-t border-slate-100">
             <button
               type="button"
               onClick={() => {
                 setAppMode('customer');
                 setCustomerTab('home');
               }}
-              className="mt-3 w-full py-2 px-3 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="w-full py-2.5 px-3 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
               <ArrowRight className="w-3.5 h-3.5 rotate-180 text-sky-600" />
               <span>Quay lại Trang web khách hàng</span>

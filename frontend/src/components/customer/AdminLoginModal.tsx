@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import logoIcon from '../../assets/images/logo_icon.png';
-import { Car, Lock, User, ArrowRight, X, ShieldAlert, Sparkles, CheckCircle2 } from 'lucide-react';
+import { Car, Lock, User, ArrowRight, X, ShieldAlert, CheckCircle2 } from 'lucide-react';
 
 export const AdminLoginModal: React.FC = () => {
   const {
@@ -15,8 +15,8 @@ export const AdminLoginModal: React.FC = () => {
     showToast
   } = useApp();
 
-  const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('123456');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
@@ -32,19 +32,6 @@ export const AdminLoginModal: React.FC = () => {
     setAppMode('admin');
     setIsAdminLoginModalOpen(false);
     showToast(`Đã chuyển sang Không gian Quản trị viên (${currentUser.name})`, 'info');
-  };
-
-  const handleQuickLogin = (demoUsername: string) => {
-    setIsLoading(true);
-    setErrorMessage('');
-    setTimeout(() => {
-      const ok = login(demoUsername, '123456');
-      setIsLoading(false);
-      if (ok) {
-        setAppMode('admin');
-        setIsAdminLoginModalOpen(false);
-      }
-    }, 200);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -152,50 +139,12 @@ export const AdminLoginModal: React.FC = () => {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-3 bg-gradient-to-r from-sky-600 via-cyan-600 to-teal-500 hover:from-sky-700 hover:via-cyan-700 hover:to-teal-600 text-white font-extrabold rounded-xl text-xs shadow-md shadow-sky-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-3 bg-gradient-to-r from-sky-600 via-cyan-600 to-teal-500 hover:from-sky-700 hover:via-cyan-700 hover:to-teal-600 text-white font-extrabold rounded-xl text-xs shadow-md shadow-sky-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
           >
             {isLoading ? 'Đang xác thực...' : 'Đăng nhập vào Hệ thống quản trị'}
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
-
-        {/* Quick Demo Switch */}
-        <div className="pt-3 border-t border-slate-200/60 space-y-2">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-slate-500 uppercase tracking-wider text-[10px]">
-              Tài khoản mẫu thử nghiệm
-            </span>
-            <span className="text-[10px] text-sky-700 font-semibold bg-sky-500/10 px-2 py-0.5 rounded-full border border-sky-500/20">
-              Bấm vào để vào ngay
-            </span>
-          </div>
-
-          <div className="space-y-1.5">
-            <button
-              type="button"
-              onClick={() => handleQuickLogin('admin')}
-              className="w-full text-left p-2.5 rounded-xl border border-slate-200/80 bg-white/70 hover:border-sky-500/40 hover:bg-sky-50/50 text-xs flex items-center justify-between transition-all cursor-pointer shadow-2xs"
-            >
-              <div>
-                <p className="font-bold text-slate-900">Chủ cửa hàng (Admin)</p>
-                <p className="text-[10px] text-slate-500">Tài khoản: admin · Toàn quyền quản lý & báo cáo</p>
-              </div>
-              <span className="text-xs font-bold text-sky-700">Đăng nhập</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleQuickLogin('sales')}
-              className="w-full text-left p-2.5 rounded-xl border border-slate-200/80 bg-white/70 hover:border-sky-500/40 hover:bg-sky-50/50 text-xs flex items-center justify-between transition-all cursor-pointer shadow-2xs"
-            >
-              <div>
-                <p className="font-bold text-slate-900">Nhân viên cho thuê (Sales)</p>
-                <p className="text-[10px] text-slate-500">Tài khoản: sales · Lập hợp đồng & giao nhận xe</p>
-              </div>
-              <span className="text-xs font-bold text-sky-700">Đăng nhập</span>
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   );

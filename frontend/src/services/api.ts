@@ -440,3 +440,24 @@ export async function fetchUsersFromApi(): Promise<User[]> {
     phone: u.phone || ''
   }));
 }
+
+export async function loginUserApi(username: string, pass: string): Promise<User> {
+  const res = await fetch(`${API_BASE_URL}/users/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password: pass })
+  });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || 'Tài khoản hoặc mật khẩu không chính xác');
+  }
+  const u = await res.json();
+  return {
+    id: u.id,
+    username: u.username || '',
+    name: u.name || '',
+    role: (u.role?.toString().toLowerCase() === 'admin' ? 'admin' : u.role?.toString().toLowerCase() === 'technician' ? 'technician' : 'staff') as UserRole,
+    roleTitle: u.roleTitle || 'Nhân viên',
+    phone: u.phone || ''
+  };
+}
