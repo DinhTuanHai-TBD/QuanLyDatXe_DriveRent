@@ -297,7 +297,7 @@ export const HomeCustomerView: React.FC = () => {
         {featuredVehicles.length === 0 ? (
           <div className="py-12 text-center">
             <p className="text-sm font-semibold text-rose-600">
-              Không thể kết nối với máy chủ.
+              Không thể kết nối với máy chủ, vui lòng thử lại sau
             </p>
           </div>
         ) : (

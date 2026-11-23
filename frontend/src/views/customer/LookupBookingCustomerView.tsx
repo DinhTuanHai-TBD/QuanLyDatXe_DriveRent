@@ -67,7 +67,7 @@ export const LookupBookingCustomerView: React.FC = () => {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isBackendConnected && onlineBookings.length === 0) {
-      showToast('Không có kết nối với máy chủ để tra cứu đơn đặt xe.', 'error');
+      showToast('Không thể kết nối với máy chủ, vui lòng thử lại sau', 'error');
       return;
     }
 

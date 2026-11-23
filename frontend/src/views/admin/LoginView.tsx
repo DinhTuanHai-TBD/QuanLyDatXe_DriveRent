@@ -15,7 +15,7 @@ export const LoginView: React.FC = () => {
     setErrorMessage('');
 
     if (!isBackendConnected) {
-      setErrorMessage('Không thể kết nối với máy chủ.');
+      setErrorMessage('Không thể kết nối với máy chủ, vui lòng thử lại sau');
       return;
     }
 
@@ -38,7 +38,7 @@ export const LoginView: React.FC = () => {
       }
     } catch (err: any) {
       setIsLoading(false);
-      setErrorMessage(err.message || 'Không thể kết nối với máy chủ.');
+      setErrorMessage(err.message || 'Không thể kết nối với máy chủ, vui lòng thử lại sau');
     }
   };
 

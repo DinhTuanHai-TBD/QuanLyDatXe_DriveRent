@@ -531,7 +531,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     if (!connected) {
-      throw new Error('Không thể kết nối với máy chủ.');
+      throw new Error('Không thể kết nối với máy chủ, vui lòng thử lại sau');
     }
 
     try {
