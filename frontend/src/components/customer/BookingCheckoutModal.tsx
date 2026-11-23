@@ -221,9 +221,9 @@ export const BookingCheckoutModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
-      <div className="bg-white/90 backdrop-blur-3xl rounded-3xl max-w-2xl w-full border border-white/90 shadow-[0_25px_60px_rgba(0,0,0,0.25),inset_0_1px_2px_rgba(255,255,255,1)] overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95">
+      <div className="bg-white/95 backdrop-blur-3xl rounded-3xl max-w-2xl w-full border-2 border-slate-300 shadow-[0_25px_60px_rgba(0,0,0,0.25)] overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95">
         {/* Header */}
-        <div className="p-5 sm:p-6 border-b border-slate-200/60 flex items-center justify-between bg-white/50 backdrop-blur-md">
+        <div className="p-5 sm:p-6 border-b-2 border-slate-200 flex items-center justify-between bg-white/50 backdrop-blur-md">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-r from-sky-600 to-cyan-600 flex items-center justify-center text-white shadow-md shadow-sky-600/30">
               <CreditCard className="w-5 h-5" />
@@ -836,7 +836,7 @@ export const BookingCheckoutModal: React.FC = () => {
               </div>
 
               {/* THẺ VÉ XÁC NHẬN ĐIỆN TỬ (DIGITAL RENTAL VOUCHER) */}
-              <div className="relative bg-white rounded-3xl border border-slate-200/90 shadow-[0_8px_30px_rgba(0,0,0,0.06)] overflow-hidden text-left max-w-xl mx-auto">
+              <div className="relative bg-white rounded-3xl border-2 border-slate-300 shadow-[0_8px_30px_rgba(0,0,0,0.06)] overflow-hidden text-left max-w-xl mx-auto">
                 {/* Header Voucher */}
                 <div className="bg-gradient-to-r from-slate-900 via-sky-950 to-slate-900 p-4 sm:p-5 text-white flex items-center justify-between">
                   <div className="space-y-0.5">

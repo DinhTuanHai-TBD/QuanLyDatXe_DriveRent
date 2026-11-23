@@ -2,8 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Vehicle } from '../../types';
 import { useApp } from '../../context/AppContext';
-import carInteriorImg from '../../assets/images/car_interior_clean.jpg';
-import carRearTrunkImg from '../../assets/images/car_rear_trunk.jpg';
 import {
   X,
   Star,
@@ -206,7 +204,7 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
       }}
     >
       <div
-        className={`relative flex flex-col bg-white shadow-2xl border border-slate-100 overflow-hidden transition-all duration-300 ${
+        className={`relative flex flex-col bg-white shadow-2xl border-2 border-slate-300 overflow-hidden transition-all duration-300 ${
           isFullscreen
             ? 'w-full h-full max-w-none max-h-none rounded-none'
             : 'rounded-3xl max-w-5xl w-full max-h-[92vh]'
@@ -301,49 +299,52 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
               </div>
             </div>
 
-            {/* 3 ảnh phụ bên phải (Stacked Thumbnails - col-span-4) */}
+            {/* 3 ảnh phụ bên phải (Stacked Thumbnails - col-span-4) - Hiển thị đúng góc chụp cùng dòng xe */}
             <div className="lg:col-span-4 grid grid-cols-3 lg:grid-cols-1 gap-3 h-28 sm:h-36 lg:h-[420px]">
               
-              {/* Thumbnail 1: Góc đầu xe & Badge hoàn tiền */}
+              {/* Thumbnail 1: Góc mặt trước & Cam kết chất lượng */}
               <div
                 onClick={() => setPreviewPhoto(vehicle.image)}
                 className="relative rounded-2xl bg-slate-100 border border-slate-200/90 overflow-hidden flex items-center justify-center p-2 group cursor-pointer"
               >
                 <img
                   src={vehicle.image}
-                  alt="Front Angle"
+                  alt="Góc trước"
                   className="w-full h-full object-contain filter drop-shadow-sm transition-transform duration-300 group-hover:scale-105"
                 />
                 <div className="absolute bottom-1.5 left-2 hidden sm:block text-[10px] font-bold text-sky-800 bg-sky-50/90 px-2 py-0.5 rounded border border-sky-200/80 backdrop-blur-xs">
-                  {t('modal.satisfaction')}
+                  {vehicle.type === 'motorbike' ? 'Mặt trước xe' : t('modal.satisfaction')}
                 </div>
               </div>
 
-              {/* Thumbnail 2: Khoang nội thất sạch sẽ */}
+              {/* Thumbnail 2: Thân xe & Chi tiết động cơ / khoang lái */}
               <div
-                onClick={() => setPreviewPhoto(carInteriorImg)}
-                className="relative rounded-2xl bg-slate-100 border border-slate-200/90 overflow-hidden flex items-center justify-center group cursor-pointer"
+                onClick={() => setPreviewPhoto(vehicle.image)}
+                className="relative rounded-2xl bg-slate-100 border border-slate-200/90 overflow-hidden flex items-center justify-center p-2 group cursor-pointer"
               >
                 <img
-                  src={carInteriorImg}
-                  alt="Interior"
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  src={vehicle.image}
+                  alt="Góc thân xe"
+                  className="w-full h-full object-contain filter drop-shadow-sm transition-transform duration-300 group-hover:scale-110"
                 />
                 <div className="absolute bottom-1.5 left-2 hidden sm:block text-[10px] font-bold text-white bg-slate-900/75 px-2 py-0.5 rounded backdrop-blur-xs">
-                  {t('modal.clean_cabin')}
+                  {vehicle.type === 'motorbike' ? 'Thân xe & Cụm lái' : 'Góc nghiêng thể thao'}
                 </div>
               </div>
 
-              {/* Thumbnail 3: Khoang cốp rộng rãi + Nút Xem tất cả ảnh */}
+              {/* Thumbnail 3: Đuôi xe & Cốp chứa đồ + Nút Xem tất cả ảnh */}
               <div
-                onClick={() => setPreviewPhoto(carRearTrunkImg)}
-                className="relative rounded-2xl bg-slate-100 border border-slate-200/90 overflow-hidden flex items-center justify-center group cursor-pointer"
+                onClick={() => setPreviewPhoto(vehicle.image)}
+                className="relative rounded-2xl bg-slate-100 border border-slate-200/90 overflow-hidden flex items-center justify-center p-2 group cursor-pointer"
               >
                 <img
-                  src={carRearTrunkImg}
-                  alt="Trunk Space"
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  src={vehicle.image}
+                  alt="Đuôi xe & Tiện ích"
+                  className="w-full h-full object-contain filter drop-shadow-sm transition-transform duration-300 group-hover:scale-105"
                 />
+                <div className="absolute bottom-1.5 left-2 hidden sm:block text-[10px] font-bold text-white bg-slate-900/75 px-2 py-0.5 rounded backdrop-blur-xs">
+                  {vehicle.type === 'motorbike' ? 'Cốp xe & Tiện ích' : 'Đuôi xe & Cốp chứa'}
+                </div>
                 <button
                   type="button"
                   onClick={(e) => {

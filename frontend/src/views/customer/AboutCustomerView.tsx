@@ -260,7 +260,7 @@ export const AboutCustomerView: React.FC = () => {
       {/* 3. CÂU CHUYỆN THƯƠNG HIỆU & SỨ MỆNH KHỞI NGUYÊN (INTRO SPLIT GRID) */}
       {/* ========================================================================= */}
       <section className="max-w-[1440px] mx-auto px-4 sm:px-8 space-y-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-white rounded-3xl border border-sky-200/90 p-6 sm:p-10 shadow-sm">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-white rounded-3xl border-2 border-sky-300 p-6 sm:p-10 shadow-sm">
           
           {/* Cột trái (7/12): Câu chuyện khởi nguồn */}
           <div className="lg:col-span-7 space-y-5">
@@ -365,7 +365,7 @@ export const AboutCustomerView: React.FC = () => {
             return (
               <div
                 key={idx}
-                className="bg-white rounded-3xl border border-sky-200/90 shadow-sm hover:shadow-xl hover:border-sky-300 transition-all duration-300 overflow-hidden flex flex-col justify-between group"
+                className="bg-white rounded-3xl border-2 border-sky-300 shadow-sm hover:shadow-xl hover:border-sky-500 transition-all duration-300 overflow-hidden flex flex-col justify-between group"
               >
                 <div>
                   {/* Photo Area with Tag */}
@@ -419,7 +419,7 @@ export const AboutCustomerView: React.FC = () => {
       {/* 5. BỘ SƯU TẬP HÌNH ẢNH THỰC TẾ: SHOWCASE MOSAIC GRID HIỆN ĐẠI (MAX-W-[1440PX]) */}
       {/* ========================================================================= */}
       <section className="max-w-[1440px] mx-auto px-4 sm:px-8 space-y-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-sky-100">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b-2 border-sky-300">
           <div className="space-y-1.5">
             <span className="text-xs font-black uppercase tracking-wider text-sky-700 bg-sky-50 px-3 py-1 rounded-full border border-sky-200 inline-block">
               ĐỘI XE THỰC TẾ TẠI VỊNH BIỂN
@@ -450,7 +450,7 @@ export const AboutCustomerView: React.FC = () => {
           {galleryItems.map((item, idx) => (
             <div
               key={idx}
-              className={`rounded-3xl overflow-hidden border border-sky-200/90 relative group shadow-sm hover:shadow-xl transition-all duration-300 min-h-[280px] sm:min-h-[320px] flex flex-col justify-end p-6 ${item.span}`}
+              className={`rounded-3xl overflow-hidden border-2 border-sky-300 relative group shadow-sm hover:shadow-xl transition-all duration-300 min-h-[280px] sm:min-h-[320px] flex flex-col justify-end p-6 ${item.span}`}
             >
               <img
                 src={item.image}
@@ -486,9 +486,9 @@ export const AboutCustomerView: React.FC = () => {
       {/* 6. VỊ TRÍ SHOWROOM TRUNG TÂM 25 LÊ LỢI & KẾT NỐI ĐỊA ĐIỂM (COMMAND HUB) */}
       {/* ========================================================================= */}
       <section className="max-w-[1440px] mx-auto px-4 sm:px-8 space-y-8">
-        <div className="bg-white rounded-3xl border border-sky-200/90 p-6 sm:p-10 shadow-sm space-y-8">
+        <div className="bg-white rounded-3xl border-2 border-sky-300 p-6 sm:p-10 shadow-sm space-y-8">
           
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-sky-100">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b-2 border-sky-300">
             <div className="space-y-1">
               <span className="text-xs font-black uppercase tracking-wider text-sky-700 bg-sky-50 px-3 py-1 rounded-full border border-sky-200 inline-block">
                 TRUNG TÂM ĐIỀU HÀNH &amp; SHOWROOM

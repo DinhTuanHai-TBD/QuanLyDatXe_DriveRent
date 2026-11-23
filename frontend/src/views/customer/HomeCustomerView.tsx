@@ -141,13 +141,13 @@ export const HomeCustomerView: React.FC = () => {
             : 'opacity-0 translate-y-8 pointer-events-none scale-[0.98]'
         }`}
       >
-        <div className="relative bg-white/95 backdrop-blur-xl rounded-3xl p-5 sm:p-7 text-slate-900 shadow-[0_24px_60px_-15px_rgba(2,132,199,0.18),0_4px_16px_rgba(0,0,0,0.06)] border border-sky-100/90 transition-all overflow-hidden">
+        <div className="relative bg-white/95 backdrop-blur-xl rounded-3xl p-5 sm:p-7 text-slate-900 shadow-[0_24px_60px_-15px_rgba(2,132,199,0.22),0_4px_16px_rgba(0,0,0,0.08)] border-2 border-sky-300 transition-all overflow-hidden">
           {/* Top coastal blue aura line */}
           <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-600 via-cyan-500 to-sky-700" />
 
           <form onSubmit={handleSearchSubmit} className="space-y-4 sm:space-y-5">
             {/* Header: Title with Live Ping Dot + Segmented Vehicle Chips */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-sky-100/80">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b-2 border-sky-200">
               <div className="flex items-center gap-2.5">
                 <span className="relative flex h-3 w-3 shrink-0">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75" />
@@ -274,7 +274,7 @@ export const HomeCustomerView: React.FC = () => {
 
       {/* 3. BỘ SƯU TẬP XE TIÊU BIỂU */}
       <section className="max-w-[1440px] mx-auto px-4 sm:px-8 space-y-8">
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-4 border-b-2 border-sky-100">
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-4 border-b-2 border-sky-300">
           <div className="space-y-1.5">
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight">
               {t('home.featured_title')}
@@ -308,7 +308,7 @@ export const HomeCustomerView: React.FC = () => {
               <div
                 key={v.id}
                 onClick={() => handleSelectVehicle(v.id)}
-                className="bg-white rounded-3xl border border-sky-200/90 shadow-[0_8px_24px_rgba(2,132,199,0.08)] hover:shadow-[0_20px_40px_rgba(2,132,199,0.18)] hover:border-sky-400 transition-all duration-200 ease-out overflow-hidden flex flex-col justify-between group hover:-translate-y-1.5 cursor-pointer min-w-0"
+                className="bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.12)] hover:shadow-[0_20px_40px_rgba(2,132,199,0.22)] hover:border-sky-500 transition-all duration-200 ease-out overflow-hidden flex flex-col justify-between group hover:-translate-y-1.5 cursor-pointer min-w-0"
               >
                 <div className="min-w-0">
                   <div className="relative aspect-4/3 bg-gradient-to-b from-sky-50/60 to-sky-100/40 border-b border-sky-100 overflow-hidden flex items-center justify-center p-3">
@@ -388,7 +388,7 @@ export const HomeCustomerView: React.FC = () => {
       </section>
 
       {/* 4. MỤC GIỚI THIỆU & 4 TIÊU CHUẨN (BOLDER COASTAL DESIGN) */}
-      <section className="bg-gradient-to-b from-sky-50/70 via-white to-sky-50/40 py-20 px-4 sm:px-8 border-y border-sky-200">
+      <section className="bg-gradient-to-b from-sky-50/70 via-white to-sky-50/40 py-20 px-4 sm:px-8 border-y-2 border-sky-300">
         <div className="max-w-[1440px] mx-auto space-y-16">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div className="space-y-5">
@@ -404,17 +404,17 @@ export const HomeCustomerView: React.FC = () => {
 
               {/* 3 Thẻ thống kê BOLDER với độ sâu nổi bật */}
               <div className="grid grid-cols-3 gap-4 pt-3">
-                <div className="p-4 sm:p-5 rounded-2xl bg-white border border-sky-200 text-center shadow-[0_6px_20px_rgba(2,132,199,0.08)] hover:-translate-y-1 hover:border-sky-400 transition-all duration-200">
+                <div className="p-4 sm:p-5 rounded-2xl bg-white border-2 border-sky-300 text-center shadow-[0_6px_20px_rgba(2,132,199,0.1)] hover:-translate-y-1 hover:border-sky-500 transition-all duration-200">
                   <span className="text-2xl sm:text-3xl font-black text-sky-700 font-mono tracking-tight block drop-shadow-2xs">100%</span>
                   <p className="text-xs font-black text-slate-900 mt-1">{t('home.stat_new_cars')}</p>
                   <p className="text-xs text-slate-600 font-semibold mt-0.5">2023 - 2025</p>
                 </div>
-                <div className="p-4 sm:p-5 rounded-2xl bg-white border border-sky-200 text-center shadow-[0_6px_20px_rgba(2,132,199,0.08)] hover:-translate-y-1 hover:border-sky-400 transition-all duration-200">
+                <div className="p-4 sm:p-5 rounded-2xl bg-white border-2 border-sky-300 text-center shadow-[0_6px_20px_rgba(2,132,199,0.1)] hover:-translate-y-1 hover:border-sky-500 transition-all duration-200">
                   <span className="text-2xl sm:text-3xl font-black text-sky-700 font-mono tracking-tight block drop-shadow-2xs">24/7</span>
                   <p className="text-xs font-black text-slate-900 mt-1">{t('home.stat_rescue')}</p>
                   <p className="text-xs text-slate-600 font-semibold mt-0.5">{t('home.stat_rescue_sub')}</p>
                 </div>
-                <div className="p-4 sm:p-5 rounded-2xl bg-white border border-sky-200 text-center shadow-[0_6px_20px_rgba(2,132,199,0.08)] hover:-translate-y-1 hover:border-sky-400 transition-all duration-200">
+                <div className="p-4 sm:p-5 rounded-2xl bg-white border-2 border-sky-300 text-center shadow-[0_6px_20px_rgba(2,132,199,0.1)] hover:-translate-y-1 hover:border-sky-500 transition-all duration-200">
                   <span className="text-2xl sm:text-3xl font-black text-sky-700 font-mono tracking-tight block drop-shadow-2xs">0 đ</span>
                   <p className="text-xs font-black text-slate-900 mt-1">{t('home.stat_no_hidden')}</p>
                   <p className="text-xs text-slate-600 font-semibold mt-0.5">{t('home.stat_no_hidden_sub')}</p>
@@ -424,7 +424,7 @@ export const HomeCustomerView: React.FC = () => {
 
             {/* 2 Thẻ Đội xe Ô tô & Xe máy BOLDER */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <div className="bg-white rounded-3xl border border-sky-200 shadow-[0_8px_24px_rgba(2,132,199,0.08)] overflow-hidden hover:border-sky-400 hover:shadow-xl transition-all duration-200">
+              <div className="bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.1)] overflow-hidden hover:border-sky-500 hover:shadow-xl transition-all duration-200">
                 <div className="bg-sky-700 px-5 py-3.5 text-white flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Car className="w-4 h-4 text-sky-200" />
@@ -441,14 +441,14 @@ export const HomeCustomerView: React.FC = () => {
                     {t('home.fleet_car_desc')}
                   </p>
                   <div>
-                    <span className="inline-block text-xs font-black text-sky-900 bg-sky-100/90 px-4 py-1.5 rounded-full border border-sky-300 shadow-2xs">
+                    <span className="inline-block text-xs font-black text-sky-900 bg-sky-100/90 px-4 py-1.5 rounded-full border-2 border-sky-300 shadow-2xs">
                       {t('home.fleet_car_price')}
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="bg-white rounded-3xl border border-sky-200 shadow-[0_8px_24px_rgba(2,132,199,0.08)] overflow-hidden hover:border-sky-400 hover:shadow-xl transition-all duration-200">
+              <div className="bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.1)] overflow-hidden hover:border-sky-500 hover:shadow-xl transition-all duration-200">
                 <div className="bg-gradient-to-r from-slate-900 via-sky-950 to-sky-900 px-5 py-3.5 text-white flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Bike className="w-4 h-4 text-sky-300" />
@@ -465,7 +465,7 @@ export const HomeCustomerView: React.FC = () => {
                     {t('home.fleet_bike_desc')}
                   </p>
                   <div>
-                    <span className="inline-block text-xs font-black text-sky-900 bg-sky-100/90 px-4 py-1.5 rounded-full border border-sky-300 shadow-2xs">
+                    <span className="inline-block text-xs font-black text-sky-900 bg-sky-100/90 px-4 py-1.5 rounded-full border-2 border-sky-300 shadow-2xs">
                       {t('home.fleet_bike_price')}
                     </span>
                   </div>
@@ -475,7 +475,7 @@ export const HomeCustomerView: React.FC = () => {
           </div>
 
           {/* 4 Tiêu chuẩn bàn giao - BOLDER CARD GRID */}
-          <div className="pt-8 border-t-2 border-sky-200/80">
+          <div className="pt-8 border-t-2 border-sky-300">
             <div className="text-center max-w-2xl mx-auto space-y-2 mb-10">
               <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight text-balance">
                 {t('home.std_title')}
@@ -486,9 +486,9 @@ export const HomeCustomerView: React.FC = () => {
               {qualityStandards.map((std) => (
                 <div
                   key={std.step}
-                  className="bg-white rounded-2xl border border-sky-200 hover:border-sky-400 shadow-[0_4px_16px_rgba(2,132,199,0.06)] hover:shadow-lg hover:-translate-y-1 transition-all duration-200 overflow-hidden flex flex-col justify-between"
+                  className="bg-white rounded-2xl border-2 border-sky-300 hover:border-sky-500 shadow-[0_4px_16px_rgba(2,132,199,0.08)] hover:shadow-lg hover:-translate-y-1 transition-all duration-200 overflow-hidden flex flex-col justify-between"
                 >
-                  <div className="bg-sky-50/80 px-4 py-3 border-b border-sky-200 flex items-center justify-between">
+                  <div className="bg-sky-50/80 px-4 py-3 border-b-2 border-sky-300 flex items-center justify-between">
                     <span className="text-xs font-black text-sky-950 uppercase tracking-wider">{t('home.std_label')}</span>
                     <span className="w-8 h-8 rounded-xl bg-sky-700 text-white font-mono font-black text-xs flex items-center justify-center shadow-md shadow-sky-700/25">
                       {std.step}
@@ -541,13 +541,13 @@ export const HomeCustomerView: React.FC = () => {
         {/* Lưới Bento Box Grid 4 bước - Tối ưu 375px đến 1440px */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {/* Card Bước 1: Chọn xe */}
-          <div className="bg-white rounded-3xl border border-sky-200/90 shadow-[0_8px_24px_rgba(2,132,199,0.06)] hover:shadow-[0_16px_36px_rgba(2,132,199,0.14)] hover:border-sky-400 transition-all duration-300 p-6 flex flex-col justify-between group hover:-translate-y-1.5 relative overflow-hidden">
+          <div className="bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.1)] hover:shadow-[0_16px_36px_rgba(2,132,199,0.2)] hover:border-sky-500 transition-all duration-300 p-6 flex flex-col justify-between group hover:-translate-y-1.5 relative overflow-hidden">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="w-12 h-12 rounded-2xl bg-sky-700 text-white flex items-center justify-center shadow-md shadow-sky-800/30 group-hover:scale-105 transition-transform duration-200">
                   <Car className="w-6 h-6 stroke-[2.2]" />
                 </div>
-                <span className="text-xs font-black font-mono px-3 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200">
+                <span className="text-xs font-black font-mono px-3 py-1 rounded-full bg-sky-50 text-sky-800 border-2 border-sky-300">
                   {t('home.step_prefix')} 01
                 </span>
               </div>
@@ -561,7 +561,7 @@ export const HomeCustomerView: React.FC = () => {
               </div>
             </div>
 
-            <div className="pt-5 mt-4 border-t border-sky-100 space-y-3">
+            <div className="pt-5 mt-4 border-t-2 border-sky-200 space-y-3">
               <div className="flex items-center gap-1.5 text-xs text-sky-950 font-bold">
                 <CheckCircle2 className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                 <span>50+ dòng xe đời mới sẵn sàng</span>
@@ -569,7 +569,7 @@ export const HomeCustomerView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCustomerTab('vehicles')}
-                className="w-full py-2.5 px-3 min-h-[44px] bg-sky-50 hover:bg-sky-100 text-sky-900 font-black text-xs rounded-xl border border-sky-200 transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
+                className="w-full py-2.5 px-3 min-h-[44px] bg-sky-50 hover:bg-sky-100 text-sky-900 font-black text-xs rounded-xl border-2 border-sky-300 transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
               >
                 <span>Xem xe trực tuyến</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -578,13 +578,13 @@ export const HomeCustomerView: React.FC = () => {
           </div>
 
           {/* Card Bước 2: Đặt cọc 20% */}
-          <div className="bg-white rounded-3xl border border-sky-200/90 shadow-[0_8px_24px_rgba(2,132,199,0.06)] hover:shadow-[0_16px_36px_rgba(2,132,199,0.14)] hover:border-sky-400 transition-all duration-300 p-6 flex flex-col justify-between group hover:-translate-y-1.5 relative overflow-hidden">
+          <div className="bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.1)] hover:shadow-[0_16px_36px_rgba(2,132,199,0.2)] hover:border-sky-500 transition-all duration-300 p-6 flex flex-col justify-between group hover:-translate-y-1.5 relative overflow-hidden">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="w-12 h-12 rounded-2xl bg-sky-700 text-white flex items-center justify-center shadow-md shadow-sky-800/30 group-hover:scale-105 transition-transform duration-200">
                   <QrCode className="w-6 h-6 stroke-[2.2]" />
                 </div>
-                <span className="text-xs font-black font-mono px-3 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200">
+                <span className="text-xs font-black font-mono px-3 py-1 rounded-full bg-sky-50 text-sky-800 border-2 border-sky-300">
                   {t('home.step_prefix')} 02
                 </span>
               </div>
@@ -598,12 +598,12 @@ export const HomeCustomerView: React.FC = () => {
               </div>
             </div>
 
-            <div className="pt-5 mt-4 border-t border-sky-100 space-y-2.5">
+            <div className="pt-5 mt-4 border-t-2 border-sky-200 space-y-2.5">
               <div className="flex items-center gap-1.5 text-xs text-slate-700 font-bold">
                 <CheckCircle2 className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                 <span>Mã VietQR tự động khớp lệnh</span>
               </div>
-              <div className="flex items-center gap-1.5 text-xs text-sky-950 font-bold bg-sky-50 px-2.5 py-1.5 rounded-xl border border-sky-200">
+              <div className="flex items-center gap-1.5 text-xs text-sky-950 font-bold bg-sky-50 px-2.5 py-1.5 rounded-xl border-2 border-sky-300">
                 <ShieldCheck className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                 <span>Khóa lịch xe tức thì trong 10 phút</span>
               </div>
@@ -611,13 +611,13 @@ export const HomeCustomerView: React.FC = () => {
           </div>
 
           {/* Card Bước 3: Nhận xe & Ký hợp đồng */}
-          <div className="bg-white rounded-3xl border border-sky-200/90 shadow-[0_8px_24px_rgba(2,132,199,0.06)] hover:shadow-[0_16px_36px_rgba(2,132,199,0.14)] hover:border-sky-400 transition-all duration-300 p-6 flex flex-col justify-between group hover:-translate-y-1.5 relative overflow-hidden">
+          <div className="bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.1)] hover:shadow-[0_16px_36px_rgba(2,132,199,0.2)] hover:border-sky-500 transition-all duration-300 p-6 flex flex-col justify-between group hover:-translate-y-1.5 relative overflow-hidden">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="w-12 h-12 rounded-2xl bg-sky-700 text-white flex items-center justify-center shadow-md shadow-sky-800/30 group-hover:scale-105 transition-transform duration-200">
                   <Key className="w-6 h-6 stroke-[2.2]" />
                 </div>
-                <span className="text-xs font-black font-mono px-3 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200">
+                <span className="text-xs font-black font-mono px-3 py-1 rounded-full bg-sky-50 text-sky-800 border-2 border-sky-300">
                   {t('home.step_prefix')} 03
                 </span>
               </div>
@@ -631,12 +631,12 @@ export const HomeCustomerView: React.FC = () => {
               </div>
             </div>
 
-            <div className="pt-5 mt-4 border-t border-sky-100 space-y-2.5">
+            <div className="pt-5 mt-4 border-t-2 border-sky-200 space-y-2.5">
               <div className="flex items-center gap-1.5 text-xs text-slate-700 font-bold">
                 <CheckCircle2 className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                 <span>Giao tận nơi hoặc 25 Lê Lợi</span>
               </div>
-              <div className="flex items-center gap-1.5 text-xs text-sky-950 font-bold bg-sky-50 px-2.5 py-1.5 rounded-xl border border-sky-200">
+              <div className="flex items-center gap-1.5 text-xs text-sky-950 font-bold bg-sky-50 px-2.5 py-1.5 rounded-xl border-2 border-sky-300">
                 <ShieldCheck className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                 <span>Không giữ bản gốc CCCD/GPLX</span>
               </div>
@@ -644,13 +644,13 @@ export const HomeCustomerView: React.FC = () => {
           </div>
 
           {/* Card Bước 4: Hoàn trả xe & Nhận cọc 100% */}
-          <div className="bg-white rounded-3xl border border-sky-200/90 shadow-[0_8px_24px_rgba(2,132,199,0.06)] hover:shadow-[0_16px_36px_rgba(2,132,199,0.14)] hover:border-sky-400 transition-all duration-300 p-6 flex flex-col justify-between group hover:-translate-y-1.5 relative overflow-hidden">
+          <div className="bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.1)] hover:shadow-[0_16px_36px_rgba(2,132,199,0.2)] hover:border-sky-500 transition-all duration-300 p-6 flex flex-col justify-between group hover:-translate-y-1.5 relative overflow-hidden">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="w-12 h-12 rounded-2xl bg-sky-700 text-white flex items-center justify-center shadow-md shadow-sky-800/30 group-hover:scale-105 transition-transform duration-200">
                   <Sparkles className="w-6 h-6 stroke-[2.2]" />
                 </div>
-                <span className="text-xs font-black font-mono px-3 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200">
+                <span className="text-xs font-black font-mono px-3 py-1 rounded-full bg-sky-50 text-sky-800 border-2 border-sky-300">
                   {t('home.step_prefix')} 04
                 </span>
               </div>
@@ -664,12 +664,12 @@ export const HomeCustomerView: React.FC = () => {
               </div>
             </div>
 
-            <div className="pt-5 mt-4 border-t border-sky-100 space-y-2.5">
+            <div className="pt-5 mt-4 border-t-2 border-sky-200 space-y-2.5">
               <div className="flex items-center gap-1.5 text-xs text-slate-700 font-bold">
                 <CheckCircle2 className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                 <span>Nghiệm thu 5 phút tại chỗ</span>
               </div>
-              <div className="flex items-center gap-1.5 text-xs text-sky-950 font-bold bg-sky-50 px-2.5 py-1.5 rounded-xl border border-sky-200">
+              <div className="flex items-center gap-1.5 text-xs text-sky-950 font-bold bg-sky-50 px-2.5 py-1.5 rounded-xl border-2 border-sky-300">
                 <ShieldCheck className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                 <span>Hoàn 100% tiền cọc tức thì</span>
               </div>
@@ -695,7 +695,7 @@ export const HomeCustomerView: React.FC = () => {
             return (
               <div
                 key={idx}
-                className="bg-white rounded-2xl border border-sky-200 hover:border-sky-400 overflow-hidden transition-all shadow-xs"
+                className="bg-white rounded-2xl border-2 border-sky-300 hover:border-sky-500 overflow-hidden transition-all shadow-xs"
               >
                 <button
                   type="button"
@@ -726,7 +726,7 @@ export const HomeCustomerView: React.FC = () => {
         </div>
 
         {/* Support Banner (Đồng màu xanh biển Nha Trang) */}
-        <div className="p-7 sm:p-9 rounded-3xl bg-sky-800 text-white flex flex-col sm:flex-row items-center justify-between gap-6 border border-sky-700 shadow-lg">
+        <div className="p-7 sm:p-9 rounded-3xl bg-sky-800 text-white flex flex-col sm:flex-row items-center justify-between gap-6 border-2 border-sky-600 shadow-xl">
           <div className="space-y-1 text-center sm:text-left">
             <span className="text-xs font-black text-sky-200 uppercase tracking-wider">{t('home.support_badge')}</span>
             <h3 className="font-black text-xl sm:text-2xl">{t('home.support_title')}</h3>

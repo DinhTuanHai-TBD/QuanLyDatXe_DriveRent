@@ -326,7 +326,7 @@ export const ContactCustomerView: React.FC = () => {
               return (
                 <div
                   key={item.label}
-                  className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-3.5 sm:p-4 lg:p-4.5 shadow-2xs hover:border-sky-300 hover:shadow-md transition-all flex flex-col justify-between gap-2 sm:gap-2.5"
+                  className="bg-white rounded-2xl sm:rounded-3xl border-2 border-slate-300 p-3.5 sm:p-4 lg:p-4.5 shadow-2xs hover:border-sky-400 hover:shadow-md transition-all flex flex-col justify-between gap-2 sm:gap-2.5"
                 >
                   <div className="flex items-center justify-between gap-2.5">
                     <span className="text-base sm:text-xl lg:text-2xl font-black tracking-tight text-slate-900 leading-tight">
@@ -350,7 +350,7 @@ export const ContactCustomerView: React.FC = () => {
         {/* 2. 3 KÊNH KẾT NỐI TRỰC TIẾP (GRID 3 THẺ ĐỘC LẬP, ZERO NESTED CARDS)      */}
         {/* ========================================================================= */}
         <section className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-200 pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b-2 border-slate-300 pb-4">
             <div className="space-y-1 max-w-[62ch]">
               <h2 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight text-balance">
                 Đường Dây Nóng &amp; Hỗ Trợ Đa Kênh
@@ -402,7 +402,7 @@ export const ContactCustomerView: React.FC = () => {
             </div>
 
             {/* Kênh 2: Zalo OA & WhatsApp */}
-            <div className="bg-white rounded-3xl border border-slate-200/90 hover:border-sky-300 p-6 shadow-2xs flex flex-col justify-between space-y-5 transition-all">
+            <div className="bg-white rounded-3xl border-2 border-slate-300 hover:border-sky-400 p-6 shadow-2xs flex flex-col justify-between space-y-5 transition-all">
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
@@ -451,7 +451,7 @@ export const ContactCustomerView: React.FC = () => {
             </div>
 
             {/* Kênh 3: Hợp đồng doanh nghiệp & VAT */}
-            <div className="bg-white rounded-3xl border border-slate-200/90 hover:border-sky-300 p-6 shadow-2xs flex flex-col justify-between space-y-5 transition-all">
+            <div className="bg-white rounded-3xl border-2 border-slate-300 hover:border-sky-400 p-6 shadow-2xs flex flex-col justify-between space-y-5 transition-all">
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
@@ -534,7 +534,7 @@ export const ContactCustomerView: React.FC = () => {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
             {/* Cột Trái (5/12): Thông tin trạm đang chọn */}
-            <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-2xs flex flex-col justify-between space-y-6">
+            <div className="lg:col-span-5 bg-white rounded-3xl border-2 border-slate-300 p-6 sm:p-8 shadow-2xs flex flex-col justify-between space-y-6">
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                   <div className="flex items-center gap-3">
@@ -602,7 +602,7 @@ export const ContactCustomerView: React.FC = () => {
             </div>
 
             {/* Cột Phải (7/12): Khung bản đồ Google Maps trực quan */}
-            <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200/90 overflow-hidden shadow-2xs flex flex-col min-h-[380px] sm:min-h-[440px]">
+            <div className="lg:col-span-7 bg-white rounded-3xl border-2 border-slate-300 overflow-hidden shadow-2xs flex flex-col min-h-[380px] sm:min-h-[440px]">
               <div className="px-5 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <MapPin className="w-4 h-4 text-sky-800 shrink-0" />
@@ -649,7 +649,7 @@ export const ContactCustomerView: React.FC = () => {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Cột Trái (5/12): Chọn nhanh nhu cầu & Định vị GPS cứu hộ */}
-            <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200/90 p-6 shadow-2xs space-y-6">
+            <div className="lg:col-span-5 bg-white rounded-3xl border-2 border-slate-300 p-6 shadow-2xs space-y-6">
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
@@ -729,7 +729,7 @@ export const ContactCustomerView: React.FC = () => {
             </div>
 
             {/* Cột Phải (7/12): Form liên hệ 3 trường tinh gọn */}
-            <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-2xs">
+            <div className="lg:col-span-7 bg-white rounded-3xl border-2 border-slate-300 p-6 sm:p-8 shadow-2xs">
               {isSubmitted ? (
                 <div className="py-4 text-center space-y-5 max-w-lg mx-auto">
                   <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center mx-auto">

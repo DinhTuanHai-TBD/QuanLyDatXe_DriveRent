@@ -656,7 +656,7 @@ export const RegulationsCustomerView: React.FC = () => {
               return (
                 <div
                   key={item.label}
-                  className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-3.5 sm:p-4 lg:p-4.5 shadow-2xs hover:border-sky-300 hover:shadow-md transition-all flex flex-col justify-between gap-2 sm:gap-2.5"
+                  className="bg-white rounded-2xl sm:rounded-3xl border-2 border-slate-300 p-3.5 sm:p-4 lg:p-4.5 shadow-2xs hover:border-sky-400 hover:shadow-md transition-all flex flex-col justify-between gap-2 sm:gap-2.5"
                 >
                   <div className="flex items-center justify-between gap-2.5">
                     <span className="text-base sm:text-xl lg:text-2xl font-black tracking-tight text-slate-900 leading-tight">
@@ -680,7 +680,7 @@ export const RegulationsCustomerView: React.FC = () => {
         {/* SECTION 2: KIỂM TRA BẰNG LÁI 2-CHẠM (KHÔNG LỒNG THẺ + TƯƠNG PHẢN AA) */}
         {/* ===================================================================== */}
         <section className="space-y-4 sm:space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200 pb-3 sm:pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b-2 border-slate-300 pb-3 sm:pb-4">
             <div className="space-y-1 max-w-[62ch]">
               <h2 className="text-lg sm:text-3xl font-black text-slate-900 tracking-tight text-balance">
                 Cần Giấy Tờ Gì? Kiểm Tra Trong 2 Chạm
@@ -692,7 +692,7 @@ export const RegulationsCustomerView: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowLegalModal(true)}
-              className="min-h-[40px] sm:min-h-[44px] px-3.5 sm:px-4 py-2 rounded-xl bg-white hover:bg-sky-50 border border-sky-300 text-xs font-bold text-sky-900 inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto shrink-0 transition-all"
+              className="min-h-[40px] sm:min-h-[44px] px-3.5 sm:px-4 py-2 rounded-xl bg-white hover:bg-sky-50 border-2 border-sky-300 text-xs font-bold text-sky-900 inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto shrink-0 transition-all"
             >
               <Info className="w-4 h-4 text-sky-800" />
               <span>Xem căn cứ pháp lý</span>
@@ -700,7 +700,7 @@ export const RegulationsCustomerView: React.FC = () => {
           </div>
 
           {/* Thanh chọn 2 bước */}
-          <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-4 sm:p-7 shadow-2xs space-y-5 sm:space-y-6">
+          <div className="bg-white rounded-2xl sm:rounded-3xl border-2 border-slate-300 p-4 sm:p-7 shadow-2xs space-y-5 sm:space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
               {/* Bước 1: Chọn loại xe */}
               <div className="lg:col-span-5 space-y-2 sm:space-y-3">

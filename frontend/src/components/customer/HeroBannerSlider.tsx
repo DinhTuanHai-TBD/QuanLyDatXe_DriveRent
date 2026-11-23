@@ -286,7 +286,7 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
           className="hidden lg:block lg:w-[320px] xl:w-[350px] shrink-0 space-y-2.5 animate-rightPanel"
         >
           {/* Ô 1: VẬN HÀNH ÊM ÁI & TIÊU CHUẨN TRANG BỊ */}
-          <div className="p-4 rounded-2xl bg-white/75 hover:bg-white/90 backdrop-blur-2xl border border-white/80 shadow-[0_8px_24px_rgba(0,0,0,0.06),inset_0_1px_2px_rgba(255,255,255,0.9)] space-y-2 transition-all">
+          <div className="p-4 rounded-2xl bg-white/85 hover:bg-white/95 backdrop-blur-2xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.15)] space-y-2 transition-all">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-sky-600 text-white flex items-center justify-center shadow-md shadow-sky-600/30 shrink-0">
                 <ShieldCheck className="w-4 h-4 stroke-[2.2]" />
@@ -305,14 +305,14 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
               {currentSlide.featuresInfo.desc1}
             </p>
 
-            <div className="pt-2 border-t border-slate-200/80 flex items-center gap-1.5 text-xs text-sky-900 font-extrabold">
+            <div className="pt-2 border-t-2 border-slate-200 flex items-center gap-1.5 text-xs text-sky-900 font-extrabold">
               <CheckCircle2 className="w-4 h-4 text-sky-600 shrink-0" />
               <span className="truncate">{currentSlide.featuresInfo.desc2}</span>
             </div>
           </div>
 
           {/* Ô 2: BẢNG GIÁ NIÊM YẾT & ĐẶT CỌC GIỮ CHỖ */}
-          <div className="p-4 rounded-2xl bg-white/75 hover:bg-white/90 backdrop-blur-2xl border border-white/80 shadow-[0_8px_24px_rgba(0,0,0,0.06),inset_0_1px_2px_rgba(255,255,255,0.9)] space-y-2 transition-all">
+          <div className="p-4 rounded-2xl bg-white/85 hover:bg-white/95 backdrop-blur-2xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.15)] space-y-2 transition-all">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-xs font-black text-slate-800 uppercase tracking-wider">
                 <Sparkles className="w-3.5 h-3.5 text-amber-500" />
@@ -333,7 +333,7 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
               </span>
             </div>
 
-            <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between text-left">
+            <div className="pt-2 border-t-2 border-slate-200 flex items-center justify-between text-left">
               <div className="w-8 h-8 rounded-lg bg-sky-50 flex items-center justify-center text-sky-700 shrink-0 border border-sky-200">
                 <ShieldCheck className="w-4 h-4" />
               </div>

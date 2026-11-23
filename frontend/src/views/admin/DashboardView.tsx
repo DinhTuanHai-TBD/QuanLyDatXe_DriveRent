@@ -125,7 +125,7 @@ export const DashboardView: React.FC = () => {
         {/* Total */}
         <div
           onClick={() => setActiveTab('fleet')}
-          className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition-all cursor-pointer group"
+          className="bg-white p-4 sm:p-5 rounded-2xl border-2 border-slate-300 shadow-xs hover:shadow-md transition-all cursor-pointer group"
         >
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-600">Tổng số xe</span>
@@ -147,7 +147,7 @@ export const DashboardView: React.FC = () => {
         {/* Available */}
         <div
           onClick={() => setActiveTab('fleet')}
-          className="bg-white p-4 sm:p-5 rounded-2xl border border-emerald-200/80 shadow-xs hover:shadow-md hover:border-emerald-300 transition-all cursor-pointer group"
+          className="bg-white p-4 sm:p-5 rounded-2xl border-2 border-emerald-300 shadow-xs hover:shadow-md hover:border-emerald-400 transition-all cursor-pointer group"
         >
           <div className="flex items-center justify-between text-emerald-700 mb-2">
             <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">Sẵn sàng</span>
@@ -171,7 +171,7 @@ export const DashboardView: React.FC = () => {
         {/* Rented - Ocean Blue Theme */}
         <div
           onClick={() => setActiveTab('fleet')}
-          className="bg-white p-4 sm:p-5 rounded-2xl border border-sky-200/80 shadow-xs hover:shadow-md hover:border-sky-300 transition-all cursor-pointer group"
+          className="bg-white p-4 sm:p-5 rounded-2xl border-2 border-sky-300 shadow-xs hover:shadow-md hover:border-sky-400 transition-all cursor-pointer group"
         >
           <div className="flex items-center justify-between text-sky-700 mb-2">
             <span className="text-xs font-bold uppercase tracking-wider text-sky-800">Đang cho thuê</span>
@@ -195,7 +195,7 @@ export const DashboardView: React.FC = () => {
         {/* Maintenance */}
         <div
           onClick={() => setActiveTab('maintenance')}
-          className="bg-white p-4 sm:p-5 rounded-2xl border border-amber-200/80 shadow-xs hover:shadow-md hover:border-amber-300 transition-all cursor-pointer group"
+          className="bg-white p-4 sm:p-5 rounded-2xl border-2 border-amber-300 shadow-xs hover:shadow-md hover:border-amber-400 transition-all cursor-pointer group"
         >
           <div className="flex items-center justify-between text-amber-700 mb-2">
             <span className="text-xs font-bold uppercase tracking-wider text-amber-800">Đang bảo dưỡng</span>
@@ -218,7 +218,7 @@ export const DashboardView: React.FC = () => {
       </div>
 
       {/* Financial Summary Strip (Deposit Isolated!) */}
-      <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs">
+      <div className="bg-white p-5 rounded-xl border-2 border-slate-300 shadow-2xs">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
@@ -239,7 +239,7 @@ export const DashboardView: React.FC = () => {
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-1">
           {/* Rental fee */}
-          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-100">
+          <div className="p-3.5 rounded-lg bg-slate-50 border-2 border-slate-300">
             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
               Tiền thuê dịch vụ
             </span>
@@ -250,7 +250,7 @@ export const DashboardView: React.FC = () => {
           </div>
 
           {/* Collected */}
-          <div className="p-3.5 rounded-lg bg-emerald-50/60 border border-emerald-100">
+          <div className="p-3.5 rounded-lg bg-emerald-50/60 border-2 border-emerald-300">
             <span className="text-[11px] font-bold text-emerald-800 uppercase tracking-wider block mb-1">
               Khoản đã thu
             </span>
@@ -261,7 +261,7 @@ export const DashboardView: React.FC = () => {
           </div>
 
           {/* Deposit Held (Isolated!) */}
-          <div className="p-3.5 rounded-lg bg-indigo-50/70 border border-indigo-200">
+          <div className="p-3.5 rounded-lg bg-indigo-50/70 border-2 border-indigo-300">
             <div className="flex items-center justify-between mb-1">
               <span className="text-[11px] font-bold text-indigo-900 uppercase tracking-wider">
                 Tiền cọc đang giữ
@@ -277,7 +277,7 @@ export const DashboardView: React.FC = () => {
           </div>
 
           {/* Receivables */}
-          <div className="p-3.5 rounded-lg bg-amber-50/60 border border-amber-100">
+          <div className="p-3.5 rounded-lg bg-amber-50/60 border-2 border-amber-300">
             <span className="text-[11px] font-bold text-amber-800 uppercase tracking-wider block mb-1">
               Công nợ cần thu
             </span>
@@ -294,7 +294,7 @@ export const DashboardView: React.FC = () => {
         {/* Today's Pickups and Returns (2 Cols) */}
         <div className="lg:col-span-2 space-y-6">
           {/* Today Pickups */}
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs">
+          <div className="bg-white p-5 rounded-xl border-2 border-slate-300 shadow-2xs">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <div className="w-2.5 h-2.5 rounded-full bg-sky-600" />
@@ -365,7 +365,7 @@ export const DashboardView: React.FC = () => {
           </div>
 
           {/* Today Returns */}
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs">
+          <div className="bg-white p-5 rounded-xl border-2 border-slate-300 shadow-2xs">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <div className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
@@ -438,7 +438,7 @@ export const DashboardView: React.FC = () => {
 
         {/* Operational Alerts & Warnings (1 Col) */}
         <div className="space-y-6">
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs">
+          <div className="bg-white p-5 rounded-xl border-2 border-slate-300 shadow-2xs">
             <h3 className="font-bold text-sm text-slate-900 pb-3 border-b border-slate-100 flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-rose-600" />
               Cảnh báo cần giải quyết

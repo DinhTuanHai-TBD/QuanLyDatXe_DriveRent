@@ -74,8 +74,8 @@ export const AdminLoginModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="bg-white/90 backdrop-blur-3xl rounded-3xl max-w-md w-full border border-white/90 shadow-[0_25px_60px_rgba(0,0,0,0.25),inset_0_1px_2px_rgba(255,255,255,1)] p-6 sm:p-7 space-y-5 animate-in fade-in zoom-in-95">
-        <div className="flex items-center justify-between pb-3.5 border-b border-slate-200/60">
+      <div className="bg-white/95 backdrop-blur-3xl rounded-3xl max-w-md w-full border-2 border-slate-300 shadow-2xl p-6 sm:p-7 space-y-5 animate-in fade-in zoom-in-95">
+        <div className="flex items-center justify-between pb-3.5 border-b-2 border-slate-300">
           <div className="flex items-center gap-3">
             <img
               src={logoIcon}
@@ -129,7 +129,7 @@ export const AdminLoginModal: React.FC = () => {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="VD: admin, sales, tech"
-                className="w-full pl-9 pr-3.5 py-2.5 border border-slate-200/80 rounded-xl bg-white/70 focus:bg-white focus:border-sky-500 focus:outline-hidden text-xs shadow-2xs font-medium"
+                className="w-full pl-9 pr-3.5 py-2.5 border-2 border-slate-300 rounded-xl bg-white/70 focus:bg-white focus:border-sky-500 focus:outline-hidden text-xs shadow-2xs font-medium"
               />
             </div>
           </div>
@@ -145,7 +145,7 @@ export const AdminLoginModal: React.FC = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Nhập mật khẩu"
-                className="w-full pl-9 pr-3.5 py-2.5 border border-slate-200/80 rounded-xl bg-white/70 focus:bg-white focus:border-sky-500 focus:outline-hidden text-xs shadow-2xs font-medium"
+                className="w-full pl-9 pr-3.5 py-2.5 border-2 border-slate-300 rounded-xl bg-white/70 focus:bg-white focus:border-sky-500 focus:outline-hidden text-xs shadow-2xs font-medium"
               />
             </div>
           </div>

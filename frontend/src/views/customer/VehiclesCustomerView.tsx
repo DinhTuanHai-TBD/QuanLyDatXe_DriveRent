@@ -457,7 +457,7 @@ export const VehiclesCustomerView: React.FC = () => {
         }`}
       >
         <div className="max-w-[1360px] mx-auto pointer-events-auto">
-          <div className="bg-white/95 backdrop-blur-xl border border-sky-200/90 rounded-2xl shadow-[0_10px_30px_-5px_rgba(2,132,199,0.18),0_4px_12px_rgba(0,0,0,0.06)] p-2 sm:p-2.5 flex items-center justify-between gap-2.5">
+          <div className="bg-white/95 backdrop-blur-xl border-2 border-sky-300 rounded-2xl shadow-[0_10px_30px_-5px_rgba(2,132,199,0.22),0_4px_12px_rgba(0,0,0,0.08)] p-2 sm:p-2.5 flex items-center justify-between gap-2.5">
             
             {/* Trạng thái xe khả dụng với chấm Live Ping */}
             <div className="flex items-center gap-2 pl-1 sm:pl-2 shrink-0">
@@ -537,7 +537,7 @@ export const VehiclesCustomerView: React.FC = () => {
 
           {/* Quick Filter Drawer / Dropdown khi bấm vào nút mở rộng trên Sticky Bar */}
           {isFilterDrawerOpen && (
-            <div className="mt-2 bg-white/95 backdrop-blur-xl border border-sky-200/90 rounded-3xl shadow-2xl p-4 sm:p-5 space-y-3.5 animate-in slide-in-from-top-2 duration-200 max-h-[70vh] overflow-y-auto">
+            <div className="mt-2 bg-white/95 backdrop-blur-xl border-2 border-sky-300 rounded-3xl shadow-2xl p-4 sm:p-5 space-y-3.5 animate-in slide-in-from-top-2 duration-200 max-h-[70vh] overflow-y-auto">
               {/* Header của Drawer */}
               <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                 <span className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
@@ -640,7 +640,7 @@ export const VehiclesCustomerView: React.FC = () => {
           
           {/* Hàng chọn thời gian thuê */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex items-center p-1.5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs">
+            <div className="inline-flex items-center p-1.5 bg-white rounded-2xl border-2 border-slate-300 shadow-2xs">
               <button
                 type="button"
                 onClick={() => handleDurationTabChange('day')}
@@ -666,7 +666,7 @@ export const VehiclesCustomerView: React.FC = () => {
             </div>
 
             {durationTab === 'month' && (
-              <div className="text-xs font-bold text-sky-800 bg-sky-50 px-3.5 py-2 rounded-2xl border border-sky-200/80 animate-in fade-in flex items-center gap-2">
+              <div className="text-xs font-bold text-sky-800 bg-sky-50 px-3.5 py-2 rounded-2xl border-2 border-sky-300 animate-in fade-in flex items-center gap-2">
                 <span>🎉</span>
                 <span>{t('duration.month_badge')}</span>
               </div>
@@ -674,7 +674,7 @@ export const VehiclesCustomerView: React.FC = () => {
           </div>
 
           {/* Search Card Container */}
-          <div className="bg-white rounded-3xl border border-slate-100 shadow-[0_8px_30px_rgba(0,0,0,0.04)] p-4 sm:p-5 lg:p-6">
+          <div className="bg-white rounded-3xl border-2 border-slate-300 shadow-[0_8px_30px_rgba(0,0,0,0.06)] p-4 sm:p-5 lg:p-6">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 items-end">
               
               {/* Field 1: Tỉnh/Thành phố (Col span 3) */}
@@ -683,7 +683,7 @@ export const VehiclesCustomerView: React.FC = () => {
                   {t('search.city')}
                 </label>
                 <div className="relative">
-                  <div className="flex items-center gap-2 px-3.5 py-2.5 bg-white border border-slate-200/90 rounded-xl focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 transition-all">
+                  <div className="flex items-center gap-2 px-3.5 py-2.5 bg-white border-2 border-slate-300 rounded-xl focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 transition-all">
                     <Building2 className="w-4 h-4 text-slate-400 shrink-0" />
                     <select
                       value={selectedCity}
@@ -706,7 +706,7 @@ export const VehiclesCustomerView: React.FC = () => {
                 <label className="text-xs font-semibold text-slate-700 block">
                   {t('search.pickup_date')}
                 </label>
-                <div className="grid grid-cols-12 gap-1.5 bg-white border border-slate-200/90 rounded-xl px-2.5 py-1.5 focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 transition-all">
+                <div className="grid grid-cols-12 gap-1.5 bg-white border-2 border-slate-300 rounded-xl px-2.5 py-1.5 focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 transition-all">
                   <div className="col-span-7 flex items-center gap-1.5">
                     <input
                       type="date"
@@ -997,7 +997,7 @@ export const VehiclesCustomerView: React.FC = () => {
               <div
                 key={v.id}
                 onClick={() => setSelectedVehicleForModal(v)}
-                className="bg-white rounded-3xl border border-sky-100 hover:border-sky-300 shadow-[0_4px_20px_rgba(2,132,199,0.06)] hover:shadow-[0_20px_40px_-15px_rgba(2,132,199,0.2)] hover:-translate-y-1.5 transition-all duration-300 overflow-hidden flex flex-col justify-between group cursor-pointer relative min-w-0"
+                className="bg-white rounded-3xl border-2 border-sky-300 hover:border-sky-500 shadow-[0_4px_20px_rgba(2,132,199,0.1)] hover:shadow-[0_20px_40px_-15px_rgba(2,132,199,0.25)] hover:-translate-y-1.5 transition-all duration-300 overflow-hidden flex flex-col justify-between group cursor-pointer relative min-w-0"
               >
                 <div className="min-w-0">
                   {/* Photo area with skeleton loader & error fallback */}
@@ -1018,7 +1018,7 @@ export const VehiclesCustomerView: React.FC = () => {
 
                     {/* Top Right Badge: Bảo hiểm thân vỏ 100% (Sky-600) */}
                     <div className="absolute top-3 right-3 z-10 max-w-[45%] truncate">
-                      <span className="px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-white/95 text-sky-700 border border-sky-200/90 shadow-2xs backdrop-blur-xs flex items-center gap-1">
+                      <span className="px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-white/95 text-sky-700 border-2 border-sky-300 shadow-2xs backdrop-blur-xs flex items-center gap-1">
                         <ShieldCheck className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                         <span className="truncate">Bảo hiểm 100%</span>
                       </span>
@@ -1061,7 +1061,7 @@ export const VehiclesCustomerView: React.FC = () => {
 
                   {/* Tối ưu 4 thông số cốt lõi (Số chỗ, Hộp số, Nhiên liệu, Đời xe) dưới dạng icon + text ngắn */}
                   <div className="px-5 py-2">
-                    <div className="bg-slate-50/90 rounded-2xl p-2.5 sm:p-3 border border-slate-200/70 grid grid-cols-2 gap-2 text-xs text-slate-700">
+                    <div className="bg-slate-50/90 rounded-2xl p-2.5 sm:p-3 border-2 border-slate-300 grid grid-cols-2 gap-2 text-xs text-slate-700">
                       
                       {/* Metric 1: Số chỗ ngồi */}
                       <div className="flex items-center gap-2 min-w-0" title={`Số chỗ: ${v.type === 'motorbike' ? '2 chỗ' : `${v.seats || 5} chỗ`}`}>
@@ -1138,14 +1138,14 @@ export const VehiclesCustomerView: React.FC = () => {
 
                   {/* 2 nút bấm chuẩn ngón tay cái (Touch target >= 44px) */}
                   <div className="flex items-center gap-2.5">
-                    {/* Nút 1: Chi tiết (viền mỏng) */}
+                    {/* Nút 1: Chi tiết (viền sắc nét) */}
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         setSelectedVehicleForModal(v);
                       }}
-                      className="min-h-[46px] px-4 py-2.5 rounded-2xl border border-sky-200 text-sky-800 hover:text-sky-950 hover:bg-sky-50/80 hover:border-sky-300 active:scale-95 text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                      className="min-h-[46px] px-4 py-2.5 rounded-2xl border-2 border-sky-300 text-sky-800 hover:text-sky-950 hover:bg-sky-50/80 hover:border-sky-400 active:scale-95 text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
                     >
                       <Info className="w-4 h-4 text-sky-600" />
                       <span>Chi tiết</span>

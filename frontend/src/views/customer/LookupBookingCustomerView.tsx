@@ -268,8 +268,8 @@ export const LookupBookingCustomerView: React.FC = () => {
       {/* ========================================================================= */}
       {/* 1. KHUNG TÌM KIẾM ĐƠN ĐẶT XE SANG TRỌNG & TIỆN ÍCH DEMO 1-CHẠM */}
       {/* ========================================================================= */}
-      <div id="lookup-search-card" className="bg-white rounded-3xl border border-sky-200/90 shadow-sm overflow-hidden print:hidden">
-        <div className="p-6 sm:p-8 bg-gradient-to-r from-sky-100/90 via-sky-50 to-cyan-50/80 border-b border-sky-200/80 flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div id="lookup-search-card" className="bg-white rounded-3xl border-2 border-sky-300 shadow-md overflow-hidden print:hidden">
+        <div className="p-6 sm:p-8 bg-gradient-to-r from-sky-100/90 via-sky-50 to-cyan-50/80 border-b-2 border-sky-200 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-sky-700 text-white uppercase tracking-wider shadow-2xs">
               <KeyRound className="w-3.5 h-3.5" />
@@ -351,7 +351,7 @@ export const LookupBookingCustomerView: React.FC = () => {
           {/* ======================================================================= */}
           {/* THANH TIẾN TRÌNH HÀNH TRÌNH 4 NẤC NGANG TOÀN MÀN HÌNH (JOURNEY STEPPER) */}
           {/* ======================================================================= */}
-          <div className="bg-white rounded-3xl border border-sky-200/90 p-6 sm:p-8 shadow-sm space-y-6 print:hidden">
+          <div className="bg-white rounded-3xl border-2 border-sky-300 p-6 sm:p-8 shadow-sm space-y-6 print:hidden">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-sky-100">
               <div className="flex items-center gap-3">
                 <span className="relative flex h-3 w-3 shrink-0">
@@ -477,7 +477,7 @@ export const LookupBookingCustomerView: React.FC = () => {
             {/* ===================================================================== */}
             <div className="lg:col-span-6 space-y-6">
               
-              <div id="printable-voucher" className="bg-white rounded-3xl border border-sky-200/90 shadow-xl shadow-sky-950/5 overflow-hidden relative">
+              <div id="printable-voucher" className="bg-white rounded-3xl border-2 border-sky-300 shadow-xl shadow-sky-950/5 overflow-hidden relative">
                 
                 {/* Thông tin in pháp lý A4 (ẩn trên web, chỉ hiện khi in) */}
                 <div className="hidden print:flex items-center justify-between p-6 border-b-2 border-sky-700 bg-white text-slate-800">
