@@ -75,19 +75,19 @@ export const VehicleImageWithSkeleton: React.FC<{
 
 // Skeleton Card loader giả lập khi chuyển bộ lọc hoặc tải dữ liệu
 const VehicleCardSkeleton: React.FC = () => (
-  <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden flex flex-col justify-between p-4 space-y-4 animate-pulse">
-    <div className="h-48 sm:h-52 bg-slate-200/80 rounded-xl relative overflow-hidden flex items-center justify-center">
-      <Car className="w-10 h-10 text-slate-300" />
+  <div className="bg-white rounded-2xl border-2 border-slate-200/80 shadow-2xs overflow-hidden flex flex-col justify-between p-3.5 space-y-3 animate-pulse">
+    <div className="h-40 sm:h-44 bg-slate-200/80 rounded-xl relative overflow-hidden flex items-center justify-center">
+      <Car className="w-8 h-8 text-slate-300" />
     </div>
-    <div className="w-36 h-7 mx-auto bg-slate-200 rounded-md -mt-7 relative z-10" />
-    <div className="w-3/4 h-5 mx-auto bg-slate-200 rounded-md" />
-    <div className="border-t border-slate-100 pt-3 grid grid-cols-2 gap-3">
-      <div className="h-4 bg-slate-100 rounded" />
-      <div className="h-4 bg-slate-100 rounded" />
-      <div className="h-4 bg-slate-100 rounded" />
-      <div className="h-4 bg-slate-100 rounded" />
+    <div className="w-32 h-5 mx-auto bg-slate-200 rounded-md relative z-10" />
+    <div className="w-2/3 h-4 mx-auto bg-slate-200 rounded-md" />
+    <div className="border-t border-slate-100 pt-2 grid grid-cols-2 gap-2">
+      <div className="h-3.5 bg-slate-100 rounded" />
+      <div className="h-3.5 bg-slate-100 rounded" />
+      <div className="h-3.5 bg-slate-100 rounded" />
+      <div className="h-3.5 bg-slate-100 rounded" />
     </div>
-    <div className="h-11 bg-slate-200 rounded-xl" />
+    <div className="h-9 bg-slate-200 rounded-xl" />
   </div>
 );
 
@@ -988,7 +988,7 @@ export const VehiclesCustomerView: React.FC = () => {
         )}
 
         {/* Danh sách xe khả dụng */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
           {displayVehicles.map((v) => {
             const priceInfo = getVehiclePrice(v);
             const transV = translateVehicle(v);
@@ -997,29 +997,29 @@ export const VehiclesCustomerView: React.FC = () => {
               <div
                 key={v.id}
                 onClick={() => setSelectedVehicleForModal(v)}
-                className="bg-white rounded-3xl border-2 border-sky-300 hover:border-sky-500 shadow-[0_4px_20px_rgba(2,132,199,0.1)] hover:shadow-[0_20px_40px_-15px_rgba(2,132,199,0.25)] hover:-translate-y-1.5 transition-all duration-300 overflow-hidden flex flex-col justify-between group cursor-pointer relative min-w-0"
+                className="bg-white rounded-2xl border-2 border-sky-300 hover:border-sky-500 shadow-[0_4px_16px_rgba(2,132,199,0.08)] hover:shadow-[0_16px_32px_-10px_rgba(2,132,199,0.2)] hover:-translate-y-1 transition-all duration-200 overflow-hidden flex flex-col justify-between group cursor-pointer relative min-w-0"
               >
                 <div className="min-w-0">
                   {/* Photo area with skeleton loader & error fallback */}
                   <div
                     onClick={() => setSelectedVehicleForModal(v)}
-                    className="relative h-56 sm:h-60 bg-gradient-to-b from-sky-50/50 via-slate-50/80 to-slate-50 overflow-hidden flex items-center justify-center p-4 cursor-pointer"
+                    className="relative h-40 sm:h-44 bg-gradient-to-b from-sky-50/50 via-slate-50/80 to-slate-50 overflow-hidden flex items-center justify-center p-2.5 sm:p-3 cursor-pointer"
                   >
                     {/* Top Left Badge: Sẵn sàng giao ngay trong 15p (Emerald) */}
-                    <div className="absolute top-3 left-3 z-10 max-w-[55%] truncate">
-                      <span className="px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-black bg-emerald-600 text-white shadow-md shadow-emerald-600/25 flex items-center gap-1.5 backdrop-blur-xs">
-                        <span className="relative flex h-2 w-2 shrink-0">
+                    <div className="absolute top-2.5 left-2.5 z-10 max-w-[55%] truncate">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-black bg-emerald-600 text-white shadow-xs flex items-center gap-1 backdrop-blur-xs">
+                        <span className="relative flex h-1.5 w-1.5 shrink-0">
                           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75" />
-                          <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
+                          <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-white" />
                         </span>
                         <span className="truncate">Giao ngay 15p</span>
                       </span>
                     </div>
 
                     {/* Top Right Badge: Bảo hiểm thân vỏ 100% (Sky-600) */}
-                    <div className="absolute top-3 right-3 z-10 max-w-[45%] truncate">
-                      <span className="px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-white/95 text-sky-700 border-2 border-sky-300 shadow-2xs backdrop-blur-xs flex items-center gap-1">
-                        <ShieldCheck className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                    <div className="absolute top-2.5 right-2.5 z-10 max-w-[45%] truncate">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-white/95 text-sky-700 border border-sky-300 shadow-2xs backdrop-blur-xs flex items-center gap-1">
+                        <ShieldCheck className="w-3 h-3 text-sky-600 shrink-0" />
                         <span className="truncate">Bảo hiểm 100%</span>
                       </span>
                     </div>
@@ -1029,13 +1029,13 @@ export const VehiclesCustomerView: React.FC = () => {
                       src={v.image}
                       alt={v.name}
                       type={v.type}
-                      className="w-full h-full object-contain filter drop-shadow-[0_12px_20px_rgba(0,0,0,0.14)] group-hover:scale-105 transition-transform duration-300"
+                      className="w-full h-full object-contain filter drop-shadow-[0_8px_16px_rgba(0,0,0,0.12)] group-hover:scale-105 transition-transform duration-300"
                     />
 
                     {/* Discount Badge if month duration */}
                     {priceInfo.discountBadge && (
-                      <div className="absolute bottom-2 left-3 z-10">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-rose-500 text-white shadow-xs">
+                      <div className="absolute bottom-2 left-2.5 z-10">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white shadow-xs">
                           <Sparkles className="w-3 h-3 text-amber-300 shrink-0" />
                           <span>{priceInfo.discountBadge}</span>
                         </span>
@@ -1044,63 +1044,63 @@ export const VehiclesCustomerView: React.FC = () => {
                   </div>
 
                   {/* Vehicle Name & Category */}
-                  <div className="px-5 pt-4 pb-1">
+                  <div className="px-3.5 pt-3 pb-0.5">
                     <div className="min-w-0">
                       <h3
                         onClick={() => setSelectedVehicleForModal(v)}
                         title={v.name}
-                        className="text-lg sm:text-xl font-black text-slate-900 group-hover:text-sky-600 transition-colors truncate block cursor-pointer"
+                        className="text-sm sm:text-base font-black text-slate-900 group-hover:text-sky-600 transition-colors truncate block cursor-pointer"
                       >
                         {v.name}
                       </h3>
-                      <span className="text-xs text-slate-500 font-semibold block mt-0.5 truncate">
+                      <span className="text-[11px] text-slate-500 font-semibold block mt-0.5 truncate">
                         {transV.category || (v.type === 'motorbike' ? 'Xe máy du lịch' : 'Ô tô du lịch tự lái')}
                       </span>
                     </div>
                   </div>
 
                   {/* Tối ưu 4 thông số cốt lõi (Số chỗ, Hộp số, Nhiên liệu, Đời xe) dưới dạng icon + text ngắn */}
-                  <div className="px-5 py-2">
-                    <div className="bg-slate-50/90 rounded-2xl p-2.5 sm:p-3 border-2 border-slate-300 grid grid-cols-2 gap-2 text-xs text-slate-700">
+                  <div className="px-3.5 py-1.5">
+                    <div className="bg-slate-50/90 rounded-xl p-2 border border-slate-300 grid grid-cols-2 gap-1.5 text-slate-700">
                       
                       {/* Metric 1: Số chỗ ngồi */}
-                      <div className="flex items-center gap-2 min-w-0" title={`Số chỗ: ${v.type === 'motorbike' ? '2 chỗ' : `${v.seats || 5} chỗ`}`}>
-                        <div className="w-7 h-7 rounded-lg bg-sky-50 text-sky-700 flex items-center justify-center shrink-0 border border-sky-100">
-                          <Users className="w-3.5 h-3.5" />
+                      <div className="flex items-center gap-1.5 min-w-0" title={`Số chỗ: ${v.type === 'motorbike' ? '2 chỗ' : `${v.seats || 5} chỗ`}`}>
+                        <div className="w-6 h-6 rounded-md bg-sky-50 text-sky-700 flex items-center justify-center shrink-0 border border-sky-100">
+                          <Users className="w-3 h-3" />
                         </div>
-                        <span className="truncate font-bold text-slate-800 text-[11px] sm:text-xs">
+                        <span className="truncate font-bold text-slate-800 text-[10px] sm:text-[11px]">
                           {v.type === 'motorbike' ? '2 chỗ' : `${v.seats || 5} chỗ`}
                         </span>
                       </div>
 
                       {/* Metric 2: Hộp số tự động / Số sàn */}
-                      <div className="flex items-center gap-2 min-w-0" title={`Hộp số: ${transV.transmission?.includes('Số sàn') || transV.transmission?.includes('Manual') ? 'Số sàn' : 'Tự động'}`}>
-                        <div className="w-7 h-7 rounded-lg bg-sky-50 text-sky-700 flex items-center justify-center shrink-0 border border-sky-100">
-                          <Gauge className="w-3.5 h-3.5" />
+                      <div className="flex items-center gap-1.5 min-w-0" title={`Hộp số: ${transV.transmission?.includes('Số sàn') || transV.transmission?.includes('Manual') ? 'Số sàn' : 'Tự động'}`}>
+                        <div className="w-6 h-6 rounded-md bg-sky-50 text-sky-700 flex items-center justify-center shrink-0 border border-sky-100">
+                          <Gauge className="w-3 h-3" />
                         </div>
-                        <span className="truncate font-bold text-slate-800 text-[11px] sm:text-xs">
+                        <span className="truncate font-bold text-slate-800 text-[10px] sm:text-[11px]">
                           {transV.transmission?.includes('Số sàn') || transV.transmission?.includes('Manual') ? 'Số sàn' : 'Tự động'}
                         </span>
                       </div>
 
                       {/* Metric 3: Nhiên liệu */}
-                      <div className="flex items-center gap-2 min-w-0" title={`Nhiên liệu: ${isElectricVehicle(v) ? 'Xe điện' : ((v.fuelType as string) === 'diesel' ? 'Dầu' : 'Xăng')}`}>
-                        <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border ${
+                      <div className="flex items-center gap-1.5 min-w-0" title={`Nhiên liệu: ${isElectricVehicle(v) ? 'Xe điện' : ((v.fuelType as string) === 'diesel' ? 'Dầu' : 'Xăng')}`}>
+                        <div className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 border ${
                           isElectricVehicle(v) ? 'bg-amber-50 text-amber-600 border-amber-200' : 'bg-sky-50 text-sky-700 border-sky-100'
                         }`}>
-                          {isElectricVehicle(v) ? <Zap className="w-3.5 h-3.5" /> : <Fuel className="w-3.5 h-3.5" />}
+                          {isElectricVehicle(v) ? <Zap className="w-3 h-3" /> : <Fuel className="w-3 h-3" />}
                         </div>
-                        <span className="truncate font-bold text-slate-800 text-[11px] sm:text-xs">
+                        <span className="truncate font-bold text-slate-800 text-[10px] sm:text-[11px]">
                           {isElectricVehicle(v) ? 'Xe điện' : ((v.fuelType as string) === 'diesel' ? 'Dầu' : 'Xăng')}
                         </span>
                       </div>
 
                       {/* Metric 4: Năm sản xuất */}
-                      <div className="flex items-center gap-2 min-w-0" title={`Đời xe: ${v.year || 2024}`}>
-                        <div className="w-7 h-7 rounded-lg bg-sky-50 text-sky-700 flex items-center justify-center shrink-0 border border-sky-100">
-                          <Calendar className="w-3.5 h-3.5" />
+                      <div className="flex items-center gap-1.5 min-w-0" title={`Đời xe: ${v.year || 2024}`}>
+                        <div className="w-6 h-6 rounded-md bg-sky-50 text-sky-700 flex items-center justify-center shrink-0 border border-sky-100">
+                          <Calendar className="w-3 h-3" />
                         </div>
-                        <span className="truncate font-bold text-slate-800 text-[11px] sm:text-xs">
+                        <span className="truncate font-bold text-slate-800 text-[10px] sm:text-[11px]">
                           Đời {v.year || 2024}
                         </span>
                       </div>
@@ -1111,33 +1111,33 @@ export const VehiclesCustomerView: React.FC = () => {
                 </div>
 
                 {/* Khu vực giá & nút bấm: Tách biệt 2 nút chuẩn ngón tay cái */}
-                <div className="p-5 pt-2 border-t border-slate-100 mt-2 space-y-3">
+                <div className="p-3.5 pt-2 border-t border-slate-200 mt-1 space-y-2.5">
                   
                   {/* Hiển thị giá to rõ & Cam kết 0đ phụ phí ẩn */}
                   <div className="flex items-end justify-between gap-2">
                     <div>
-                      <span className="text-[11px] text-slate-400 font-semibold block leading-tight">
+                      <span className="text-[10px] text-slate-400 font-semibold block leading-tight">
                         Giá niêm yết
                       </span>
                       <div className="flex items-baseline gap-1 mt-0.5">
-                        <span className="text-2xl sm:text-3xl font-black text-slate-900 font-mono tracking-tight tabular-nums">
+                        <span className="text-xl sm:text-2xl font-black text-slate-900 font-mono tracking-tight tabular-nums">
                           {priceInfo.formatted}
                         </span>
-                        <span className="text-xs sm:text-sm font-bold text-sky-700">
+                        <span className="text-xs font-bold text-sky-700">
                           {priceInfo.unit}
                         </span>
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200/80">
-                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/80">
+                        <ShieldCheck className="w-3 h-3 text-emerald-600 shrink-0" />
                         <span>0đ phụ phí ẩn</span>
                       </span>
                     </div>
                   </div>
 
-                  {/* 2 nút bấm chuẩn ngón tay cái (Touch target >= 44px) */}
-                  <div className="flex items-center gap-2.5">
+                  {/* 2 nút bấm gọn gàng */}
+                  <div className="flex items-center gap-2">
                     {/* Nút 1: Chi tiết (viền sắc nét) */}
                     <button
                       type="button"
@@ -1145,9 +1145,9 @@ export const VehiclesCustomerView: React.FC = () => {
                         e.stopPropagation();
                         setSelectedVehicleForModal(v);
                       }}
-                      className="min-h-[46px] px-4 py-2.5 rounded-2xl border-2 border-sky-300 text-sky-800 hover:text-sky-950 hover:bg-sky-50/80 hover:border-sky-400 active:scale-95 text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                      className="min-h-[38px] px-2.5 py-1.5 rounded-xl border-2 border-sky-300 text-sky-800 hover:text-sky-950 hover:bg-sky-50/80 hover:border-sky-400 active:scale-95 text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer shrink-0"
                     >
-                      <Info className="w-4 h-4 text-sky-600" />
+                      <Info className="w-3.5 h-3.5 text-sky-600" />
                       <span>Chi tiết</span>
                     </button>
 
@@ -1158,10 +1158,10 @@ export const VehiclesCustomerView: React.FC = () => {
                         e.stopPropagation();
                         handleBookNowFromModal(v);
                       }}
-                      className="flex-1 min-h-[46px] px-4 py-2.5 bg-gradient-to-r from-sky-600 via-sky-700 to-cyan-600 hover:from-sky-700 hover:to-cyan-700 active:scale-[0.98] text-white font-black rounded-2xl shadow-md shadow-sky-600/25 hover:shadow-lg hover:shadow-sky-600/35 transition-all text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer group/btn"
+                      className="flex-1 min-h-[38px] px-3 py-1.5 bg-gradient-to-r from-sky-600 via-sky-700 to-cyan-600 hover:from-sky-700 hover:to-cyan-700 active:scale-[0.98] text-white font-black rounded-xl shadow-sm hover:shadow-md shadow-sky-600/25 transition-all text-xs flex items-center justify-center gap-1.5 cursor-pointer group/btn"
                     >
                       <span>Đặt giữ xe</span>
-                      <ArrowRight className="w-4 h-4 transition-transform group-hover/btn:translate-x-1" />
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover/btn:translate-x-0.5" />
                     </button>
                   </div>
 
