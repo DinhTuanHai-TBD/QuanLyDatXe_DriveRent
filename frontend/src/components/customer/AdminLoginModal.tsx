@@ -34,7 +34,7 @@ export const AdminLoginModal: React.FC = () => {
     showToast(`Đã chuyển sang Không gian Quản trị viên (${currentUser.name})`, 'info');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!username.trim()) {
       setErrorMessage('Vui lòng nhập tên đăng nhập');
@@ -46,8 +46,9 @@ export const AdminLoginModal: React.FC = () => {
     }
 
     setIsLoading(true);
-    setTimeout(() => {
-      const ok = login(username, password);
+    setErrorMessage('');
+    try {
+      const ok = await login(username, password);
       setIsLoading(false);
       if (ok) {
         setAppMode('admin');
@@ -55,7 +56,10 @@ export const AdminLoginModal: React.FC = () => {
       } else {
         setErrorMessage('Tên đăng nhập hoặc mật khẩu không chính xác.');
       }
-    }, 300);
+    } catch {
+      setIsLoading(false);
+      setErrorMessage('Không thể kết nối tới máy chủ.');
+    }
   };
 
   return (

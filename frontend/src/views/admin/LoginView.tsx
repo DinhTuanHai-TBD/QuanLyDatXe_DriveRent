@@ -10,7 +10,7 @@ export const LoginView: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
 
@@ -24,32 +24,21 @@ export const LoginView: React.FC = () => {
     }
 
     setIsLoading(true);
-    setTimeout(() => {
-      const ok = login(username, password);
+    setErrorMessage('');
+    try {
+      const ok = await login(username, password);
       setIsLoading(false);
       if (!ok) {
         setErrorMessage('Tên đăng nhập hoặc mật khẩu không đúng. Vui lòng thử lại.');
       }
-    }, 300);
+    } catch {
+      setIsLoading(false);
+      setErrorMessage('Không thể kết nối tới máy chủ.');
+    }
   };
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8 relative">
-      {/* Top back button */}
-      <div className="absolute top-5 left-5 sm:top-8 sm:left-8">
-        <button
-          type="button"
-          onClick={() => {
-            setAppMode('customer');
-            setCustomerTab('home');
-          }}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 hover:text-sky-700 font-bold text-xs shadow-xs transition-all cursor-pointer"
-        >
-          <ArrowRight className="w-3.5 h-3.5 rotate-180 text-sky-600" />
-          <span>Quay lại Trang web khách hàng</span>
-        </button>
-      </div>
-
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         <img
           src={logoTransparent}

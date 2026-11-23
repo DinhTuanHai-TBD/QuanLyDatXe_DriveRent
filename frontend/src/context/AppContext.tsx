@@ -26,6 +26,7 @@ import {
   fetchMaintenanceFromApi,
   fetchBookingsFromApi,
   fetchUsersFromApi,
+  loginUserApi,
   createVehicleApi,
   updateVehicleStatusApi,
   createContractApi,
@@ -119,7 +120,7 @@ interface AppContextType {
   setActiveContractForAction: (contract: RentalContract | null) => void;
 
   // Actions
-  login: (username: string, pass: string) => boolean;
+  login: (username: string, pass: string) => Promise<boolean>;
   logout: () => void;
   switchUser: (userId: string) => void;
   showToast: (message: string, type?: 'success' | 'error' | 'info' | 'warning') => void;
@@ -189,12 +190,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Initialize state from LocalStorage or defaults
   const [currentUser, setCurrentUser] = useState<User>(() => {
     const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}user`);
-    return saved ? JSON.parse(saved) : initialUsers[0];
+    return saved ? JSON.parse(saved) : { id: '', username: '', name: 'Chưa đăng nhập', role: 'staff', roleTitle: 'Nhân viên', phone: '' };
   });
 
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
     const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}auth`);
-    return saved !== null ? JSON.parse(saved) : true;
+    return saved !== null ? JSON.parse(saved) : false;
   });
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
@@ -529,18 +530,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Auth
-  const login = (username: string, pass: string): boolean => {
-    const userPool = users.length > 0 ? users : initialUsers;
-    const matched = userPool.find((u) => u.username.toLowerCase() === username.trim().toLowerCase());
-    if (matched && pass.length >= 4) {
-      setCurrentUser(matched);
-      setIsLoggedIn(true);
-      showToast(`Đăng nhập thành công! Chào mừng ${matched.name}`, 'success');
-      addLog('Đăng nhập', `Tài khoản ${matched.name} (${matched.roleTitle}) đã đăng nhập hệ thống`, 'system');
-      return true;
+  const login = async (username: string, pass: string): Promise<boolean> => {
+    if (!isBackendConnected) {
+      showToast('Không thể kết nối tới máy chủ', 'error');
+      return false;
     }
-    showToast('Tên đăng nhập hoặc mật khẩu không chính xác.', 'error');
-    return false;
+
+    try {
+      const user = await loginUserApi(username, pass);
+      setCurrentUser(user);
+      setIsLoggedIn(true);
+      showToast(`Đăng nhập thành công! Chào mừng ${user.name}`, 'success');
+      addLog('Đăng nhập', `Tài khoản ${user.name} (${user.roleTitle}) đã đăng nhập hệ thống`, 'system');
+      return true;
+    } catch (err: any) {
+      showToast(err.message || 'Tên đăng nhập hoặc mật khẩu không chính xác.', 'error');
+      return false;
+    }
   };
 
   const logout = () => {
@@ -549,8 +555,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const switchUser = (userId: string) => {
-    const userPool = users.length > 0 ? users : initialUsers;
-    const user = userPool.find((u) => u.id === userId);
+    const user = users.find((u) => u.id === userId);
     if (user) {
       setCurrentUser(user);
       showToast(`Đã chuyển sang vai trò: ${user.name} (${user.roleTitle})`, 'info');
