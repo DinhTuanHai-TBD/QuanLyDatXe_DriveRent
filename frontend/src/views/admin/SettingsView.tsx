@@ -352,32 +352,36 @@ export const SettingsView: React.FC = () => {
           </h3>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            {users.map((u) => (
-              <div key={u.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-xs">
-                    {u.name.charAt(0)}
+            {users.length === 0 ? (
+              <p className="text-slate-400 italic col-span-3 py-4 text-center">Chưa tải được danh sách tài khoản từ máy chủ.</p>
+            ) : (
+              users.map((u) => (
+                <div key={u.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-xs">
+                      {u.name.charAt(0)}
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-slate-900">{u.name}</h4>
+                      <span className="text-[11px] font-semibold text-blue-700">{u.roleTitle}</span>
+                    </div>
                   </div>
-                  <div>
-                    <h4 className="font-bold text-slate-900">{u.name}</h4>
-                    <span className="text-[11px] font-semibold text-blue-700">{u.roleTitle}</span>
-                  </div>
-                </div>
 
-                <div className="pt-2 border-t border-slate-200/80 space-y-1 text-slate-600 text-[11px]">
-                  <p>• Tên đăng nhập: <strong className="font-mono">{u.username}</strong></p>
-                  <p>• Số điện thoại: <strong>{u.phone}</strong></p>
-                  <p>
-                    • Quyền hạn:{' '}
-                    {u.role === 'admin'
-                      ? 'Toàn quyền (Quản trị, xem tài chính, xóa sửa, xem CCCD)'
-                      : u.role === 'staff'
-                      ? 'Tạo hợp đồng, giao nhận xe, quyết toán, xem CCCD'
-                      : 'Bảo trì, sửa chữa, xem hiện trạng kỹ thuật xe'}
-                  </p>
+                  <div className="pt-2 border-t border-slate-200/80 space-y-1 text-slate-600 text-[11px]">
+                    <p>• Tên đăng nhập: <strong className="font-mono">{u.username}</strong></p>
+                    <p>• Số điện thoại: <strong>{u.phone}</strong></p>
+                    <p>
+                      • Quyền hạn:{' '}
+                      {u.role === 'admin'
+                        ? 'Toàn quyền (Quản trị, xem tài chính, xóa sửa, xem CCCD)'
+                        : u.role === 'staff'
+                        ? 'Tạo hợp đồng, giao nhận xe, quyết toán, xem CCCD'
+                        : 'Bảo trì, sửa chữa, xem hiện trạng kỹ thuật xe'}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       )}

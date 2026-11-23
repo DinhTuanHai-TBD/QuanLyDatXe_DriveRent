@@ -39,14 +39,8 @@ import {
   completeMaintenanceApi
 } from '../services/api';
 import {
-  initialVehicles,
-  initialCustomers,
-  initialContracts,
-  initialMaintenanceTasks,
   initialStoreSettings,
-  initialUsers,
-  initialActivityLogs,
-  initialOnlineBookings
+  initialActivityLogs
 } from '../data/initialData';
 
 interface ToastNotification {
@@ -402,7 +396,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [contracts, setContracts] = useState<RentalContract[]>([]);
   const [maintenanceTasks, setMaintenanceTasks] = useState<MaintenanceTask[]>([]);
   const [onlineBookings, setOnlineBookings] = useState<OnlineBooking[]>([]);
-  const [users, setUsers] = useState<User[]>(initialUsers);
+  const [users, setUsers] = useState<User[]>([]);
 
   const [settings, setSettings] = useState<StoreSettings>(() => {
     const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}settings`);

@@ -1100,14 +1100,14 @@ export const VehiclesCustomerView: React.FC = () => {
                       </div>
 
                       {/* Metric 3: Nhiên liệu */}
-                      <div className="flex items-center gap-2 min-w-0" title={`Nhiên liệu: ${isElectricVehicle(v) ? 'Xe điện' : (v.fuelType === 'diesel' ? 'Dầu' : 'Xăng')}`}>
+                      <div className="flex items-center gap-2 min-w-0" title={`Nhiên liệu: ${isElectricVehicle(v) ? 'Xe điện' : ((v.fuelType as string) === 'diesel' ? 'Dầu' : 'Xăng')}`}>
                         <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border ${
                           isElectricVehicle(v) ? 'bg-amber-50 text-amber-600 border-amber-200' : 'bg-sky-50 text-sky-700 border-sky-100'
                         }`}>
                           {isElectricVehicle(v) ? <Zap className="w-3.5 h-3.5" /> : <Fuel className="w-3.5 h-3.5" />}
                         </div>
                         <span className="truncate font-bold text-slate-800 text-[11px] sm:text-xs">
-                          {isElectricVehicle(v) ? 'Xe điện' : (v.fuelType === 'diesel' ? 'Dầu' : 'Xăng')}
+                          {isElectricVehicle(v) ? 'Xe điện' : ((v.fuelType as string) === 'diesel' ? 'Dầu' : 'Xăng')}
                         </span>
                       </div>
 

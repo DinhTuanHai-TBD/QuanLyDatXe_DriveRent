@@ -115,7 +115,7 @@ export const LookupBookingCustomerView: React.FC = () => {
       const oldDays = selectedBooking.units || 1;
       const daysDiff = newDays - oldDays;
 
-      const dailyPrice = vehicle?.dailyRate || Math.round(selectedBooking.totalEstimatedAmount / oldDays);
+      const dailyPrice = vehicle?.dailyPrice || Math.round(selectedBooking.totalEstimatedAmount / oldDays);
       const newTotalEstimated = newDays * dailyPrice;
       const oldTotalEstimated = selectedBooking.totalEstimatedAmount;
       const costDiff = newTotalEstimated - oldTotalEstimated;

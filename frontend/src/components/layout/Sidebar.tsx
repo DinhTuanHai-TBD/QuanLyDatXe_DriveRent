@@ -214,22 +214,24 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, onCloseMobile })
             </div>
 
             {/* Quick switch active role */}
-            <div className="pt-2 border-t border-slate-100">
-              <label className="text-[10px] font-semibold uppercase text-slate-400 tracking-wider block mb-1">
-                Đổi vai trò thử nghiệm:
-              </label>
-              <select
-                value={currentUser.id}
-                onChange={(e) => switchUser(e.target.value)}
-                className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg py-1 px-2 text-slate-800 focus:outline-hidden focus:ring-1 focus:ring-sky-500 cursor-pointer"
-              >
-                {users.map((u) => (
-                  <option key={u.id} value={u.id} className="bg-white text-slate-800">
-                    {u.name} ({u.roleTitle.split('/')[0].trim()})
-                  </option>
-                ))}
-              </select>
-            </div>
+            {users.length > 1 && (
+              <div className="pt-2 border-t border-slate-100">
+                <label className="text-[10px] font-semibold uppercase text-slate-400 tracking-wider block mb-1">
+                  Chuyển tài khoản:
+                </label>
+                <select
+                  value={currentUser.id}
+                  onChange={(e) => switchUser(e.target.value)}
+                  className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg py-1 px-2 text-slate-800 focus:outline-hidden focus:ring-1 focus:ring-sky-500 cursor-pointer"
+                >
+                  {users.map((u) => (
+                    <option key={u.id} value={u.id} className="bg-white text-slate-800">
+                      {u.name} ({u.roleTitle.split('/')[0].trim()})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
         </div>
       </aside>

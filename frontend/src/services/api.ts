@@ -179,7 +179,7 @@ export function mapBackendContract(bc: any): RentalContract {
     baseRentalFee: Number(bc.baseRentalFee || 0),
     deposit: Number(bc.deposit || 0),
     discount: Number(bc.discount || 0),
-    surchargesTotal: Number(bc.surchargesTotal || 0),
+    surcharges: [],
     totalServiceFee: Number(bc.totalServiceFee || 0),
     amountPaid: Number(bc.amountPaid || 0),
     note: bc.note || '',
