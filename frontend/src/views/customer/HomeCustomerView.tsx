@@ -295,31 +295,10 @@ export const HomeCustomerView: React.FC = () => {
         </div>
 
         {featuredVehicles.length === 0 ? (
-          <div className="bg-white rounded-3xl border-2 border-dashed border-amber-300/80 p-8 sm:p-12 text-center space-y-4 shadow-xs">
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-200 shadow-2xs">
-              <AlertCircle className="w-7 h-7" />
-            </div>
-            <div className="space-y-1.5 max-w-md mx-auto">
-              <h3 className="text-lg font-black text-slate-900">
-                {!isBackendConnected ? 'Không có kết nối với máy chủ' : 'Đang cập nhật đội xe'}
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-600 font-medium">
-                {!isBackendConnected
-                  ? 'Chưa thể tải danh sách phương tiện do không có kết nối với máy chủ backend (http://localhost:5075).'
-                  : 'Hiện tại chưa có xe nào sẵn sàng. Vui lòng quay lại sau.'}
-              </p>
-            </div>
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={refreshData}
-                disabled={isSyncing}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-xs font-bold text-white bg-sky-700 hover:bg-sky-800 active:scale-95 transition-all shadow-md cursor-pointer"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-                <span>{isSyncing ? 'Đang thử kết nối lại...' : 'Thử kết nối lại với máy chủ'}</span>
-              </button>
-            </div>
+          <div className="py-12 text-center">
+            <p className="text-sm font-semibold text-rose-600">
+              Không thể kết nối với máy chủ.
+            </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">

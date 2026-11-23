@@ -4,7 +4,7 @@ import logoTransparent from '../../assets/images/logo_transparent.png';
 import { Car, Lock, User, ArrowRight, ShieldCheck, AlertCircle, RefreshCw } from 'lucide-react';
 
 export const LoginView: React.FC = () => {
-  const { login, users, setAppMode, setCustomerTab, isBackendConnected, isSyncing, refreshData } = useApp();
+  const { login, users, setAppMode, setCustomerTab, isBackendConnected } = useApp();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
@@ -15,7 +15,7 @@ export const LoginView: React.FC = () => {
     setErrorMessage('');
 
     if (!isBackendConnected) {
-      setErrorMessage('Không có kết nối với máy chủ. Vui lòng khởi động Backend trước khi đăng nhập.');
+      setErrorMessage('Không thể kết nối với máy chủ.');
       return;
     }
 
@@ -38,7 +38,7 @@ export const LoginView: React.FC = () => {
       }
     } catch (err: any) {
       setIsLoading(false);
-      setErrorMessage(err.message || 'Không có kết nối với máy chủ.');
+      setErrorMessage(err.message || 'Không thể kết nối với máy chủ.');
     }
   };
 
@@ -57,27 +57,6 @@ export const LoginView: React.FC = () => {
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
         <div className="bg-white py-8 px-6 shadow-sm border border-slate-200 sm:rounded-2xl sm:px-10">
-          {!isBackendConnected && (
-            <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                <div>
-                  <p className="font-bold">Không có kết nối với máy chủ</p>
-                  <p className="text-[11px] text-amber-700">Chưa kết nối Backend (http://localhost:5075)</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={refreshData}
-                disabled={isSyncing}
-                className="px-2.5 py-1 bg-white border border-amber-300 rounded-lg text-xs font-bold text-amber-900 hover:bg-amber-100 flex items-center gap-1 cursor-pointer shrink-0"
-              >
-                <RefreshCw className={`w-3 h-3 ${isSyncing ? 'animate-spin' : ''}`} />
-                <span>{isSyncing ? '...' : 'Thử lại'}</span>
-              </button>
-            </div>
-          )}
-
           <form className="space-y-4" onSubmit={handleSubmit}>
             {errorMessage && (
               <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">

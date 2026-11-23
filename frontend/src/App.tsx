@@ -51,9 +51,6 @@ const MainLayout: React.FC = () => {
   if (appMode === 'customer') {
     return (
       <div className="relative min-h-screen bg-slate-50/80 text-slate-900 flex flex-col font-sans overflow-x-hidden selection:bg-sky-500 selection:text-white">
-        {/* Top offline notification banner if disconnected */}
-        <TrialBanner />
-
         {/* Subtle Ambient Liquid Glass Background Glows */}
         <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
           <div className="absolute -top-40 -left-40 w-[550px] h-[550px] rounded-full bg-sky-200/25 blur-3xl" />
@@ -91,7 +88,6 @@ const MainLayout: React.FC = () => {
   if (!isLoggedIn) {
     return (
       <>
-        <TrialBanner />
         <LoginView />
         <ToastContainer />
       </>
@@ -101,9 +97,6 @@ const MainLayout: React.FC = () => {
   // 3. Internal Staff / Admin Portal Main Dashboard
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
-      {/* Top trial notification banner */}
-      <TrialBanner />
-
       <div className="flex-1 flex overflow-hidden">
         {/* Navigation Sidebar */}
         <Sidebar

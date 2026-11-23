@@ -485,7 +485,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setContracts([]);
         setMaintenanceTasks([]);
         setOnlineBookings([]);
-        showToast('Không thể kết nối tới máy chủ', 'error');
       }
     } catch (e) {
       console.warn('[DriveRent] Sync error:', e);
@@ -532,8 +531,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     if (!connected) {
-      showToast('Không thể kết nối tới máy chủ', 'error');
-      throw new Error('Không thể kết nối tới máy chủ. Vui lòng kiểm tra dịch vụ Backend.');
+      throw new Error('Không thể kết nối với máy chủ.');
     }
 
     try {

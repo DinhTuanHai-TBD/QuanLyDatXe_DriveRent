@@ -980,47 +980,10 @@ export const VehiclesCustomerView: React.FC = () => {
 
         {/* Empty state nếu không có xe khả dụng */}
         {displayVehicles.length === 0 && (
-          <div className="bg-white rounded-3xl p-8 sm:p-12 text-center border border-slate-200/80 shadow-sm space-y-4 max-w-2xl mx-auto my-6">
-            <div className={`w-16 h-16 mx-auto rounded-2xl flex items-center justify-center border shadow-2xs ${
-              !isBackendConnected ? 'bg-amber-50 text-amber-600 border-amber-200' : 'bg-sky-50 text-sky-700 border-sky-100'
-            }`}>
-              {!isBackendConnected ? <AlertCircle className="w-8 h-8 stroke-[1.8]" /> : <SearchX className="w-8 h-8 stroke-[1.8]" />}
-            </div>
-            <div className="space-y-2">
-              <h3 className="font-black text-xl text-slate-900 tracking-tight">
-                {!isBackendConnected ? 'Không có kết nối với máy chủ' : t('specs.empty_title', 'Không tìm thấy xe phù hợp tiêu chí')}
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed font-medium">
-                {!isBackendConnected
-                  ? 'Chưa thể tải danh mục xe do không có kết nối với máy chủ backend (http://localhost:5075). Vui lòng kiểm tra lại dịch vụ máy chủ hoặc thử kết nối lại.'
-                  : t(
-                      'specs.empty_desc',
-                      'Không có xe nào khớp với từ khóa tìm kiếm hoặc danh mục đã chọn. Thử đổi tiêu chí tìm kiếm hoặc xem lại tất cả danh mục xe đang sẵn sàng.'
-                    )}
-              </p>
-            </div>
-            <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
-              {!isBackendConnected ? (
-                <button
-                  type="button"
-                  onClick={refreshData}
-                  disabled={isSyncing}
-                  className="min-h-[44px] px-6 py-3 bg-sky-700 hover:bg-sky-800 active:scale-[0.98] text-white font-bold rounded-2xl text-xs sm:text-sm shadow-md shadow-sky-800/25 transition-all flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
-                  <span>{isSyncing ? 'Đang thử kết nối lại...' : 'Thử kết nối lại với máy chủ'}</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleResetFilters}
-                  className="min-h-[44px] px-6 py-3 bg-sky-700 hover:bg-sky-800 active:scale-[0.98] text-white font-bold rounded-2xl text-xs sm:text-sm shadow-md shadow-sky-800/25 transition-all flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                  <span>{t('specs.show_all', 'Đặt lại bộ lọc & Xem tất cả xe')}</span>
-                </button>
-              )}
-            </div>
+          <div className="py-16 text-center">
+            <p className="text-sm font-semibold text-rose-600">
+              Không thể kết nối với máy chủ.
+            </p>
           </div>
         )}
 
