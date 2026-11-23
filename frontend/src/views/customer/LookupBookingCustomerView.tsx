@@ -45,7 +45,8 @@ export const LookupBookingCustomerView: React.FC = () => {
     setCustomerTab,
     settings,
     t,
-    translateVehicle
+    translateVehicle,
+    isBackendConnected
   } = useApp();
 
   const hotline = settings?.hotline || '0905 888 999';
@@ -65,6 +66,11 @@ export const LookupBookingCustomerView: React.FC = () => {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isBackendConnected && onlineBookings.length === 0) {
+      showToast('Không có kết nối với máy chủ để tra cứu đơn đặt xe.', 'error');
+      return;
+    }
+
     if (!searchQuery.trim()) {
       showToast(t('lookup.placeholder', 'Nhập mã đặt xe hoặc số điện thoại...'), 'error');
       return;

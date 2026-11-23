@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import logoIcon from '../../assets/images/logo_icon.png';
-import { Car, Lock, User, ArrowRight, X, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import { Car, Lock, User, ArrowRight, X, ShieldAlert, CheckCircle2, AlertCircle, RefreshCw } from 'lucide-react';
 
 export const AdminLoginModal: React.FC = () => {
   const {
@@ -12,7 +12,10 @@ export const AdminLoginModal: React.FC = () => {
     users,
     currentUser,
     isLoggedIn,
-    showToast
+    showToast,
+    isBackendConnected,
+    isSyncing,
+    refreshData
   } = useApp();
 
   const [username, setUsername] = useState('');
@@ -36,6 +39,13 @@ export const AdminLoginModal: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMessage('');
+
+    if (!isBackendConnected) {
+      setErrorMessage('Không có kết nối với máy chủ. Vui lòng khởi động Backend trước khi đăng nhập.');
+      return;
+    }
+
     if (!username.trim()) {
       setErrorMessage('Vui lòng nhập tên đăng nhập');
       return;
@@ -56,9 +66,9 @@ export const AdminLoginModal: React.FC = () => {
       } else {
         setErrorMessage('Tên đăng nhập hoặc mật khẩu không chính xác.');
       }
-    } catch {
+    } catch (err: any) {
       setIsLoading(false);
-      setErrorMessage('Không thể kết nối tới máy chủ.');
+      setErrorMessage(err.message || 'Không có kết nối với máy chủ.');
     }
   };
 
@@ -96,6 +106,27 @@ export const AdminLoginModal: React.FC = () => {
               className="px-3 py-1.5 bg-gradient-to-r from-sky-600 to-cyan-600 hover:from-sky-700 hover:to-cyan-700 text-white rounded-xl font-bold text-xs shadow-sm transition-colors cursor-pointer"
             >
               Mở ngay
+            </button>
+          </div>
+        )}
+
+        {!isBackendConnected && (
+          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+              <div>
+                <p className="font-bold">Không có kết nối với máy chủ</p>
+                <p className="text-[11px] text-amber-700">Chưa kết nối Backend (http://localhost:5075)</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={refreshData}
+              disabled={isSyncing}
+              className="px-2.5 py-1 bg-white border border-amber-300 rounded-lg text-xs font-bold text-amber-900 hover:bg-amber-100 flex items-center gap-1 cursor-pointer shrink-0"
+            >
+              <RefreshCw className={`w-3 h-3 ${isSyncing ? 'animate-spin' : ''}`} />
+              <span>{isSyncing ? '...' : 'Thử lại'}</span>
             </button>
           </div>
         )}

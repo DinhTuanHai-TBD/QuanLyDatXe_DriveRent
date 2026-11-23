@@ -435,7 +435,7 @@ export async function fetchUsersFromApi(): Promise<User[]> {
     id: u.id,
     username: u.username || '',
     name: u.name || '',
-    role: (u.role?.toString().toLowerCase() === 'admin' ? 'admin' : 'staff') as UserRole,
+    role: (u.role?.toString().toLowerCase() === 'admin' ? 'admin' : u.role?.toString().toLowerCase() === 'technician' ? 'technician' : 'staff') as UserRole,
     roleTitle: u.roleTitle || 'Nhân viên',
     phone: u.phone || ''
   }));

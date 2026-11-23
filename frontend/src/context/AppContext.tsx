@@ -525,9 +525,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Auth
   const login = async (username: string, pass: string): Promise<boolean> => {
-    if (!isBackendConnected) {
+    let connected = isBackendConnected;
+    if (!connected) {
+      connected = await checkBackendHealth();
+      setIsBackendConnected(connected);
+    }
+
+    if (!connected) {
       showToast('Không thể kết nối tới máy chủ', 'error');
-      return false;
+      throw new Error('Không thể kết nối tới máy chủ. Vui lòng kiểm tra dịch vụ Backend.');
     }
 
     try {
@@ -538,8 +544,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       addLog('Đăng nhập', `Tài khoản ${user.name} (${user.roleTitle}) đã đăng nhập hệ thống`, 'system');
       return true;
     } catch (err: any) {
-      showToast(err.message || 'Tên đăng nhập hoặc mật khẩu không chính xác.', 'error');
-      return false;
+      const msg = err.message || 'Tên đăng nhập hoặc mật khẩu không chính xác.';
+      showToast(msg, 'error');
+      throw new Error(msg);
     }
   };
 

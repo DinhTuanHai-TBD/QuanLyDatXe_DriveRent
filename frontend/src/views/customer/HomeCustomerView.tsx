@@ -17,12 +17,25 @@ import {
   FileText,
   ArrowRight,
   HelpCircle,
-  ChevronDown
+  ChevronDown,
+  AlertCircle,
+  RefreshCw
 } from 'lucide-react';
 import { formatVND } from '../../utils/formatters';
 
 export const HomeCustomerView: React.FC = () => {
-  const { vehicles, setCustomerTab, settings, t, translateVehicle, customerSearchCriteria, setCustomerSearchCriteria } = useApp();
+  const {
+    vehicles,
+    setCustomerTab,
+    settings,
+    t,
+    translateVehicle,
+    customerSearchCriteria,
+    setCustomerSearchCriteria,
+    isBackendConnected,
+    isSyncing,
+    refreshData
+  } = useApp();
 
   // Bộ lọc tìm kiếm nhanh gắn tiếp giáp chân trang bìa
   const [selectedVehicleType, setSelectedVehicleType] = useState<'all' | 'car' | 'scooter'>(
@@ -273,16 +286,44 @@ export const HomeCustomerView: React.FC = () => {
           <button
             type="button"
             onClick={() => setCustomerTab('vehicles')}
-            aria-label={`${t('home.view_all_prefix')} ${vehicles.length} ${t('home.view_all_suffix')}`}
+            aria-label={`${t('home.view_all_prefix')} ${vehicles.length > 0 ? `${vehicles.length} ` : ''}${t('home.view_all_suffix')}`}
             className="inline-flex items-center gap-2 text-xs font-black text-white bg-slate-900 hover:bg-sky-700 active:scale-95 cursor-pointer px-5 py-3 min-h-[44px] rounded-full shadow-md hover:shadow-lg transition-all shrink-0"
           >
-            <span>{t('home.view_all_prefix')} {vehicles.length} {t('home.view_all_suffix')}</span>
+            <span>{t('home.view_all_prefix')} {vehicles.length > 0 ? `${vehicles.length} ` : ''}{t('home.view_all_suffix')}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {featuredVehicles.map((v) => {
+        {featuredVehicles.length === 0 ? (
+          <div className="bg-white rounded-3xl border-2 border-dashed border-amber-300/80 p-8 sm:p-12 text-center space-y-4 shadow-xs">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-200 shadow-2xs">
+              <AlertCircle className="w-7 h-7" />
+            </div>
+            <div className="space-y-1.5 max-w-md mx-auto">
+              <h3 className="text-lg font-black text-slate-900">
+                {!isBackendConnected ? 'Không có kết nối với máy chủ' : 'Đang cập nhật đội xe'}
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 font-medium">
+                {!isBackendConnected
+                  ? 'Chưa thể tải danh sách phương tiện do không có kết nối với máy chủ backend (http://localhost:5075).'
+                  : 'Hiện tại chưa có xe nào sẵn sàng. Vui lòng quay lại sau.'}
+              </p>
+            </div>
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={refreshData}
+                disabled={isSyncing}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-xs font-bold text-white bg-sky-700 hover:bg-sky-800 active:scale-95 transition-all shadow-md cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                <span>{isSyncing ? 'Đang thử kết nối lại...' : 'Thử kết nối lại với máy chủ'}</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {featuredVehicles.map((v) => {
             const transInfo = translateVehicle(v);
             return (
               <div
@@ -364,6 +405,7 @@ export const HomeCustomerView: React.FC = () => {
             );
           })}
         </div>
+        )}
       </section>
 
       {/* 4. MỤC GIỚI THIỆU & 4 TIÊU CHUẨN (BOLDER COASTAL DESIGN) */}
