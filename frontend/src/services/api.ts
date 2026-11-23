@@ -1,0 +1,442 @@
+import {
+  Vehicle,
+  Customer,
+  RentalContract,
+  MaintenanceTask,
+  OnlineBooking,
+  User,
+  UserRole,
+  VehicleStatus,
+  VehicleType,
+  ContractStatus,
+  BookingStatus,
+  MaintenanceStatus,
+  PricingType
+} from '../types';
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5075/api';
+
+// Bảng ánh xạ asset cục bộ sau khi Vite đóng gói để giải quyết các đường dẫn ảnh từ Backend
+const bundledImages: Record<string, string> = import.meta.glob(
+  '../assets/images/*.{png,jpg,jpeg,webp,svg}',
+  { eager: true, import: 'default' }
+);
+
+export function resolveVehicleImage(rawPath?: string): string {
+  if (!rawPath) return '';
+  if (rawPath.startsWith('http://') || rawPath.startsWith('https://') || rawPath.startsWith('data:')) {
+    return rawPath;
+  }
+  const clean = rawPath.replace(/\\/g, '/');
+  const fileName = clean.split('/').pop() || '';
+  if (!fileName) return rawPath;
+
+  for (const [path, url] of Object.entries(bundledImages)) {
+    if (path.endsWith('/' + fileName)) {
+      return url as string;
+    }
+  }
+  return rawPath;
+}
+
+// Check if backend is alive
+export async function checkBackendHealth(): Promise<boolean> {
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
+    const res = await fetch(`${API_BASE_URL}/vehicles`, {
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+// ---------------- VEHICLES ----------------
+export function mapBackendVehicle(bv: any): Vehicle {
+  const isElectric =
+    bv.name?.toLowerCase().includes('vf') ||
+    bv.name?.toLowerCase().includes('vinfast') ||
+    bv.category?.toLowerCase().includes('điện');
+
+  const type: VehicleType =
+    bv.type?.toLowerCase() === 'motorbike' || bv.type === 1 ? 'motorbike' : 'car';
+
+  let status: VehicleStatus = 'available';
+  const stLower = (bv.status || '').toString().toLowerCase();
+  if (stLower === 'rented' || stLower === '2') status = 'rented';
+  else if (stLower === 'maintenance' || stLower === '3') status = 'maintenance';
+
+  let features: string[] = [];
+  if (Array.isArray(bv.features)) {
+    features = bv.features;
+  } else if (typeof bv.features === 'string') {
+    features = bv.features.split(',').map((f: string) => f.trim()).filter(Boolean);
+  }
+
+  return {
+    id: bv.id,
+    name: bv.name,
+    plateNumber: bv.plateNumber,
+    type,
+    category: bv.category || (type === 'motorbike' ? 'Xe máy' : 'Sedan'),
+    status,
+    hourlyPrice: Number(bv.hourlyPrice || 0),
+    dailyPrice: Number(bv.dailyPrice || 0),
+    currentOdometer: Number(bv.currentOdometer || 0),
+    fuelLevel: Number(bv.fuelLevel || 8),
+    image: resolveVehicleImage(bv.image),
+    year: Number(bv.year || 2023),
+    color: bv.color || '',
+    transmission: bv.transmission || (type === 'motorbike' ? 'Tay ga' : 'Tự động'),
+    features,
+    insuranceExpiry: bv.insuranceExpiry ? new Date(bv.insuranceExpiry).toISOString() : '',
+    registrationExpiry: bv.registrationExpiry ? new Date(bv.registrationExpiry).toISOString() : '',
+    lastMaintenanceDate: bv.lastMaintenanceDate ? new Date(bv.lastMaintenanceDate).toISOString() : '',
+    lastMaintenanceKm: Number(bv.lastMaintenanceKm || 0),
+    nextMaintenanceDate: bv.nextMaintenanceDate ? new Date(bv.nextMaintenanceDate).toISOString() : '',
+    nextMaintenanceKm: bv.nextMaintenanceKm ? Number(bv.nextMaintenanceKm) : undefined,
+    bodyType: type === 'motorbike' ? 'Xe máy' : 'Sedan',
+    seats: type === 'motorbike' ? 2 : 5,
+    range: isElectric ? '300km (NEDC)' : '5.8L/100km',
+    luggage: type === 'motorbike' ? 'Cốp 1 nón bảo hiểm' : 'Dung tích cốp rộng',
+    fuelType: isElectric ? 'electric' : type === 'car' ? 'gasoline' : undefined,
+    notes: bv.notes || ''
+  };
+}
+
+export async function fetchVehiclesFromApi(): Promise<Vehicle[]> {
+  const res = await fetch(`${API_BASE_URL}/vehicles`);
+  if (!res.ok) throw new Error('Failed to fetch vehicles');
+  const data = await res.json();
+  return data.map(mapBackendVehicle);
+}
+
+export async function createVehicleApi(v: Partial<Vehicle>): Promise<Vehicle> {
+  const body = {
+    name: v.name,
+    plateNumber: v.plateNumber,
+    type: v.type === 'motorbike' ? 'Motorbike' : 'Car',
+    category: v.category,
+    hourlyPrice: v.hourlyPrice,
+    dailyPrice: v.dailyPrice,
+    currentOdometer: v.currentOdometer,
+    fuelLevel: v.fuelLevel,
+    image: v.image,
+    year: v.year,
+    color: v.color,
+    transmission: v.transmission,
+    features: Array.isArray(v.features) ? v.features.join(', ') : v.features,
+    insuranceExpiry: v.insuranceExpiry ? new Date(v.insuranceExpiry).toISOString() : null,
+    registrationExpiry: v.registrationExpiry ? new Date(v.registrationExpiry).toISOString() : null,
+    notes: v.notes
+  };
+
+  const res = await fetch(`${API_BASE_URL}/vehicles`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error('Failed to create vehicle');
+  const created = await res.json();
+  return mapBackendVehicle(created);
+}
+
+export async function updateVehicleStatusApi(id: string, status: VehicleStatus): Promise<boolean> {
+  const backendStatus =
+    status === 'available' ? 'Available' : status === 'rented' ? 'Rented' : 'Maintenance';
+  const res = await fetch(`${API_BASE_URL}/vehicles/${id}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(backendStatus)
+  });
+  return res.ok;
+}
+
+// ---------------- CONTRACTS ----------------
+export function mapBackendContract(bc: any): RentalContract {
+  const statusMap: Record<string, ContractStatus> = {
+    Draft: 'draft',
+    Confirmed: 'confirmed',
+    Rented: 'rented',
+    PendingSettlement: 'pending_settlement',
+    Completed: 'completed',
+    Cancelled: 'cancelled'
+  };
+
+  return {
+    id: bc.id,
+    vehicleId: bc.vehicleId,
+    customerId: bc.customerId,
+    pricingType: (bc.pricingType?.toLowerCase() === 'hourly' ? 'hourly' : 'daily') as PricingType,
+    status: statusMap[bc.status] || 'confirmed',
+    startDate: bc.startDate ? new Date(bc.startDate).toISOString() : '',
+    endDate: bc.endDate ? new Date(bc.endDate).toISOString() : '',
+    rate: Number(bc.rate || 0),
+    units: Number(bc.units || 1),
+    baseRentalFee: Number(bc.baseRentalFee || 0),
+    deposit: Number(bc.deposit || 0),
+    discount: Number(bc.discount || 0),
+    surchargesTotal: Number(bc.surchargesTotal || 0),
+    totalServiceFee: Number(bc.totalServiceFee || 0),
+    amountPaid: Number(bc.amountPaid || 0),
+    note: bc.note || '',
+    handoverRecord: bc.handoverRecord || undefined,
+    returnRecord: bc.returnRecord || undefined,
+    finalSettlement: bc.finalSettlement || undefined,
+    createdAt: bc.createdAt ? new Date(bc.createdAt).toISOString() : new Date().toISOString(),
+    createdBy: bc.createdBy || 'Hệ thống'
+  };
+}
+
+export async function fetchContractsFromApi(): Promise<RentalContract[]> {
+  const res = await fetch(`${API_BASE_URL}/contracts`);
+  if (!res.ok) throw new Error('Failed to fetch contracts');
+  const data = await res.json();
+  return data.map(mapBackendContract);
+}
+
+export async function createContractApi(contract: any): Promise<RentalContract> {
+  const body = {
+    vehicleId: contract.vehicleId,
+    customerId: contract.customerId,
+    pricingType: contract.pricingType === 'hourly' ? 'Hourly' : 'Daily',
+    startDate: new Date(contract.startDate).toISOString(),
+    endDate: new Date(contract.endDate).toISOString(),
+    deposit: contract.deposit,
+    discount: contract.discount || 0,
+    amountPaid: contract.amountPaid || 0,
+    note: contract.note || ''
+  };
+
+  const res = await fetch(`${API_BASE_URL}/contracts`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error('Failed to create contract');
+  const data = await res.json();
+  return mapBackendContract(data);
+}
+
+export async function handoverContractApi(id: string, record: any): Promise<RentalContract> {
+  const res = await fetch(`${API_BASE_URL}/contracts/${id}/handover`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(record)
+  });
+  if (!res.ok) throw new Error('Failed to handover contract');
+  const data = await res.json();
+  return mapBackendContract(data);
+}
+
+export async function returnContractApi(id: string, record: any): Promise<RentalContract> {
+  const res = await fetch(`${API_BASE_URL}/contracts/${id}/return`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(record)
+  });
+  if (!res.ok) throw new Error('Failed to return contract');
+  const data = await res.json();
+  return mapBackendContract(data);
+}
+
+export async function settleContractApi(id: string, settlement: any): Promise<RentalContract> {
+  const res = await fetch(`${API_BASE_URL}/contracts/${id}/settle`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(settlement)
+  });
+  if (!res.ok) throw new Error('Failed to settle contract');
+  const data = await res.json();
+  return mapBackendContract(data);
+}
+
+// ---------------- ONLINE BOOKINGS ----------------
+export function mapBackendBooking(bb: any): OnlineBooking {
+  const statusMap: Record<string, BookingStatus> = {
+    PendingPayment: 'pending_payment',
+    VerifyingPayment: 'verifying_payment',
+    Confirmed: 'confirmed',
+    Expired: 'expired',
+    Cancelled: 'cancelled',
+    RefundPending: 'refund_pending',
+    Refunded: 'refunded'
+  };
+
+  return {
+    id: bb.id,
+    vehicleId: bb.vehicleId,
+    customerName: bb.customerName,
+    customerPhone: bb.customerPhone,
+    customerEmail: bb.customerEmail || undefined,
+    pickupLocation: bb.pickupLocation,
+    startDate: bb.startDate ? new Date(bb.startDate).toISOString() : '',
+    endDate: bb.endDate ? new Date(bb.endDate).toISOString() : '',
+    pricingType: (bb.pricingType?.toLowerCase() === 'hourly' ? 'hourly' : 'daily') as PricingType,
+    units: Number(bb.units || 1),
+    rate: Number(bb.rate || 0),
+    rentalFee: Number(bb.rentalFee || 0),
+    deliveryFee: Number(bb.deliveryFee || 0),
+    totalEstimatedAmount: Number(bb.totalEstimatedAmount || 0),
+    bookingDepositRequired: Number(bb.bookingDepositRequired || 0),
+    bookingDepositPaid: Number(bb.bookingDepositPaid || 0),
+    remainingAmountDue: Number(bb.remainingAmountDue || 0),
+    securityDepositOnPickup: Number(bb.securityDepositOnPickup || 0),
+    status: statusMap[bb.status] || 'pending_payment',
+    paymentMethod: bb.paymentMethod || undefined,
+    notes: bb.notes || undefined,
+    createdAt: bb.createdAt ? new Date(bb.createdAt).toISOString() : new Date().toISOString(),
+    expiresAt: bb.expiresAt ? new Date(bb.expiresAt).toISOString() : new Date().toISOString(),
+    verifiedAt: bb.verifiedAt ? new Date(bb.verifiedAt).toISOString() : undefined,
+    contractId: bb.contractId || undefined
+  };
+}
+
+export async function fetchBookingsFromApi(): Promise<OnlineBooking[]> {
+  const res = await fetch(`${API_BASE_URL}/bookings`);
+  if (!res.ok) throw new Error('Failed to fetch bookings');
+  const data = await res.json();
+  return data.map(mapBackendBooking);
+}
+
+export async function createBookingApi(booking: any): Promise<OnlineBooking> {
+  const body = {
+    vehicleId: booking.vehicleId,
+    customerName: booking.customerName,
+    customerPhone: booking.customerPhone,
+    customerEmail: booking.customerEmail,
+    pickupLocation: booking.pickupLocation,
+    startDate: new Date(booking.startDate).toISOString(),
+    endDate: new Date(booking.endDate).toISOString(),
+    pricingType: booking.pricingType === 'hourly' ? 'Hourly' : 'Daily',
+    notes: booking.notes
+  };
+
+  const res = await fetch(`${API_BASE_URL}/bookings`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error('Failed to create booking');
+  const data = await res.json();
+  return mapBackendBooking(data);
+}
+
+export async function confirmBookingPaymentApi(id: string): Promise<OnlineBooking> {
+  const res = await fetch(`${API_BASE_URL}/bookings/${id}/confirm-payment`, {
+    method: 'PUT'
+  });
+  if (!res.ok) throw new Error('Failed to confirm booking payment');
+  const data = await res.json();
+  return mapBackendBooking(data);
+}
+
+// ---------------- MAINTENANCE ----------------
+export function mapBackendMaintenance(bm: any): MaintenanceTask {
+  const statusMap: Record<string, MaintenanceStatus> = {
+    Upcoming: 'upcoming',
+    Overdue: 'overdue',
+    InProgress: 'in_progress',
+    Completed: 'completed'
+  };
+
+  return {
+    id: bm.id,
+    vehicleId: bm.vehicleId,
+    title: bm.title,
+    type: bm.type || 'Bảo dưỡng định kỳ',
+    status: statusMap[bm.status] || 'upcoming',
+    dueDate: bm.dueDate ? new Date(bm.dueDate).toISOString() : '',
+    dueKm: Number(bm.dueKm || 0),
+    cost: Number(bm.cost || 0),
+    assignedTo: bm.assignedTo || '',
+    notes: bm.notes || '',
+    result: bm.result || undefined,
+    completedAt: bm.completedAt ? new Date(bm.completedAt).toISOString() : undefined,
+    nextTargetKm: bm.nextTargetKm ? Number(bm.nextTargetKm) : undefined,
+    nextTargetDate: bm.nextTargetDate ? new Date(bm.nextTargetDate).toISOString() : undefined
+  };
+}
+
+export async function fetchMaintenanceFromApi(): Promise<MaintenanceTask[]> {
+  const res = await fetch(`${API_BASE_URL}/maintenance`);
+  if (!res.ok) throw new Error('Failed to fetch maintenance tasks');
+  const data = await res.json();
+  return data.map(mapBackendMaintenance);
+}
+
+export async function startMaintenanceApi(id: string): Promise<MaintenanceTask> {
+  const res = await fetch(`${API_BASE_URL}/maintenance/${id}/start`, {
+    method: 'PUT'
+  });
+  if (!res.ok) throw new Error('Failed to start maintenance');
+  const data = await res.json();
+  return mapBackendMaintenance(data);
+}
+
+export async function completeMaintenanceApi(
+  id: string,
+  result: string,
+  cost: number,
+  nextKm: number,
+  nextDate: string
+): Promise<MaintenanceTask> {
+  const res = await fetch(`${API_BASE_URL}/maintenance/${id}/complete`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ result, cost, nextTargetKm: nextKm, nextTargetDate: nextDate })
+  });
+  if (!res.ok) throw new Error('Failed to complete maintenance');
+  const data = await res.json();
+  return mapBackendMaintenance(data);
+}
+
+
+// ---------------- CUSTOMERS ----------------
+export async function fetchCustomersFromApi(): Promise<Customer[]> {
+  const res = await fetch(`${API_BASE_URL}/customers`);
+  if (!res.ok) throw new Error('Failed to fetch customers');
+  const data = await res.json();
+  return data.map((c: any) => ({
+    id: c.id,
+    fullName: c.fullName || '',
+    phone: c.phone || '',
+    identityNumber: c.identityNumber || '',
+    driverLicense: c.driverLicense || '',
+    address: c.address || '',
+    city: c.city || 'Nha Trang',
+    rentalCount: Number(c.rentalCount || 0),
+    rating: Number(c.rating || 5),
+    notes: c.notes || undefined,
+    idCardFrontImage: c.idCardFrontImage || undefined,
+    driverLicenseImage: c.driverLicenseImage || undefined
+  }));
+}
+
+export async function createCustomerApi(customer: Partial<Customer>): Promise<Customer> {
+  const res = await fetch(`${API_BASE_URL}/customers`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(customer)
+  });
+  if (!res.ok) throw new Error('Failed to create customer');
+  return res.json();
+}
+
+// ---------------- USERS ----------------
+export async function fetchUsersFromApi(): Promise<User[]> {
+  const res = await fetch(`${API_BASE_URL}/users`);
+  if (!res.ok) throw new Error('Failed to fetch users');
+  const data = await res.json();
+  return data.map((u: any) => ({
+    id: u.id,
+    username: u.username || '',
+    name: u.name || '',
+    role: (u.role?.toString().toLowerCase() === 'admin' ? 'admin' : 'staff') as UserRole,
+    roleTitle: u.roleTitle || 'Nhân viên',
+    phone: u.phone || ''
+  }));
+}

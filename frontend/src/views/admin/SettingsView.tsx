@@ -80,10 +80,10 @@ export const SettingsView: React.FC = () => {
 
         <button
           onClick={resetToSampleData}
-          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl shadow-2xs text-xs"
+          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl shadow-2xs text-xs cursor-pointer active:scale-95 transition-all"
         >
-          <RotateCcw className="w-3.5 h-3.5 text-blue-600" />
-          <span>Đặt lại dữ liệu mẫu gốc</span>
+          <RotateCcw className="w-3.5 h-3.5 text-sky-600" />
+          <span>Đồng bộ lại từ Database</span>
         </button>
       </div>
 

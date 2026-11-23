@@ -18,6 +18,26 @@ import {
 } from '../types';
 import { translations, TranslatedVehicleInfo } from '../i18n/translations';
 import {
+  checkBackendHealth,
+  fetchVehiclesFromApi,
+  fetchCustomersFromApi,
+  createCustomerApi,
+  fetchContractsFromApi,
+  fetchMaintenanceFromApi,
+  fetchBookingsFromApi,
+  fetchUsersFromApi,
+  createVehicleApi,
+  updateVehicleStatusApi,
+  createContractApi,
+  handoverContractApi,
+  returnContractApi,
+  settleContractApi,
+  createBookingApi,
+  confirmBookingPaymentApi,
+  startMaintenanceApi,
+  completeMaintenanceApi
+} from '../services/api';
+import {
   initialVehicles,
   initialCustomers,
   initialContracts,
@@ -44,6 +64,9 @@ export interface CustomerSearchCriteria {
 interface AppContextType {
   currentUser: User;
   isLoggedIn: boolean;
+  isBackendConnected: boolean;
+  isSyncing: boolean;
+  refreshData: () => Promise<void>;
   appMode: AppMode;
   setAppMode: (mode: AppMode) => void;
   customerTab: CustomerTab;
@@ -150,7 +173,17 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-const STORAGE_KEY_PREFIX = 'driverent_v4_';
+const STORAGE_KEY_PREFIX = 'driverent_live_';
+
+// Tự động dọn dẹp các cache dữ liệu mẫu cũ trong LocalStorage của trình duyệt
+try {
+  const staleKeys = Object.keys(localStorage).filter(
+    (k) => k.startsWith('driverent_v4_') || k.startsWith('driverent_sample_')
+  );
+  staleKeys.forEach((k) => localStorage.removeItem(k));
+} catch (e) {
+  // ignore
+}
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Initialize state from LocalStorage or defaults
@@ -207,9 +240,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+  const getDynamicDate = (daysAhead: number, hour: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() + daysAhead);
+    d.setHours(hour, 0, 0, 0);
+    const pad = (n: number) => n.toString().padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:00`;
+  };
+
   const [customerSearchCriteria, setCustomerSearchCriteria] = useState<CustomerSearchCriteria>({
-    startDate: '2026-10-10T09:00',
-    endDate: '2026-10-12T18:00',
+    startDate: getDynamicDate(1, 9),
+    endDate: getDynamicDate(3, 18),
     pickupLocation: 'Văn phòng DriveRent (25 Lê Lợi, TP. Nha Trang)',
     vehicleType: 'all'
   });
@@ -354,61 +395,65 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   };
 
+  // Real Database Entities (populated from .NET Backend & Supabase Database)
   const [vehicles, setVehicles] = useState<Vehicle[]>(() => {
     try {
       const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}vehicles`);
-      if (saved) {
-        const parsed: Vehicle[] = JSON.parse(saved);
-        const existingIds = new Set(parsed.map((v) => v.id));
-        const merged = [...parsed];
-        for (const iv of initialVehicles) {
-          if (!existingIds.has(iv.id)) {
-            merged.unshift(iv);
-          }
-        }
-        return merged.map((v) => {
-          const iv = initialVehicles.find((item) => item.id === v.id);
-          const isElectric =
-            v.fuelType === 'electric' ||
-            v.name.toLowerCase().includes('vf') ||
-            v.name.toLowerCase().includes('vinfast');
-          return {
-            ...v,
-            fuelType: isElectric ? 'electric' : v.type === 'car' ? 'gasoline' : undefined,
-            color: iv?.color || v.color,
-            bodyType: v.bodyType || iv?.bodyType || (v.type === 'motorbike' ? 'Xe máy' : 'Sedan'),
-            seats: v.seats || iv?.seats || (v.type === 'motorbike' ? 2 : 5),
-            range: v.range || iv?.range || (isElectric ? '300km (NEDC)' : '5.8L/100km'),
-            luggage: v.luggage || iv?.luggage || 'Dung tích cốp rộng',
-            badge: v.badge || iv?.badge,
-            image: iv?.image || v.image
-          };
-        });
-      }
+      if (saved) return JSON.parse(saved);
     } catch (e) {
       console.error(e);
     }
-    return initialVehicles;
+    return [];
   });
 
   const [customers, setCustomers] = useState<Customer[]>(() => {
-    const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}customers`);
-    return saved ? JSON.parse(saved) : initialCustomers;
+    try {
+      const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}customers`);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {
+      console.error(e);
+    }
+    return [];
   });
 
   const [contracts, setContracts] = useState<RentalContract[]>(() => {
-    const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}contracts`);
-    return saved ? JSON.parse(saved) : initialContracts;
+    try {
+      const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}contracts`);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {
+      console.error(e);
+    }
+    return [];
   });
 
   const [maintenanceTasks, setMaintenanceTasks] = useState<MaintenanceTask[]>(() => {
-    const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}maintenance`);
-    return saved ? JSON.parse(saved) : initialMaintenanceTasks;
+    try {
+      const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}maintenance`);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {
+      console.error(e);
+    }
+    return [];
   });
 
   const [onlineBookings, setOnlineBookings] = useState<OnlineBooking[]>(() => {
-    const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}online_bookings`);
-    return saved ? JSON.parse(saved) : initialOnlineBookings;
+    try {
+      const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}online_bookings`);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {
+      console.error(e);
+    }
+    return [];
+  });
+
+  const [users, setUsers] = useState<User[]>(() => {
+    try {
+      const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}users`);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {
+      console.error(e);
+    }
+    return initialUsers;
   });
 
   const [settings, setSettings] = useState<StoreSettings>(() => {
@@ -472,6 +517,48 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem(`${STORAGE_KEY_PREFIX}logs`, JSON.stringify(activityLogs));
   }, [activityLogs]);
 
+  // Backend API Sync State
+  const [isBackendConnected, setIsBackendConnected] = useState<boolean>(false);
+  const [isSyncing, setIsSyncing] = useState<boolean>(false);
+
+  const refreshData = async () => {
+    try {
+      setIsSyncing(true);
+      const isOnline = await checkBackendHealth();
+      setIsBackendConnected(isOnline);
+      if (isOnline) {
+        console.log('[DriveRent] Connected to .NET Backend & Supabase DB!');
+        const [apiVehicles, apiCustomers, apiContracts, apiTasks, apiBookings, apiUsers] = await Promise.all([
+          fetchVehiclesFromApi().catch(() => []),
+          fetchCustomersFromApi().catch(() => []),
+          fetchContractsFromApi().catch(() => []),
+          fetchMaintenanceFromApi().catch(() => []),
+          fetchBookingsFromApi().catch(() => []),
+          fetchUsersFromApi().catch(() => [])
+        ]);
+        setVehicles(apiVehicles);
+        setCustomers(apiCustomers);
+        setContracts(apiContracts);
+        setMaintenanceTasks(apiTasks);
+        setOnlineBookings(apiBookings);
+        if (apiUsers.length > 0) {
+          setUsers(apiUsers);
+          localStorage.setItem(`${STORAGE_KEY_PREFIX}users`, JSON.stringify(apiUsers));
+        }
+      } else {
+        console.warn('[DriveRent] Backend .NET (http://localhost:5075) is currently offline.');
+      }
+    } catch (e) {
+      console.warn('[DriveRent] Sync error:', e);
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  useEffect(() => {
+    refreshData();
+  }, []);
+
   // Toast helper
   const showToast = (message: string, type: 'success' | 'error' | 'info' | 'warning' = 'info') => {
     const id = Date.now().toString() + Math.random().toString(36).substring(2, 5);
@@ -499,7 +586,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Auth
   const login = (username: string, pass: string): boolean => {
-    const matched = initialUsers.find((u) => u.username.toLowerCase() === username.trim().toLowerCase());
+    const userPool = users.length > 0 ? users : initialUsers;
+    const matched = userPool.find((u) => u.username.toLowerCase() === username.trim().toLowerCase());
     if (matched && pass.length >= 4) {
       setCurrentUser(matched);
       setIsLoggedIn(true);
@@ -507,7 +595,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       addLog('Đăng nhập', `Tài khoản ${matched.name} (${matched.roleTitle}) đã đăng nhập hệ thống`, 'system');
       return true;
     }
-    showToast('Tên đăng nhập hoặc mật khẩu không chính xác. Thử lại hoặc dùng tài khoản mẫu.', 'error');
+    showToast('Tên đăng nhập hoặc mật khẩu không chính xác.', 'error');
     return false;
   };
 
@@ -517,7 +605,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const switchUser = (userId: string) => {
-    const user = initialUsers.find((u) => u.id === userId);
+    const userPool = users.length > 0 ? users : initialUsers;
+    const user = userPool.find((u) => u.id === userId);
     if (user) {
       setCurrentUser(user);
       showToast(`Đã chuyển sang vai trò: ${user.name} (${user.roleTitle})`, 'info');
@@ -525,14 +614,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const resetToSampleData = () => {
-    setVehicles(initialVehicles);
-    setCustomers(initialCustomers);
-    setContracts(initialContracts);
-    setMaintenanceTasks(initialMaintenanceTasks);
-    setOnlineBookings(initialOnlineBookings);
-    setSettings(initialStoreSettings);
-    setActivityLogs(initialActivityLogs);
-    showToast('Đã khôi phục dữ liệu mẫu ban đầu thành công!', 'success');
+    refreshData();
+    showToast('Đang làm mới và đồng bộ lại dữ liệu từ Database...', 'info');
   };
 
   // Vehicle Availability check (checks maintenance, active contracts, and active online bookings)
@@ -643,6 +726,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setOnlineBookings((prev) => [newBooking, ...prev]);
     setActiveCheckoutBooking(newBooking);
+
+    if (isBackendConnected) {
+      createBookingApi(newBooking).catch((err) =>
+        console.error('[DriveRent] Failed to sync online booking to backend:', err)
+      );
+    }
     addLog(
       'Khách đặt xe trực tuyến',
       `Tạo yêu cầu giữ chỗ ${bookingId} cho xe ${vehicles.find((v) => v.id === bookingData.vehicleId)?.name}`,
@@ -738,6 +827,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       'payment'
     );
 
+    if (isBackendConnected) {
+      confirmBookingPaymentApi(bookingId).catch((err) =>
+        console.error('[DriveRent] Failed to sync payment to backend:', err)
+      );
+    }
+
     showToast(`Xác nhận thanh toán cọc thành công! Lịch xe đã được giữ cho đơn ${bookingId}`, 'success');
     return true;
   };
@@ -831,6 +926,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setVehicles((prev) => [newVehicle, ...prev]);
     showToast(`Đã thêm xe mới: ${newVehicle.name} (${newVehicle.plateNumber})`, 'success');
     addLog('Thêm xe mới', `Thêm xe ${newVehicle.name} - Biển số ${newVehicle.plateNumber}`, 'vehicle');
+
+    if (isBackendConnected) {
+      createVehicleApi(newVehicle).catch((err) =>
+        console.error('[DriveRent] Failed to sync vehicle to backend:', err)
+      );
+    }
+
     return newVehicle;
   };
 
@@ -838,6 +940,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setVehicles((prev) => prev.map((v) => (v.id === id ? { ...v, ...updates } : v)));
     showToast('Đã cập nhật thông tin xe thành công', 'success');
     addLog('Cập nhật xe', `Cập nhật thông tin xe mã ${id}`, 'vehicle');
+
+    if (isBackendConnected && updates.status) {
+      updateVehicleStatusApi(id, updates.status).catch((err) =>
+        console.error('[DriveRent] Failed to sync vehicle status to backend:', err)
+      );
+    }
   };
 
   // Customer operations
@@ -852,6 +960,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCustomers((prev) => [newCust, ...prev]);
     showToast(`Đã thêm hồ sơ khách hàng: ${newCust.fullName}`, 'success');
     addLog('Thêm khách hàng', `Thêm khách hàng mới ${newCust.fullName} (${newCust.phone})`, 'system');
+
+    if (isBackendConnected) {
+      createCustomerApi(newCust).catch((err) =>
+        console.error('[DriveRent] Failed to sync customer to backend:', err)
+      );
+    }
+
     return newCust;
   };
 
@@ -891,6 +1006,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       `Tạo mới hợp đồng ${contractId} cho xe ${vehicles.find((v) => v.id === data.vehicleId)?.name || data.vehicleId}`,
       'contract'
     );
+
+    if (isBackendConnected) {
+      createContractApi(newContract).catch((err) =>
+        console.error('[DriveRent] Failed to sync contract to backend:', err)
+      );
+    }
+
     return newContract;
   };
 
@@ -933,6 +1055,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       `Giao xe ${vehicles.find((v) => v.id === contract.vehicleId)?.name} (Odo: ${record.odometer.toLocaleString('vi-VN')} km)`,
       'contract'
     );
+
+    if (isBackendConnected) {
+      handoverContractApi(contractId, record).catch((err) =>
+        console.error('[DriveRent] Failed to sync handover to backend:', err)
+      );
+    }
+
     return true;
   };
 
@@ -983,6 +1112,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       `Nhận lại xe hợp đồng ${contractId} (Odo mới: ${record.odometer.toLocaleString('vi-VN')} km)`,
       'contract'
     );
+
+    if (isBackendConnected) {
+      returnContractApi(contractId, record).catch((err) =>
+        console.error('[DriveRent] Failed to sync return to backend:', err)
+      );
+    }
+
     return true;
   };
 
@@ -1024,6 +1160,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       `Quyết toán ${contractId}: Tiền dịch vụ ${settlement.totalServiceFee.toLocaleString('vi-VN')} đ, Cọc hoàn trả: ${settlement.refundAmount.toLocaleString('vi-VN')} đ`,
       'payment'
     );
+
+    if (isBackendConnected) {
+      settleContractApi(contractId, settlement).catch((err) =>
+        console.error('[DriveRent] Failed to sync settlement to backend:', err)
+      );
+    }
+
     return true;
   };
 
@@ -1128,6 +1271,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     showToast(`Đã chuyển xe ${vehicle?.name} vào xưởng bảo dưỡng!`, 'info');
     addLog('Bắt đầu bảo dưỡng', `Đưa xe ${vehicle?.name} vào bảo dưỡng (${task.title})`, 'maintenance');
+
+    if (isBackendConnected) {
+      startMaintenanceApi(taskId).catch((err) =>
+        console.error('[DriveRent] Failed to sync start maintenance to backend:', err)
+      );
+    }
+
     return true;
   };
 
@@ -1179,6 +1329,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       `Hoàn tất bảo dưỡng xe mã ${task.vehicleId} (Chi phí: ${cost.toLocaleString('vi-VN')} đ)`,
       'maintenance'
     );
+
+    if (isBackendConnected) {
+      completeMaintenanceApi(taskId, result, cost, nextKm, nextDate).catch((err) =>
+        console.error('[DriveRent] Failed to sync complete maintenance to backend:', err)
+      );
+    }
+
     return true;
   };
 
@@ -1193,6 +1350,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       value={{
         currentUser,
         isLoggedIn,
+        isBackendConnected,
+        isSyncing,
+        refreshData,
         appMode,
         setAppMode,
         customerTab,
@@ -1207,7 +1367,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         settings,
         activityLogs,
         toasts,
-        users: initialUsers,
+        users: users.length > 0 ? users : initialUsers,
 
         currentLanguage,
         setLanguage,
