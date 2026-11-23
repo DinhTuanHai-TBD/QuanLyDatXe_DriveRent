@@ -28,8 +28,8 @@ export const HomeCustomerView: React.FC = () => {
   const [selectedVehicleType, setSelectedVehicleType] = useState<'all' | 'car' | 'scooter'>(
     (customerSearchCriteria?.vehicleType as any) || 'all'
   );
-  const [startDate, setStartDate] = useState(customerSearchCriteria?.startDate || '2026-10-14T08:00');
-  const [endDate, setEndDate] = useState(customerSearchCriteria?.endDate || '2026-10-15T08:00');
+  const [startDate, setStartDate] = useState(customerSearchCriteria?.startDate || '');
+  const [endDate, setEndDate] = useState(customerSearchCriteria?.endDate || '');
 
   // Trạng thái hiển thị thanh tìm kiếm: Khi ở đầu trang thì ẩn đi, khi kéo xuống mới hiện lên với animation
   const [isSearchVisible, setIsSearchVisible] = useState(false);

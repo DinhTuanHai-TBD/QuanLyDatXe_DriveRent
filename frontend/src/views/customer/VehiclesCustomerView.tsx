@@ -112,10 +112,18 @@ export const VehiclesCustomerView: React.FC = () => {
   const [selectedCity, setSelectedCity] = useState(
     customerSearchCriteria?.pickupLocation?.includes('Hà Nội') ? 'Hà Nội' : 'Nha Trang'
   );
-  const [startDateStr, setStartDateStr] = useState('2026-10-14');
-  const [startTimeStr, setStartTimeStr] = useState('08:00');
-  const [endDateStr, setEndDateStr] = useState('2026-10-15');
-  const [endTimeStr, setEndTimeStr] = useState('08:00');
+  const [startDateStr, setStartDateStr] = useState(
+    customerSearchCriteria?.startDate ? customerSearchCriteria.startDate.split('T')[0] : ''
+  );
+  const [startTimeStr, setStartTimeStr] = useState(
+    customerSearchCriteria?.startDate ? (customerSearchCriteria.startDate.split('T')[1] || '08:00') : '08:00'
+  );
+  const [endDateStr, setEndDateStr] = useState(
+    customerSearchCriteria?.endDate ? customerSearchCriteria.endDate.split('T')[0] : ''
+  );
+  const [endTimeStr, setEndTimeStr] = useState(
+    customerSearchCriteria?.endDate ? (customerSearchCriteria.endDate.split('T')[1] || '08:00') : '08:00'
+  );
 
   // Tính toán giá động theo gói Thuê ngày hoặc Thuê tháng
   const getVehiclePrice = (v: Vehicle) => {

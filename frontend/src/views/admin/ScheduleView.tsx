@@ -33,8 +33,8 @@ export const ScheduleView: React.FC = () => {
   } = useApp();
 
   const [viewScope, setViewScope] = useState<'day' | 'week' | 'month'>('week');
-  // Current anchor date (default 2026-10-09)
-  const [currentDate, setCurrentDate] = useState<Date>(new Date('2026-10-09T08:00:00'));
+  // Current anchor date (default today)
+  const [currentDate, setCurrentDate] = useState<Date>(new Date());
 
   // Quick extension modal state
   const [isExtendModalOpen, setIsExtendModalOpen] = useState(false);
@@ -192,10 +192,10 @@ export const ScheduleView: React.FC = () => {
             <ChevronRight className="w-4 h-4" />
           </button>
           <button
-            onClick={() => setCurrentDate(new Date('2026-10-09T08:00:00'))}
-            className="text-xs font-bold text-blue-600 hover:bg-blue-50 px-2 py-1.5 rounded-md"
+            onClick={() => setCurrentDate(new Date())}
+            className="text-xs font-bold text-blue-600 hover:bg-blue-50 px-2 py-1.5 rounded-md cursor-pointer"
           >
-            Hôm nay (09/10)
+            Hôm nay
           </button>
         </div>
 
@@ -254,7 +254,8 @@ export const ScheduleView: React.FC = () => {
                   Phương tiện ({vehicles.length})
                 </th>
                 {timelineDays.map((d, idx) => {
-                  const isToday = d.toISOString().split('T')[0] === '2026-10-09';
+                  const todayStr = new Date().toISOString().split('T')[0];
+                  const isToday = d.toISOString().split('T')[0] === todayStr;
                   return (
                     <th
                       key={idx}
@@ -299,7 +300,8 @@ export const ScheduleView: React.FC = () => {
                         v.id,
                         day
                       );
-                      const isToday = day.toISOString().split('T')[0] === '2026-10-09';
+                      const todayStr = new Date().toISOString().split('T')[0];
+                      const isToday = day.toISOString().split('T')[0] === todayStr;
 
                       return (
                         <td

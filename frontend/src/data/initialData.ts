@@ -9,32 +9,7 @@ import {
   OnlineBooking
 } from '../types';
 
-export const initialUsers: User[] = [
-  {
-    id: 'user-1',
-    username: 'admin',
-    name: 'Nguyễn Văn Minh',
-    role: 'admin',
-    roleTitle: 'Chủ cửa hàng / Quản lý',
-    phone: '0905 123 456'
-  },
-  {
-    id: 'user-2',
-    username: 'sales',
-    name: 'Trần Thị Thu Thảo',
-    role: 'staff',
-    roleTitle: 'Nhân viên cho thuê',
-    phone: '0905 789 123'
-  },
-  {
-    id: 'user-3',
-    username: 'tech',
-    name: 'Lê Hoàng Dũng',
-    role: 'technician',
-    roleTitle: 'Kỹ thuật viên bảo trì',
-    phone: '0935 456 789'
-  }
-];
+export const initialUsers: User[] = [];
 
 export const initialStoreSettings: StoreSettings = {
   storeName: 'Nha Trang Car - Thuê Xe Online',

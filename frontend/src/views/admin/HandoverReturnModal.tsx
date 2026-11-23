@@ -68,10 +68,9 @@ export const HandoverReturnModal: React.FC = () => {
   });
   const [damageNotes, setDamageNotes] = useState<string>('');
   const [damageFee, setDamageFee] = useState<number>(0);
-  const [returnPhotos, setReturnPhotos] = useState<string[]>([
-    '/src/assets/images/car_toyota_vios_transparent.png'
-  ]);
+  const [returnPhotos, setReturnPhotos] = useState<string[]>([]);
   const [postStatus, setPostStatus] = useState<'available' | 'maintenance'>('available');
+  const returnFileInputRef = React.useRef<HTMLInputElement>(null);
 
   const contract = activeContractForAction;
   if (!contract) return null;
@@ -108,10 +107,12 @@ export const HandoverReturnModal: React.FC = () => {
   React.useEffect(() => {
     if (contract && isReturnModalOpen) {
       const startOdo = contract.handoverRecord?.odometer || vehicle?.currentOdometer || 0;
-      setReturnOdo(startOdo + 120); // sample simulated return odo
+      setReturnOdo(startOdo);
       setReturnFuel(vehicle?.fuelLevel || 8);
-      if (contract.handoverRecord?.photos) {
-        setReturnPhotos([contract.handoverRecord.photos[0] || vehicle?.image || '']);
+      if (contract.handoverRecord?.photos && contract.handoverRecord.photos.length > 0) {
+        setReturnPhotos([contract.handoverRecord.photos[0]]);
+      } else if (vehicle?.image) {
+        setReturnPhotos([vehicle.image]);
       }
     }
   }, [contract, vehicle, isReturnModalOpen]);
@@ -181,12 +182,22 @@ export const HandoverReturnModal: React.FC = () => {
     }
   };
 
-  const handleAddSampleReturnPhoto = () => {
-    setReturnPhotos((prev) => [
-      ...prev,
-      vehicle?.image || '/src/assets/images/car_toyota_vios_transparent.png'
-    ]);
-    showToast('Đã chụp/tải thêm 1 ảnh đối chiếu', 'info');
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        if (typeof reader.result === 'string') {
+          setReturnPhotos((prev) => [...prev, reader.result as string]);
+          showToast('Đã chụp/tải thêm 1 ảnh hiện trạng đối chiếu', 'success');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleTriggerPhotoInput = () => {
+    returnFileInputRef.current?.click();
   };
 
   return (
@@ -414,13 +425,21 @@ export const HandoverReturnModal: React.FC = () => {
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
                   Đối chiếu ảnh hiện trạng (Lúc giao vs Lúc nhận)
                 </label>
+                <input
+                  type="file"
+                  ref={returnFileInputRef}
+                  accept="image/*"
+                  capture="environment"
+                  className="hidden"
+                  onChange={handlePhotoUpload}
+                />
                 <button
                   type="button"
-                  onClick={handleAddSampleReturnPhoto}
-                  className="text-xs font-bold text-blue-600 hover:underline flex items-center gap-1"
+                  onClick={handleTriggerPhotoInput}
+                  className="text-xs font-bold text-blue-600 hover:underline flex items-center gap-1 cursor-pointer"
                 >
                   <Camera className="w-3.5 h-3.5" />
-                  <span>+ Chụp thêm ảnh lúc nhận</span>
+                  <span>+ Chụp / Tải ảnh nhận xe</span>
                 </button>
               </div>
 

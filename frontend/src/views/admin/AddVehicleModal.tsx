@@ -70,7 +70,7 @@ export const AddVehicleModal: React.FC = () => {
       registrationExpiry,
       lastMaintenanceDate: new Date().toISOString().split('T')[0],
       lastMaintenanceKm: currentOdometer,
-      nextMaintenanceDate: '2026-12-31',
+      nextMaintenanceDate: new Date(Date.now() + 180 * 86400000).toISOString().split('T')[0],
       nextMaintenanceKm: currentOdometer + (type === 'car' ? 5000 : 3000),
       notes: 'Xe mới thêm vào đội xe'
     });

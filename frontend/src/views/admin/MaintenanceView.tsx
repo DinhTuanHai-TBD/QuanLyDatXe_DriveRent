@@ -41,18 +41,26 @@ export const MaintenanceView: React.FC = () => {
   const [selectedVehicleId, setSelectedVehicleId] = useState(vehicles[0]?.id || '');
   const [title, setTitle] = useState('');
   const [taskType, setTaskType] = useState<MaintenanceTask['type']>('Bảo dưỡng định kỳ');
-  const [dueDate, setDueDate] = useState('2026-11-15');
-  const [dueKm, setDueKm] = useState<number>(35000);
-  const [estimatedCost, setEstimatedCost] = useState<number>(1200000);
-  const [assignedTo, setAssignedTo] = useState('Lê Hoàng Dũng');
+  const [dueDate, setDueDate] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 7);
+    return d.toISOString().split('T')[0];
+  });
+  const [dueKm, setDueKm] = useState<number>(() => (vehicles[0]?.currentOdometer ? vehicles[0].currentOdometer + 3000 : 5000));
+  const [estimatedCost, setEstimatedCost] = useState<number>(500000);
+  const [assignedTo, setAssignedTo] = useState(currentUser?.name || '');
   const [taskNotes, setTaskNotes] = useState('');
 
   // Complete maintenance modal
   const [completingTask, setCompletingTask] = useState<MaintenanceTask | null>(null);
   const [actualCost, setActualCost] = useState<number>(0);
-  const [resultNotes, setResultNotes] = useState('Đã thay mới dầu động cơ và lọc dầu chính hãng, kiểm tra áp suất 4 lốp đạt tiêu chuẩn');
+  const [resultNotes, setResultNotes] = useState('');
   const [nextTargetKm, setNextTargetKm] = useState<number>(0);
-  const [nextTargetDate, setNextTargetDate] = useState('2027-01-15');
+  const [nextTargetDate, setNextTargetDate] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 90);
+    return d.toISOString().split('T')[0];
+  });
 
   const filteredTasks = maintenanceTasks.filter((t) => {
     if (activeFilter !== 'all' && t.status !== activeFilter) return false;

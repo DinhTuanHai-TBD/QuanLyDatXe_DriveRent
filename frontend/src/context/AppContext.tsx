@@ -661,7 +661,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const bookingId = `BK-2026-${randomSuffix}`;
+    const bookingId = `BK-${new Date().getFullYear()}-${randomSuffix}`;
     const now = new Date();
     const expiresAt = new Date(now.getTime() + 10 * 60 * 1000).toISOString(); // 10 minutes hold
 
@@ -731,7 +731,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     // 2. Automatically generate corresponding contract in internal contracts list
     const nextIndex = contracts.length + 1;
-    const contractId = `HD-2026-${String(nextIndex).padStart(3, '0')}`;
+    const contractId = `HD-${new Date().getFullYear()}-${String(nextIndex).padStart(3, '0')}`;
     const newContract: RentalContract = {
       id: contractId,
       vehicleId: booking.vehicleId,
@@ -929,7 +929,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     const nextIndex = contracts.length + 1;
-    const contractId = `HD-2026-${String(nextIndex).padStart(3, '0')}`;
+    const contractId = `HD-${new Date().getFullYear()}-${String(nextIndex).padStart(3, '0')}`;
     const newContract: RentalContract = {
       ...data,
       id: contractId,
@@ -1316,7 +1316,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         settings,
         activityLogs,
         toasts,
-        users: users.length > 0 ? users : initialUsers,
+        users,
 
         currentLanguage,
         setLanguage,

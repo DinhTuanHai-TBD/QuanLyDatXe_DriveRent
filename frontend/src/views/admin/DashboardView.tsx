@@ -76,8 +76,8 @@ export const DashboardView: React.FC = () => {
     }, 0);
 
   // Today's schedule (pickups & returns scheduled for today)
-  // Simulation: using current date or 2026-10-09
-  const todayStr = '2026-10-09';
+  // Dynamic current local date
+  const todayStr = new Date().toISOString().split('T')[0];
   const todayPickups = contracts.filter((c) => {
     const isToday = c.startDate.startsWith(todayStr);
     return isToday && (c.status === 'confirmed' || c.status === 'draft');
@@ -160,7 +160,7 @@ export const DashboardView: React.FC = () => {
               {availableVehicles}
             </span>
             <span className="text-xs font-semibold text-emerald-800">
-              ({Math.round((availableVehicles / totalVehicles) * 100)}%)
+              ({totalVehicles > 0 ? Math.round((availableVehicles / totalVehicles) * 100) : 0}%)
             </span>
           </div>
           <div className="mt-2 text-[11px] text-emerald-700 font-medium">
@@ -184,7 +184,7 @@ export const DashboardView: React.FC = () => {
               {rentedVehicles}
             </span>
             <span className="text-xs font-semibold text-sky-800">
-              ({Math.round((rentedVehicles / totalVehicles) * 100)}%)
+              ({totalVehicles > 0 ? Math.round((rentedVehicles / totalVehicles) * 100) : 0}%)
             </span>
           </div>
           <div className="mt-2 text-[11px] text-sky-700 font-medium">
@@ -208,7 +208,7 @@ export const DashboardView: React.FC = () => {
               {maintenanceVehicles}
             </span>
             <span className="text-xs font-semibold text-amber-800">
-              ({Math.round((maintenanceVehicles / totalVehicles) * 100)}%)
+              ({totalVehicles > 0 ? Math.round((maintenanceVehicles / totalVehicles) * 100) : 0}%)
             </span>
           </div>
           <div className="mt-2 text-[11px] text-amber-700 font-medium">

@@ -32,13 +32,26 @@ export const CreateContractWizard: React.FC = () => {
     showToast
   } = useApp();
 
+  const getDefaultDates = () => {
+    const start = new Date();
+    start.setHours(start.getHours() + 1, 0, 0, 0);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 2);
+    const pad = (n: number) => n.toString().padStart(2, '0');
+    const toLocalISO = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    return {
+      startStr: toLocalISO(start),
+      endStr: toLocalISO(end)
+    };
+  };
+
   const [step, setStep] = useState<number>(1);
 
   // Step 1: Vehicle & Duration
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>('');
   const [pricingType, setPricingType] = useState<PricingType>('daily');
-  const [startDate, setStartDate] = useState<string>('2026-10-09T09:00');
-  const [endDate, setEndDate] = useState<string>('2026-10-11T18:00');
+  const [startDate, setStartDate] = useState<string>(() => getDefaultDates().startStr);
+  const [endDate, setEndDate] = useState<string>(() => getDefaultDates().endStr);
   const [vehicleConflictError, setVehicleConflictError] = useState<string>('');
 
   // Step 2: Customer
@@ -48,23 +61,21 @@ export const CreateContractWizard: React.FC = () => {
   const [custPhone, setCustPhone] = useState<string>('');
   const [custIdNumber, setCustIdNumber] = useState<string>('');
   const [custLicense, setCustLicense] = useState<string>('');
-  const [custAddress, setCustAddress] = useState<string>('Khách sạn Sheraton, 28 Trần Phú, Nha Trang');
+  const [custAddress, setCustAddress] = useState<string>('');
 
   // Step 3: Documents upload preview
-  const [idFrontUploaded, setIdFrontUploaded] = useState<boolean>(true);
-  const [licenseUploaded, setLicenseUploaded] = useState<boolean>(true);
-  const [documentNotes, setDocumentNotes] = useState<string>('Đã kiểm tra đối chiếu CCCD và bằng lái xe gốc');
+  const [idFrontUploaded, setIdFrontUploaded] = useState<boolean>(false);
+  const [licenseUploaded, setLicenseUploaded] = useState<boolean>(false);
+  const [documentNotes, setDocumentNotes] = useState<string>('');
 
   // Step 4: Pricing & Deposit
-  const [deposit, setDeposit] = useState<number>(5000000);
+  const [deposit, setDeposit] = useState<number>(0);
   const [discount, setDiscount] = useState<number>(0);
-  const [surcharges, setSurcharges] = useState<SurchargeItem[]>([
-    { id: 'sur-1', reason: 'Giao xe tận nơi khách sạn', amount: 100000 }
-  ]);
+  const [surcharges, setSurcharges] = useState<SurchargeItem[]>([]);
   const [surchargeReason, setSurchargeReason] = useState('');
   const [surchargeAmount, setSurchargeAmount] = useState<number>(50000);
   const [initialAmountPaid, setInitialAmountPaid] = useState<number>(0);
-  const [contractNote, setContractNote] = useState<string>('Khách du lịch thuê tự lái tham quan TP. Nha Trang & Bãi Dài Cam Ranh');
+  const [contractNote, setContractNote] = useState<string>('');
 
   if (!isCreateContractOpen) return null;
 

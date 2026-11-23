@@ -18,8 +18,14 @@ import { formatVND, formatDate } from '../../utils/formatters';
 export const FinanceReportView: React.FC = () => {
   const { contracts, vehicles, maintenanceTasks, showToast } = useApp();
 
-  const [startDateFilter, setStartDateFilter] = useState('2026-10-01');
-  const [endDateFilter, setEndDateFilter] = useState('2026-10-31');
+  const [startDateFilter, setStartDateFilter] = useState(() => {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth(), 1).toISOString().split('T')[0];
+  });
+  const [endDateFilter, setEndDateFilter] = useState(() => {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().split('T')[0];
+  });
 
   // Filtered contracts in range
   const rangeContracts = contracts.filter((c) => {
@@ -87,7 +93,8 @@ export const FinanceReportView: React.FC = () => {
 
   // Fleet Utilization rate simulation
   const rentedNow = vehicles.filter((v) => v.status === 'rented').length;
-  const utilizationRate = Math.round((rentedNow / vehicles.length) * 100);
+  const utilizationRate =
+    vehicles.length > 0 ? Math.round((rentedNow / vehicles.length) * 100) : 0;
 
   // Export CSV
   const handleExportCSV = () => {
@@ -156,19 +163,29 @@ export const FinanceReportView: React.FC = () => {
         <div className="flex items-center gap-2">
           <button
             onClick={() => {
-              setStartDateFilter('2026-10-01');
-              setEndDateFilter('2026-10-31');
+              const d = new Date();
+              const first = new Date(d.getFullYear(), d.getMonth(), 1).toISOString().split('T')[0];
+              const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().split('T')[0];
+              setStartDateFilter(first);
+              setEndDateFilter(last);
             }}
-            className="px-2.5 py-1 text-slate-600 hover:bg-slate-100 rounded font-semibold"
+            className="px-2.5 py-1 text-slate-600 hover:bg-slate-100 rounded font-semibold cursor-pointer"
           >
             Tháng này
           </button>
           <button
             onClick={() => {
-              setStartDateFilter('2026-07-01');
-              setEndDateFilter('2026-09-30');
+              const d = new Date();
+              const currentQuarter = Math.floor(d.getMonth() / 3);
+              const prevQuarterStartMonth = (currentQuarter - 1) * 3;
+              const year = prevQuarterStartMonth < 0 ? d.getFullYear() - 1 : d.getFullYear();
+              const month = (prevQuarterStartMonth + 12) % 12;
+              const first = new Date(year, month, 1).toISOString().split('T')[0];
+              const last = new Date(year, month + 3, 0).toISOString().split('T')[0];
+              setStartDateFilter(first);
+              setEndDateFilter(last);
             }}
-            className="px-2.5 py-1 text-slate-600 hover:bg-slate-100 rounded font-semibold"
+            className="px-2.5 py-1 text-slate-600 hover:bg-slate-100 rounded font-semibold cursor-pointer"
           >
             Quý trước
           </button>
