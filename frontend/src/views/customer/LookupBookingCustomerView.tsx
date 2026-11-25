@@ -7,6 +7,7 @@ import {
   Clock,
   MapPin,
   CheckCircle2,
+  AlertCircle,
   AlertTriangle,
   Printer,
   ShieldCheck,
@@ -32,6 +33,7 @@ import {
   Car
 } from 'lucide-react';
 import { formatVND, formatDateTime } from '../../utils/formatters';
+import { fetchBookingsFromApi } from '../../services/api';
 
 export const LookupBookingCustomerView: React.FC = () => {
   const {
@@ -54,6 +56,8 @@ export const LookupBookingCustomerView: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   // Khởi tạo null để hiển thị Empty State nếu chưa tra cứu, hoặc tải đơn đầu tiên nếu người dùng muốn
   const [selectedBooking, setSelectedBooking] = useState<OnlineBooking | null>(null);
+  const [hasSearched, setHasSearched] = useState(false);
+  const [lastSearchedQuery, setLastSearchedQuery] = useState('');
 
   // Date change state
   const [isChangingDates, setIsChangingDates] = useState(false);
@@ -64,7 +68,7 @@ export const LookupBookingCustomerView: React.FC = () => {
   const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('Thay đổi lịch trình công tác / du lịch');
 
-  const handleSearch = (e: React.FormEvent) => {
+  const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isBackendConnected && onlineBookings.length === 0) {
       showToast('Không thể kết nối với máy chủ, vui lòng thử lại sau', 'error');
@@ -72,18 +76,35 @@ export const LookupBookingCustomerView: React.FC = () => {
     }
 
     if (!searchQuery.trim()) {
-      showToast(t('lookup.placeholder', 'Nhập mã đặt xe hoặc số điện thoại...'), 'error');
+      showToast(t('lookup.input_required', 'Vui lòng nhập mã đặt xe hoặc số điện thoại để tra cứu.'), 'error');
       return;
     }
 
-    const query = searchQuery.trim().toLowerCase();
+    const rawQuery = searchQuery.trim();
+    const query = rawQuery.toLowerCase();
     const cleanPhone = query.replace(/\s+/g, '');
 
-    const found = onlineBookings.find(
+    let found = onlineBookings.find(
       (b) =>
         b.id.toLowerCase() === query ||
         b.customerPhone.replace(/\s+/g, '').includes(cleanPhone)
     );
+
+    if (!found && isBackendConnected) {
+      try {
+        const freshBookings = await fetchBookingsFromApi();
+        found = freshBookings.find(
+          (b) =>
+            b.id.toLowerCase() === query ||
+            b.customerPhone.replace(/\s+/g, '').includes(cleanPhone)
+        );
+      } catch {
+        // Fallback to local state if API refresh fails
+      }
+    }
+
+    setHasSearched(true);
+    setLastSearchedQuery(rawQuery);
 
     if (found) {
       setSelectedBooking(found);
@@ -91,7 +112,8 @@ export const LookupBookingCustomerView: React.FC = () => {
       setIsCancelConfirmOpen(false);
       showToast(`Đã tìm thấy đơn đặt xe ${found.id}`, 'success');
     } else {
-      showToast(t('lookup.empty_prompt', 'Không tìm thấy đơn đặt xe trùng khớp. Vui lòng kiểm tra lại!'), 'error');
+      setSelectedBooking(null);
+      showToast(t('lookup.not_found', 'Mã đặt xe hoặc số điện thoại sai hoặc không tồn tại. Vui lòng kiểm tra lại!'), 'error');
     }
   };
 
@@ -291,7 +313,12 @@ export const LookupBookingCustomerView: React.FC = () => {
                 type="text"
                 placeholder={t('lookup.placeholder', 'Nhập mã đặt xe hoặc số điện thoại...')}
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  if (hasSearched && !selectedBooking) {
+                    setHasSearched(false);
+                  }
+                }}
                 className="w-full min-h-[48px] pl-10 pr-4 py-3 bg-white border border-sky-300 rounded-2xl text-xs sm:text-sm font-semibold text-slate-900 placeholder:text-slate-500 focus:outline-hidden focus:border-sky-600 focus:ring-4 focus:ring-sky-500/15 shadow-2xs transition-all"
               />
             </div>
@@ -319,6 +346,8 @@ export const LookupBookingCustomerView: React.FC = () => {
                     onClick={() => {
                       setSearchQuery(b.id);
                       setSelectedBooking(b);
+                      setHasSearched(true);
+                      setLastSearchedQuery(b.id);
                       setIsChangingDates(false);
                       setIsCancelConfirmOpen(false);
                     }}
@@ -341,6 +370,29 @@ export const LookupBookingCustomerView: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Thông báo kết quả tra cứu khi mã sai hoặc không tồn tại */}
+      {hasSearched && !selectedBooking && (
+        <div className="bg-white rounded-3xl border-2 border-rose-300 p-8 sm:p-12 text-center shadow-sm space-y-3 animate-in fade-in print:hidden">
+          <div className="w-14 h-14 mx-auto rounded-full bg-rose-50 border-2 border-rose-200 flex items-center justify-center text-rose-600">
+            <AlertCircle className="w-7 h-7" />
+          </div>
+          <h3 className="text-base sm:text-lg font-black text-slate-900">
+            {t('lookup.not_found_title', 'Không tìm thấy đơn đặt xe')}
+          </h3>
+          <p className="text-xs sm:text-sm text-rose-600 font-bold max-w-md mx-auto">
+            {t('lookup.not_found', 'Mã đặt xe hoặc số điện thoại sai hoặc không tồn tại. Vui lòng kiểm tra lại!')}
+            {lastSearchedQuery ? (
+              <span className="block mt-1 text-slate-700 font-medium">
+                Thông tin đã nhập: <span className="underline font-mono text-slate-900 font-bold">{lastSearchedQuery}</span>
+              </span>
+            ) : null}
+          </p>
+          <p className="text-xs text-slate-500 font-medium max-w-md mx-auto">
+            Vui lòng kiểm tra lại mã đơn đặt chỗ hoặc số điện thoại đã dùng khi đặt xe, hoặc liên hệ <strong className="text-sky-700 font-bold">{hotline}</strong> để được hỗ trợ.
+          </p>
+        </div>
+      )}
 
       {/* ========================================================================= */}
       {/* 2. NỘI DUNG CHÍNH: DASHBOARD HÀNH TRÌNH DU KHÁCH (KHI CÓ ĐƠN) */}
