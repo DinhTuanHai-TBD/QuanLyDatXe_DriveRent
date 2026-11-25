@@ -313,23 +313,15 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
 
           {/* Ô 2: BẢNG GIÁ NIÊM YẾT & ĐẶT CỌC GIỮ CHỖ */}
           <div className="p-4 rounded-2xl bg-white/85 hover:bg-white/95 backdrop-blur-2xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.15)] space-y-2 transition-all">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-black text-slate-800 uppercase tracking-wider">
-                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                <span>{t('home.rate_daily')}</span>
-              </div>
-              <span className="text-xs text-slate-700 font-bold font-mono">
-                ({formatVND(currentSlide.pricePerHour)}{t('home.per_hour')})
-              </span>
+            <div className="flex items-center gap-1.5 text-xs font-black text-slate-800 uppercase tracking-wider">
+              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+              <span>{t('home.rate_daily')}</span>
             </div>
-            
-            <div className="flex items-baseline justify-between">
+
+            <div>
               <span className="text-xl font-black text-sky-900 font-mono tracking-tight block drop-shadow-xs">
                 {formatVND(currentSlide.pricePerDay)}
                 <span className="text-xs text-slate-700 font-bold"> {t('home.per_day')}</span>
-              </span>
-              <span className="text-xs px-2.5 py-1 rounded-full bg-sky-100 text-sky-900 font-black border border-sky-300/60 shadow-2xs">
-                {t('specs.available')}
               </span>
             </div>
 
