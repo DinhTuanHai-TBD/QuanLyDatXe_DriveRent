@@ -113,7 +113,6 @@ export const LookupBookingCustomerView: React.FC = () => {
       showToast(`Đã tìm thấy đơn đặt xe ${found.id}`, 'success');
     } else {
       setSelectedBooking(null);
-      showToast(t('lookup.not_found', 'Mã đặt xe hoặc số điện thoại sai hoặc không tồn tại. Vui lòng kiểm tra lại!'), 'error');
     }
   };
 
