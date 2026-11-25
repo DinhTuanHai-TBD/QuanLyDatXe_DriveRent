@@ -153,9 +153,6 @@ export const HomeCustomerView: React.FC = () => {
                 <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900">
                   {t('home.search_title')}
                 </h2>
-                <span className="text-xs text-sky-700 font-bold hidden md:inline px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200/60">
-                  — {t('home.search_subtitle')}
-                </span>
               </div>
 
               {/* Tùy chọn phân loại nhanh chuẩn WCAG: Tất cả / Ô tô / Xe máy */}
