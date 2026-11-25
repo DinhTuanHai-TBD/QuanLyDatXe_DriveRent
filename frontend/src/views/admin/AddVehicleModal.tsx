@@ -72,7 +72,7 @@ export const AddVehicleModal: React.FC = () => {
       lastMaintenanceKm: currentOdometer,
       nextMaintenanceDate: new Date(Date.now() + 180 * 86400000).toISOString().split('T')[0],
       nextMaintenanceKm: currentOdometer + (type === 'car' ? 5000 : 3000),
-      notes: 'Xe mới thêm vào đội xe'
+      notes: 'Xe mới thêm vào hệ thống'
     });
 
     setIsAddVehicleOpen(false);
@@ -84,7 +84,7 @@ export const AddVehicleModal: React.FC = () => {
         <div className="p-5 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
           <h3 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
             <Plus className="w-5 h-5 text-blue-600" />
-            Thêm phương tiện mới vào đội xe
+            Thêm phương tiện mới vào hệ thống
           </h3>
           <button
             onClick={() => setIsAddVehicleOpen(false)}

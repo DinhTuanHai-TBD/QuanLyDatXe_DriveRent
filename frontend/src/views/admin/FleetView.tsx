@@ -88,7 +88,7 @@ export const FleetView: React.FC = () => {
       {/* Top Header & Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black text-slate-900 tracking-tight">Quản lý đội xe</h2>
+          <h2 className="text-2xl font-black text-slate-900 tracking-tight">Quản lý xe</h2>
           <p className="text-sm text-slate-500">
             Theo dõi hiện trạng, lịch sử lăn bánh và bảo dưỡng xe máy & ô tô tự lái
           </p>

@@ -277,7 +277,7 @@ export const HomeCustomerView: React.FC = () => {
               {t('home.featured_title')}
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 font-medium">
-              Đội xe đời mới 2023 - 2025, khử khuẩn sạch sẽ và bảo dưỡng định kỳ trước từng chuyến lăn bánh
+              Xe đời mới 2023 - 2025, khử khuẩn sạch sẽ và bảo dưỡng định kỳ trước từng chuyến lăn bánh
             </p>
           </div>
           <button

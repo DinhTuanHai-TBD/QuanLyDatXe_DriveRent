@@ -115,7 +115,7 @@ export const FinanceReportView: React.FC = () => {
     link.click();
     document.body.removeChild(link);
 
-    showToast('Đã xuất dữ liệu hiệu quả đội xe ra file CSV thành công!', 'success');
+    showToast('Đã xuất dữ liệu hiệu quả xe ra file CSV thành công!', 'success');
   };
 
   return (
@@ -124,7 +124,7 @@ export const FinanceReportView: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-            Thu chi & Hiệu quả đội xe
+            Thu chi &amp; Hiệu quả xe
           </h2>
           <p className="text-sm text-slate-500">
             Báo cáo dòng tiền dịch vụ, chi phí bảo trì và tỷ lệ khai thác xe (Nha Trang)

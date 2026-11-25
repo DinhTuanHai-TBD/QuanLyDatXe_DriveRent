@@ -60,7 +60,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileSidebar }) => {
       case 'dashboard':
         return 'Tổng quan cửa hàng';
       case 'fleet':
-        return 'Quản lý đội xe';
+        return 'Quản lý xe';
       case 'schedule':
         return 'Lịch trình cho thuê xe';
       case 'contracts':

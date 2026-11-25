@@ -47,7 +47,7 @@ export const AboutCustomerView: React.FC = () => {
     {
       num: '100%',
       title: 'Xe đời mới 2023 – 2025',
-      desc: 'Toàn bộ đội xe được kiểm định định kỳ, trang bị bảo hiểm thân vỏ 100% và bảo dưỡng chính hãng.',
+      desc: 'Toàn bộ xe được kiểm định định kỳ, trang bị bảo hiểm thân vỏ 100% và bảo dưỡng chính hãng.',
       icon: Car,
       color: 'text-sky-700 bg-sky-50 border-sky-200'
     },
@@ -113,7 +113,7 @@ export const AboutCustomerView: React.FC = () => {
   // Showcase Gallery Mosaic Grid: Đội xe giữa khung cảnh biển đảo Nha Trang
   const galleryItems = [
     {
-      title: 'Đội Xe Điện Xanh VinFast (VF8 & VF9)',
+      title: 'Xe Điện Xanh VinFast (VF8 & VF9)',
       category: 'Xe Điện Xanh Hiện Đại',
       desc: 'Trải nghiệm công nghệ lái thông minh ADAS, êm ái trên cung đường biển Trần Phú - Vĩnh Hòa.',
       image: nhaTrangCoastalBay,
@@ -184,7 +184,7 @@ export const AboutCustomerView: React.FC = () => {
               {t('about.hero_title', 'Tự Do Làm Chủ Mọi Hành Trình Biển')}
             </h1>
             <p className="text-xs sm:text-sm md:text-base font-medium text-slate-200 max-w-3xl mx-auto drop-shadow-sm leading-relaxed text-pretty">
-              {t('about.hero_desc', 'Chúng tôi kết nối du khách với những cung đường biển đẹp nhất miền Trung bằng đội xe đời mới chất lượng cao, thủ tục giao nhận minh bạch và dịch vụ cứu hộ 24/7 tận tâm.')}
+              {t('about.hero_desc', 'Chúng tôi kết nối du khách với những cung đường biển đẹp nhất miền Trung bằng xe đời mới chất lượng cao, thủ tục giao nhận minh bạch và dịch vụ cứu hộ 24/7 tận tâm.')}
             </p>
           </div>
 
@@ -203,7 +203,7 @@ export const AboutCustomerView: React.FC = () => {
               }}
               className="min-h-[44px] px-6 py-2.5 rounded-full bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-400 hover:to-cyan-400 text-white font-black text-xs sm:text-sm shadow-lg shadow-sky-500/25 transition-all flex items-center gap-2 cursor-pointer active:scale-95"
             >
-              <span>Xem đội xe &bull; Đặt cọc giữ chỗ</span>
+              <span>Xem xe &bull; Đặt cọc giữ chỗ</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -422,7 +422,7 @@ export const AboutCustomerView: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b-2 border-sky-300">
           <div className="space-y-1.5">
             <span className="text-xs font-black uppercase tracking-wider text-sky-700 bg-sky-50 px-3 py-1 rounded-full border border-sky-200 inline-block">
-              ĐỘI XE THỰC TẾ TẠI VỊNH BIỂN
+              XE THỰC TẾ TẠI VỊNH BIỂN
             </span>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight">
               Showcase Bộ Sưu Tập Xe Tự Lái Nha Trang

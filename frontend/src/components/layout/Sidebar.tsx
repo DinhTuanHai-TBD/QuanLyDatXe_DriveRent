@@ -58,7 +58,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, onCloseMobile })
     },
     {
       id: 'fleet',
-      label: 'Đội xe',
+      label: 'Quản lý xe',
       icon: Car
     },
     {

@@ -369,7 +369,7 @@ const POLICY_ACCORDIONS = [
     tag: 'Bảo hiểm 2 chiều',
     icon: ShieldCheck,
     bullets: [
-      { lead: 'Bảo hiểm đầy đủ:', text: 'Toàn bộ đội xe có bảo hiểm vật chất 2 chiều chính hãng.' },
+      { lead: 'Bảo hiểm đầy đủ:', text: 'Toàn bộ xe có bảo hiểm vật chất 2 chiều chính hãng.' },
       { lead: 'Miễn trừ xước dăm:', text: 'Không tính phí vết xước nhẹ dưới 5cm do cát đá đường biển.' },
       { lead: 'Va chạm lớn:', text: 'Khấu trừ cố định 500k – 1tr/vụ theo quy định bảo hiểm.' }
     ]
@@ -858,7 +858,7 @@ export const RegulationsCustomerView: React.FC = () => {
                       </span>
                     </div>
                     <p className="text-xs text-slate-600 mt-0.5">
-                      Đội xe tiêu biểu: {vehiclePreview.models}
+                      Xe tiêu biểu: {vehiclePreview.models}
                     </p>
                   </div>
                 </div>

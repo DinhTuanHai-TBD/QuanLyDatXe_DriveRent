@@ -521,7 +521,7 @@ export const DashboardView: React.FC = () => {
           {/* Quick Fleet Grid Card */}
           <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-2xs">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="font-bold text-sm text-slate-900">Sơ đồ nhanh đội xe</h3>
+              <h3 className="font-bold text-sm text-slate-900">Sơ đồ nhanh xe</h3>
               <button
                 onClick={() => setActiveTab('fleet')}
                 className="text-xs font-semibold text-sky-600 hover:text-sky-700"

@@ -1009,7 +1009,7 @@ export const LookupBookingCustomerView: React.FC = () => {
                     <div>
                       <span className="text-xs font-bold text-slate-500 block">Điều phối viên phụ trách:</span>
                       <strong className="text-sm font-black text-slate-900 block mt-0.5">
-                        Đội xe DriveRent Nha Trang
+                        DriveRent Nha Trang
                       </strong>
                       <span className="text-xs text-emerald-700 font-bold block mt-0.5">
                         ● Đang trực tuyến sẵn sàng giao xe
