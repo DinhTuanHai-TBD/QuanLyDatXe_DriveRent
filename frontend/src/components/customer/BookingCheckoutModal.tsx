@@ -82,6 +82,7 @@ export const BookingCheckoutModal: React.FC = () => {
     setCustomerTab,
     setAppMode,
     isLoggedIn,
+    currentUser,
     showToast,
     t,
     translateVehicle
@@ -103,19 +104,24 @@ export const BookingCheckoutModal: React.FC = () => {
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [confirmedBookingId, setConfirmedBookingId] = useState<string | null>(null);
 
-  // Sync state when active checkout booking changes
+  // Sync state when active checkout booking changes (auto-fill logged-in customer info)
   useEffect(() => {
     if (activeCheckoutBooking) {
       setStep('info');
-      setCustomerName(activeCheckoutBooking.customerName || '');
-      setCustomerPhone(formatVNPhoneNumber(activeCheckoutBooking.customerPhone || ''));
+      const isCustomerLoggedIn = isLoggedIn && currentUser?.role === 'customer';
+      const defaultName =
+        activeCheckoutBooking.customerName || (isCustomerLoggedIn ? currentUser.name : '');
+      const defaultPhone =
+        activeCheckoutBooking.customerPhone || (isCustomerLoggedIn ? currentUser.phone : '');
+      setCustomerName(defaultName);
+      setCustomerPhone(formatVNPhoneNumber(defaultPhone));
       setCustomerEmail(activeCheckoutBooking.customerEmail || '');
       setSpecificAddress(activeCheckoutBooking.pickupLocation || '');
       setNotes(activeCheckoutBooking.notes || '');
       setTimeLeft(600);
       setConfirmedBookingId(null);
     }
-  }, [activeCheckoutBooking?.id]);
+  }, [activeCheckoutBooking?.id, isLoggedIn, currentUser?.name, currentUser?.phone, currentUser?.role]);
 
   // Countdown timer for 10 minutes hold
   useEffect(() => {

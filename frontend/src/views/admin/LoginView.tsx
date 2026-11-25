@@ -31,10 +31,12 @@ export const LoginView: React.FC = () => {
     setIsLoading(true);
     setErrorMessage('');
     try {
-      const ok = await login(username, password);
+      const user = await login(username, password);
       setIsLoading(false);
-      if (!ok) {
+      if (!user) {
         setErrorMessage('Tên đăng nhập hoặc mật khẩu không đúng. Vui lòng thử lại.');
+      } else if (user.role === 'customer') {
+        setAppMode('customer');
       }
     } catch (err: any) {
       setIsLoading(false);

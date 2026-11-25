@@ -31,7 +31,11 @@ export const AdminLoginModal: React.FC = () => {
   };
 
   const handleDirectAccess = () => {
-    // If already logged in, switch directly to admin mode
+    if (currentUser.role === 'customer') {
+      showToast('Tài khoản khách hàng không có quyền truy cập trang Quản trị.', 'error');
+      setIsAdminLoginModalOpen(false);
+      return;
+    }
     setAppMode('admin');
     setIsAdminLoginModalOpen(false);
     showToast(`Đã chuyển sang Không gian Quản trị viên (${currentUser.name})`, 'info');
@@ -58,11 +62,16 @@ export const AdminLoginModal: React.FC = () => {
     setIsLoading(true);
     setErrorMessage('');
     try {
-      const ok = await login(username, password);
+      const user = await login(username, password);
       setIsLoading(false);
-      if (ok) {
-        setAppMode('admin');
+      if (user) {
         setIsAdminLoginModalOpen(false);
+        if (user.role === 'customer') {
+          setAppMode('customer');
+          showToast('Tài khoản khách hàng chỉ sử dụng tại giao diện Khách hàng.', 'info');
+        } else {
+          setAppMode('admin');
+        }
       } else {
         setErrorMessage('Tên đăng nhập hoặc mật khẩu không chính xác.');
       }
@@ -95,7 +104,7 @@ export const AdminLoginModal: React.FC = () => {
           </button>
         </div>
 
-        {isLoggedIn && (
+        {isLoggedIn && currentUser.role !== 'customer' && (
           <div className="p-3.5 bg-sky-500/10 border border-sky-500/20 backdrop-blur-md rounded-2xl flex items-center justify-between text-xs">
             <div>
               <p className="font-bold text-sky-950">Phiên làm việc: {currentUser.name}</p>

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { OnlineBooking } from '../../types';
 import {
@@ -43,6 +43,7 @@ export const LookupBookingCustomerView: React.FC = () => {
     changeOnlineBookingDates,
     showToast,
     isLoggedIn,
+    currentUser,
     setAppMode,
     setCustomerTab,
     settings,
@@ -58,6 +59,26 @@ export const LookupBookingCustomerView: React.FC = () => {
   const [selectedBooking, setSelectedBooking] = useState<OnlineBooking | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
   const [lastSearchedQuery, setLastSearchedQuery] = useState('');
+
+  // Các đơn đặt xe thuộc về khách hàng đang đăng nhập (khớp theo SĐT)
+  const customerPhoneClean = (currentUser?.phone || '').replace(/\D/g, '');
+  const myBookings = useMemo(() => {
+    if (!isLoggedIn || currentUser?.role !== 'customer' || !customerPhoneClean) return [];
+    return onlineBookings.filter((b) => {
+      const bPhone = (b.customerPhone || '').replace(/\D/g, '');
+      return bPhone && (bPhone === customerPhoneClean || bPhone.includes(customerPhoneClean) || customerPhoneClean.includes(bPhone));
+    });
+  }, [onlineBookings, isLoggedIn, currentUser?.role, customerPhoneClean]);
+
+  // Tự động điền SĐT của khách hàng đang đăng nhập và hiển thị đơn gần nhất (nếu có)
+  useEffect(() => {
+    if (isLoggedIn && currentUser?.role === 'customer' && currentUser.phone) {
+      setSearchQuery((prev) => (prev.trim() ? prev : currentUser.phone));
+      if (!selectedBooking && !hasSearched && myBookings.length > 0) {
+        setSelectedBooking(myBookings[0]);
+      }
+    }
+  }, [isLoggedIn, currentUser?.role, currentUser?.phone, myBookings, selectedBooking, hasSearched]);
 
   // Date change state
   const [isChangingDates, setIsChangingDates] = useState(false);
@@ -331,11 +352,46 @@ export const LookupBookingCustomerView: React.FC = () => {
           </form>
         </div>
 
-        {/* Gợi ý test thử nhanh nếu có đơn trong hệ thống */}
-        {onlineBookings.length > 0 && (
+        {/* Gợi ý đơn đặt xe của khách hàng đang đăng nhập (hoặc đơn hệ thống cho nhân viên) */}
+        {isLoggedIn && currentUser.role === 'customer' && myBookings.length > 0 ? (
           <div className="px-6 sm:px-8 py-3.5 bg-white border-t border-sky-100 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-slate-500 font-medium">Đơn đặt xe demo sẵn có:</span>
+              <span className="text-slate-600 font-bold">Đơn đặt xe của bạn:</span>
+              {myBookings.map((b) => {
+                const isCurrent = selectedBooking?.id === b.id;
+                return (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery(b.id);
+                      setSelectedBooking(b);
+                      setHasSearched(true);
+                      setLastSearchedQuery(b.id);
+                      setIsChangingDates(false);
+                      setIsCancelConfirmOpen(false);
+                    }}
+                    className={`min-h-[36px] px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer select-none flex items-center gap-1.5 ${
+                      isCurrent
+                        ? 'bg-sky-700 text-white shadow-2xs'
+                        : 'bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200'
+                    }`}
+                  >
+                    <span>{b.id}</span>
+                    <span className="text-[11px] opacity-80">({b.customerName})</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <span className="text-slate-600 text-xs font-medium hidden lg:inline">
+              ⚡ Tự động lọc theo số điện thoại tài khoản của bạn
+            </span>
+          </div>
+        ) : isLoggedIn && currentUser.role !== 'customer' && onlineBookings.length > 0 ? (
+          <div className="px-6 sm:px-8 py-3.5 bg-white border-t border-sky-100 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-slate-500 font-medium">Đơn đặt xe gần đây:</span>
               {onlineBookings.slice(0, 3).map((b) => {
                 const isCurrent = selectedBooking?.id === b.id;
                 return (
@@ -367,7 +423,7 @@ export const LookupBookingCustomerView: React.FC = () => {
               ⚡ Hệ thống lưu trữ bảo mật &bull; Cập nhật trạng thái tự động
             </span>
           </div>
-        )}
+        ) : null}
       </div>
 
       {/* Thông báo kết quả tra cứu khi mã sai hoặc không tồn tại */}
@@ -1087,8 +1143,8 @@ export const LookupBookingCustomerView: React.FC = () => {
         </div>
       ) : null}
 
-      {/* Admin Portal Shortcut nếu đang đăng nhập */}
-      {isLoggedIn && (
+      {/* Admin Portal Shortcut nếu đang đăng nhập (chỉ dành cho nhân viên / quản trị) */}
+      {isLoggedIn && currentUser.role !== 'customer' && (
         <div className="p-4 sm:p-5 bg-sky-50 border border-sky-300 rounded-2xl flex items-center justify-between text-xs sm:text-sm text-sky-950 print:hidden">
           <div>
             <p className="font-bold">{t('action.admin_portal', 'Cổng Quản Trị Hệ Thống')}</p>

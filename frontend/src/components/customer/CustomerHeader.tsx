@@ -14,7 +14,10 @@ import {
   Globe,
   ChevronDown,
   ChevronUp,
-  Check
+  Check,
+  LogOut,
+  ClipboardList,
+  ShieldCheck
 } from 'lucide-react';
 
 export const CustomerHeader: React.FC = () => {
@@ -22,6 +25,9 @@ export const CustomerHeader: React.FC = () => {
     customerTab,
     setCustomerTab,
     settings,
+    isLoggedIn,
+    currentUser,
+    openCustomerAuthModal,
     logout,
     setAppMode,
     currentLanguage,
@@ -34,7 +40,9 @@ export const CustomerHeader: React.FC = () => {
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [isLangDropdownOpen, setIsLangDropdownOpen] = useState(false);
+  const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
   const langDropdownRef = useRef<HTMLDivElement>(null);
+  const userDropdownRef = useRef<HTMLDivElement>(null);
 
   // Theo dõi vị trí cuộn trang: chuyển màu header và tính tiến độ cuộn trang cho nút Lên đầu trang
   useEffect(() => {
@@ -61,11 +69,14 @@ export const CustomerHeader: React.FC = () => {
     });
   };
 
-  // Đóng dropdown ngôn ngữ khi click ra ngoài
+  // Đóng dropdown ngôn ngữ & tài khoản khi click ra ngoài
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (langDropdownRef.current && !langDropdownRef.current.contains(event.target as Node)) {
         setIsLangDropdownOpen(false);
+      }
+      if (userDropdownRef.current && !userDropdownRef.current.contains(event.target as Node)) {
+        setIsUserDropdownOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -175,22 +186,90 @@ export const CustomerHeader: React.FC = () => {
               )}
             </div>
 
-            {/* 2. Nút Đăng nhập (Được đưa lên dòng trên) */}
-            <button
-              onClick={() => {
-                logout();
-                setAppMode('admin');
-              }}
-              className={`px-3 py-1 text-xs font-bold rounded-full transition-all flex items-center gap-1.5 cursor-pointer ${
-                isScrolled
-                  ? 'text-slate-700 hover:text-sky-700 bg-slate-100/90 hover:bg-sky-50 border border-slate-200/80 shadow-2xs'
-                  : 'bg-white/50 hover:bg-white/80 backdrop-blur-xl border border-white/70 shadow-2xs text-slate-800 hover:text-sky-700'
-              }`}
-              title={t('nav.admin_tooltip')}
-            >
-              <User className="w-3.5 h-3.5 text-sky-700" />
-              <span>{t('action.login')}</span>
-            </button>
+            {/* 2. Tài khoản Khách hàng / Đăng nhập - Đăng ký */}
+            {!isLoggedIn ? (
+              <button
+                type="button"
+                onClick={() => openCustomerAuthModal('login')}
+                className={`px-3 py-1 text-xs font-bold rounded-full transition-all flex items-center gap-1.5 cursor-pointer ${
+                  isScrolled
+                    ? 'text-slate-700 hover:text-sky-700 bg-slate-100/90 hover:bg-sky-50 border border-slate-200/80 shadow-2xs'
+                    : 'bg-white/50 hover:bg-white/80 backdrop-blur-xl border border-white/70 shadow-2xs text-slate-800 hover:text-sky-700'
+                }`}
+              >
+                <User className="w-3.5 h-3.5 text-sky-700" />
+                <span>Đăng nhập / Đăng ký</span>
+              </button>
+            ) : (
+              <div className="relative z-50" ref={userDropdownRef}>
+                <button
+                  type="button"
+                  onClick={() => setIsUserDropdownOpen((prev) => !prev)}
+                  className={`px-3 py-1 text-xs font-bold rounded-full transition-all flex items-center gap-1.5 cursor-pointer ${
+                    isScrolled
+                      ? 'text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-200 shadow-2xs'
+                      : 'bg-white/70 hover:bg-white backdrop-blur-xl border border-white/80 shadow-2xs text-sky-900'
+                  }`}
+                >
+                  <User className="w-3.5 h-3.5 text-sky-700" />
+                  <span className="max-w-[140px] truncate">{currentUser.name}</span>
+                  <ChevronDown
+                    className={`w-3 h-3 text-slate-500 transition-transform duration-200 ${
+                      isUserDropdownOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+
+                {isUserDropdownOpen && (
+                  <div className="absolute right-0 mt-1.5 w-56 rounded-2xl bg-white/98 backdrop-blur-2xl border border-slate-200/90 shadow-[0_12px_40px_rgba(0,0,0,0.18)] p-1.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                    <div className="px-3 py-2 border-b border-slate-100 mb-1">
+                      <p className="text-xs font-black text-slate-900 truncate">{currentUser.name}</p>
+                      <p className="text-[11px] text-slate-500 font-medium truncate">
+                        {currentUser.phone || currentUser.roleTitle}
+                      </p>
+                    </div>
+
+                    {currentUser.role === 'customer' ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsUserDropdownOpen(false);
+                          handleSelectTab('lookup');
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-sky-50 hover:text-sky-800 transition-colors cursor-pointer"
+                      >
+                        <ClipboardList className="w-3.5 h-3.5 text-sky-600" />
+                        <span>Đơn đặt xe của tôi</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsUserDropdownOpen(false);
+                          setAppMode('admin');
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-sky-50 hover:text-sky-800 transition-colors cursor-pointer"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5 text-sky-600" />
+                        <span>Vào trang Quản trị</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsUserDropdownOpen(false);
+                        logout();
+                      }}
+                      className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>Đăng xuất</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -325,20 +404,66 @@ export const CustomerHeader: React.FC = () => {
               <span>{t('action.view_book')}</span>
             </button>
 
-            <button
-              onClick={() => {
-                setIsMobileMenuOpen(false);
-                logout();
-                setAppMode('admin');
-              }}
-              className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-sky-50 text-slate-800 hover:text-sky-700 font-bold text-sm border border-slate-200 transition-colors cursor-pointer"
-            >
-              <span className="flex items-center gap-2">
+            {!isLoggedIn ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  openCustomerAuthModal('login');
+                }}
+                className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-sky-50 text-slate-800 hover:text-sky-700 font-bold text-sm border border-slate-200 transition-colors cursor-pointer"
+              >
                 <User className="w-4 h-4 text-sky-600" />
-                <span>{t('action.login')}</span>
-              </span>
-              <span className="text-[10px] text-slate-500 font-medium">{t('action.admin_portal')}</span>
-            </button>
+                <span>Đăng nhập / Đăng ký</span>
+              </button>
+            ) : (
+              <div className="p-3 rounded-xl bg-sky-50/70 border border-sky-200 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs font-black text-slate-900 truncate">{currentUser.name}</p>
+                    <p className="text-[11px] text-slate-500 truncate">
+                      {currentUser.phone || currentUser.roleTitle}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {currentUser.role === 'customer' ? (
+                    <button
+                      type="button"
+                      onClick={() => handleSelectTab('lookup')}
+                      className="flex-1 py-2 px-3 rounded-lg bg-white text-sky-800 border border-sky-200 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <ClipboardList className="w-3.5 h-3.5" />
+                      <span>Đơn đặt xe của tôi</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMobileMenuOpen(false);
+                        setAppMode('admin');
+                      }}
+                      className="flex-1 py-2 px-3 rounded-lg bg-white text-sky-800 border border-sky-200 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>Trang quản trị</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      logout();
+                    }}
+                    className="py-2 px-3 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Đăng xuất</span>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

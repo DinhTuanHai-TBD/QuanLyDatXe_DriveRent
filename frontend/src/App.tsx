@@ -14,6 +14,7 @@ import { ToastContainer } from './components/common/ToastContainer';
 import { CustomerHeader } from './components/customer/CustomerHeader';
 import { CustomerFooter } from './components/customer/CustomerFooter';
 import { AdminLoginModal } from './components/customer/AdminLoginModal';
+import { CustomerAuthModal } from './components/customer/CustomerAuthModal';
 import { BookingCheckoutModal } from './components/customer/BookingCheckoutModal';
 
 import { HomeCustomerView } from './views/customer/HomeCustomerView';
@@ -44,11 +45,11 @@ import { SettlementModal } from './views/admin/SettlementModal';
 import { PrintContractModal } from './views/admin/PrintContractModal';
 
 const MainLayout: React.FC = () => {
-  const { appMode, customerTab, isLoggedIn, activeTab } = useApp();
+  const { appMode, customerTab, isLoggedIn, currentUser, activeTab } = useApp();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
-  // 1. Customer Website Portal
-  if (appMode === 'customer') {
+  // 1. Customer Website Portal (also enforce customer role never enters admin view)
+  if (appMode === 'customer' || (isLoggedIn && currentUser.role === 'customer')) {
     return (
       <div className="relative min-h-screen bg-slate-50/80 text-slate-900 flex flex-col font-sans overflow-x-hidden selection:bg-sky-500 selection:text-white">
         {/* Subtle Ambient Liquid Glass Background Glows */}
@@ -75,6 +76,7 @@ const MainLayout: React.FC = () => {
         <CustomerFooter />
 
         {/* Customer Modals */}
+        <CustomerAuthModal />
         <AdminLoginModal />
         <BookingCheckoutModal />
 

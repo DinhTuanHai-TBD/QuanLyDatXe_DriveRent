@@ -27,6 +27,8 @@ import {
   fetchBookingsFromApi,
   fetchUsersFromApi,
   loginUserApi,
+  registerUserApi,
+  RegisterUserPayload,
   createVehicleApi,
   updateVehicleStatusApi,
   createContractApi,
@@ -90,6 +92,11 @@ interface AppContextType {
   setActiveCheckoutBooking: (booking: OnlineBooking | null) => void;
   isAdminLoginModalOpen: boolean;
   setIsAdminLoginModalOpen: (open: boolean) => void;
+  isCustomerAuthModalOpen: boolean;
+  setIsCustomerAuthModalOpen: (open: boolean) => void;
+  customerAuthTab: 'login' | 'register';
+  setCustomerAuthTab: (tab: 'login' | 'register') => void;
+  openCustomerAuthModal: (tab?: 'login' | 'register') => void;
 
   // Modal & Selection States (Admin)
   selectedVehicleId: string | null;
@@ -114,7 +121,8 @@ interface AppContextType {
   setActiveContractForAction: (contract: RentalContract | null) => void;
 
   // Actions
-  login: (username: string, pass: string) => Promise<boolean>;
+  login: (username: string, pass: string) => Promise<User | null>;
+  registerCustomer: (payload: RegisterUserPayload) => Promise<User>;
   logout: () => void;
   switchUser: (userId: string) => void;
   showToast: (message: string, type?: 'success' | 'error' | 'info' | 'warning') => void;
@@ -193,7 +201,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
-  const [appMode, setAppMode] = useState<AppMode>('customer');
+  const [appMode, setAppModeState] = useState<AppMode>('customer');
   const [customerTab, setCustomerTabState] = useState<CustomerTab>(() => {
     try {
       const hash = window.location.hash.replace('#', '');
@@ -252,6 +260,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [selectedCustomerVehicleId, setSelectedCustomerVehicleId] = useState<string | null>(null);
   const [activeCheckoutBooking, setActiveCheckoutBooking] = useState<OnlineBooking | null>(null);
   const [isAdminLoginModalOpen, setIsAdminLoginModalOpen] = useState(false);
+  const [isCustomerAuthModalOpen, setIsCustomerAuthModalOpen] = useState(false);
+  const [customerAuthTab, setCustomerAuthTab] = useState<'login' | 'register'>('login');
+
+  const openCustomerAuthModal = (tab: 'login' | 'register' = 'login') => {
+    setCustomerAuthTab(tab);
+    setIsCustomerAuthModalOpen(true);
+  };
+
+  const setAppMode = (mode: AppMode) => {
+    if (mode === 'admin' && isLoggedIn && currentUser.role === 'customer') {
+      showToast('Tài khoản khách hàng không có quyền truy cập trang Quản trị.', 'error');
+      setAppModeState('customer');
+      return;
+    }
+    setAppModeState(mode);
+  };
 
   // i18n Multilingual State (persisted to LocalStorage)
   const [currentLanguage, setCurrentLanguage] = useState<AppLanguage>(() => {
@@ -523,7 +547,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Auth
-  const login = async (username: string, pass: string): Promise<boolean> => {
+  const login = async (username: string, pass: string): Promise<User | null> => {
     let connected = isBackendConnected;
     if (!connected) {
       connected = await checkBackendHealth();
@@ -540,7 +564,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setIsLoggedIn(true);
       showToast(`Đăng nhập thành công! Chào mừng ${user.name}`, 'success');
       addLog('Đăng nhập', `Tài khoản ${user.name} (${user.roleTitle}) đã đăng nhập hệ thống`, 'system');
-      return true;
+      return user;
     } catch (err: any) {
       const msg = err.message || 'Tên đăng nhập hoặc mật khẩu không chính xác.';
       showToast(msg, 'error');
@@ -548,8 +572,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const registerCustomer = async (payload: RegisterUserPayload): Promise<User> => {
+    let connected = isBackendConnected;
+    if (!connected) {
+      connected = await checkBackendHealth();
+      setIsBackendConnected(connected);
+    }
+
+    if (!connected) {
+      throw new Error('Không thể kết nối với máy chủ, vui lòng thử lại sau');
+    }
+
+    try {
+      const user = await registerUserApi(payload);
+      setCurrentUser(user);
+      setIsLoggedIn(true);
+      setAppModeState('customer');
+      showToast(`Đăng ký thành công! Chào mừng ${user.name} đến với Nha Trang Car`, 'success');
+      addLog('Đăng ký khách hàng', `Khách hàng ${user.name} (${user.phone}) đã tạo tài khoản mới`, 'system');
+      fetchCustomersFromApi().then(setCustomers).catch(() => {});
+      return user;
+    } catch (err: any) {
+      const msg = err.message || 'Đăng ký tài khoản thất bại, vui lòng thử lại.';
+      showToast(msg, 'error');
+      throw new Error(msg);
+    }
+  };
+
   const logout = () => {
     setIsLoggedIn(false);
+    setCurrentUser({
+      id: '',
+      username: '',
+      name: 'Chưa đăng nhập',
+      role: 'staff',
+      roleTitle: 'Nhân viên',
+      phone: ''
+    });
     showToast('Đã đăng xuất khỏi phiên làm việc', 'info');
   };
 
@@ -1335,6 +1394,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setActiveCheckoutBooking,
         isAdminLoginModalOpen,
         setIsAdminLoginModalOpen,
+        isCustomerAuthModalOpen,
+        setIsCustomerAuthModalOpen,
+        customerAuthTab,
+        setCustomerAuthTab,
+        openCustomerAuthModal,
 
         selectedVehicleId,
         setSelectedVehicleId,
@@ -1358,6 +1422,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setActiveContractForAction,
 
         login,
+        registerCustomer,
         logout,
         switchUser,
         showToast,
