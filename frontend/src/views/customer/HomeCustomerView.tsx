@@ -482,14 +482,13 @@ export const HomeCustomerView: React.FC = () => {
                   key={std.step}
                   className="bg-white rounded-2xl border-2 border-sky-300 hover:border-sky-500 shadow-[0_4px_16px_rgba(2,132,199,0.08)] hover:shadow-lg hover:-translate-y-1 transition-all duration-200 overflow-hidden flex flex-col justify-between"
                 >
-                  <div className="bg-sky-50/80 px-4 py-3 border-b-2 border-sky-300 flex items-center justify-between">
-                    <span className="text-xs font-black text-sky-950 uppercase tracking-wider">{t('home.std_label')}</span>
-                    <span className="w-8 h-8 rounded-xl bg-sky-700 text-white font-mono font-black text-xs flex items-center justify-center shadow-md shadow-sky-700/25">
+                  <div className="bg-sky-50/80 px-4 py-3 min-h-[56px] border-b-2 border-sky-300 flex items-center justify-between gap-2.5">
+                    <h3 className="text-sm font-black text-sky-950 tracking-tight leading-snug">{std.title}</h3>
+                    <span className="w-8 h-8 rounded-xl bg-sky-700 text-white font-mono font-black text-xs flex items-center justify-center shadow-md shadow-sky-700/25 shrink-0">
                       {std.step}
                     </span>
                   </div>
-                  <div className="p-5 space-y-2.5 flex-1">
-                    <h3 className="font-black text-sm text-slate-900 tracking-tight">{std.title}</h3>
+                  <div className="p-5 flex-1">
                     <p className="text-xs text-slate-700 leading-relaxed font-medium">{std.desc}</p>
                   </div>
                 </div>
