@@ -489,7 +489,7 @@ export const HomeCustomerView: React.FC = () => {
                     </span>
                   </div>
                   <div className="p-5 flex-1">
-                    <p className="text-xs text-slate-700 leading-relaxed font-medium">{std.desc}</p>
+                    <p className="text-[13px] text-slate-700 leading-relaxed font-medium">{std.desc}</p>
                   </div>
                 </div>
               ))}
