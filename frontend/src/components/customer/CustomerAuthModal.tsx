@@ -26,7 +26,6 @@ export const CustomerAuthModal: React.FC = () => {
     setCustomerAuthTab,
     login,
     registerCustomer,
-    logout,
     setAppMode,
     isBackendConnected
   } = useApp();
@@ -45,6 +44,8 @@ export const CustomerAuthModal: React.FC = () => {
   const [regAddress, setRegAddress] = useState('');
   const [showRegPassword, setShowRegPassword] = useState(false);
   const [showRegConfirmPassword, setShowRegConfirmPassword] = useState(false);
+  // Ngăn trình duyệt (Chrome/Cốc Cốc) tự động điền tài khoản đã lưu vào tab Đăng ký
+  const [regFieldsUnlocked, setRegFieldsUnlocked] = useState(false);
 
   // Username availability check state
   const [usernameCheckStatus, setUsernameCheckStatus] = useState<
@@ -53,6 +54,25 @@ export const CustomerAuthModal: React.FC = () => {
 
   const [errorMessage, setErrorMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const resetRegisterFields = () => {
+    setRegName('');
+    setRegPhone('');
+    setRegUsername('');
+    setRegPassword('');
+    setRegConfirmPassword('');
+    setRegAddress('');
+    setShowRegPassword(false);
+    setShowRegConfirmPassword(false);
+    setUsernameCheckStatus('idle');
+    setRegFieldsUnlocked(false);
+  };
+
+  useEffect(() => {
+    if (isCustomerAuthModalOpen && customerAuthTab === 'register') {
+      resetRegisterFields();
+    }
+  }, [isCustomerAuthModalOpen, customerAuthTab]);
 
   // Debounced username availability check on register tab
   useEffect(() => {
@@ -86,6 +106,11 @@ export const CustomerAuthModal: React.FC = () => {
 
   if (!isCustomerAuthModalOpen) return null;
 
+  const hasMinLength = regPassword.length >= 6;
+  const hasUppercase = /[A-Z]/.test(regPassword);
+  const hasSpecialChar = /[^A-Za-z0-9\s]/.test(regPassword);
+  const isPasswordStrong = hasMinLength && hasUppercase && hasSpecialChar;
+
   const handleClose = () => {
     if (isSubmitting) return;
     setIsCustomerAuthModalOpen(false);
@@ -95,6 +120,9 @@ export const CustomerAuthModal: React.FC = () => {
   const handleSwitchTab = (tab: 'login' | 'register') => {
     setCustomerAuthTab(tab);
     setErrorMessage('');
+    if (tab === 'register') {
+      resetRegisterFields();
+    }
   };
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
@@ -152,8 +180,10 @@ export const CustomerAuthModal: React.FC = () => {
       setErrorMessage('Tên đăng nhập này đã được sử dụng, vui lòng chọn tên khác.');
       return;
     }
-    if (regPassword.length < 6) {
-      setErrorMessage('Mật khẩu phải có ít nhất 6 ký tự.');
+    if (!isPasswordStrong) {
+      setErrorMessage(
+        'Mật khẩu phải có ít nhất 6 ký tự, bao gồm chữ in hoa và ký tự đặc biệt (VD: @, #, $, !...).'
+      );
       return;
     }
     if (regPassword !== regConfirmPassword) {
@@ -172,21 +202,13 @@ export const CustomerAuthModal: React.FC = () => {
         address: regAddress.trim() || undefined
       });
       setIsCustomerAuthModalOpen(false);
-      setRegPassword('');
-      setRegConfirmPassword('');
+      resetRegisterFields();
       setErrorMessage('');
     } catch (err: any) {
       setErrorMessage(err?.message || 'Đăng ký tài khoản thất bại, vui lòng thử lại.');
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const handleGoToStaffLogin = () => {
-    setIsCustomerAuthModalOpen(false);
-    setErrorMessage('');
-    logout();
-    setAppMode('admin');
   };
 
   return (
@@ -263,7 +285,7 @@ export const CustomerAuthModal: React.FC = () => {
 
         {/* TAB 1: LOGIN */}
         {customerAuthTab === 'login' && (
-          <form onSubmit={handleLoginSubmit} className="space-y-4 text-xs">
+          <form key="login-form" onSubmit={handleLoginSubmit} className="space-y-4 text-xs">
             <div>
               <label className="block font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                 Tên đăng nhập hoặc Số điện thoại
@@ -271,6 +293,8 @@ export const CustomerAuthModal: React.FC = () => {
               <div className="relative">
                 <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
+                  id="login-identifier"
+                  name="login-identifier"
                   type="text"
                   value={loginIdentifier}
                   onChange={(e) => setLoginIdentifier(e.target.value)}
@@ -287,6 +311,8 @@ export const CustomerAuthModal: React.FC = () => {
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
+                  id="login-password"
+                  name="login-password"
                   type={showLoginPassword ? 'text' : 'password'}
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
@@ -317,7 +343,12 @@ export const CustomerAuthModal: React.FC = () => {
 
         {/* TAB 2: REGISTER */}
         {customerAuthTab === 'register' && (
-          <form onSubmit={handleRegisterSubmit} className="space-y-3 text-xs">
+          <form
+            key="register-form"
+            autoComplete="off"
+            onSubmit={handleRegisterSubmit}
+            className="space-y-3 text-xs"
+          >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
@@ -326,8 +357,14 @@ export const CustomerAuthModal: React.FC = () => {
                 <div className="relative">
                   <User className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
+                    id="reg-fullname"
+                    name="reg-fullname"
                     type="text"
                     required
+                    autoComplete="off"
+                    readOnly={!regFieldsUnlocked}
+                    onFocus={() => setRegFieldsUnlocked(true)}
+                    onMouseDown={() => setRegFieldsUnlocked(true)}
                     value={regName}
                     onChange={(e) => setRegName(e.target.value)}
                     placeholder="Nguyễn Văn A"
@@ -343,8 +380,14 @@ export const CustomerAuthModal: React.FC = () => {
                 <div className="relative">
                   <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
+                    id="reg-phone"
+                    name="reg-phone"
                     type="tel"
                     required
+                    autoComplete="off"
+                    readOnly={!regFieldsUnlocked}
+                    onFocus={() => setRegFieldsUnlocked(true)}
+                    onMouseDown={() => setRegFieldsUnlocked(true)}
                     value={regPhone}
                     onChange={(e) => setRegPhone(e.target.value)}
                     placeholder="0905 123 456"
@@ -380,8 +423,14 @@ export const CustomerAuthModal: React.FC = () => {
               <div className="relative">
                 <User className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
+                  id="reg-new-username"
+                  name="reg-new-username"
                   type="text"
                   required
+                  autoComplete="off"
+                  readOnly={!regFieldsUnlocked}
+                  onFocus={() => setRegFieldsUnlocked(true)}
+                  onMouseDown={() => setRegFieldsUnlocked(true)}
                   value={regUsername}
                   onChange={(e) => setRegUsername(e.target.value)}
                   placeholder="Viết liền không dấu (VD: nguyenvana)"
@@ -399,17 +448,23 @@ export const CustomerAuthModal: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  Mật khẩu (&ge; 6 ký tự) <span className="text-rose-600">*</span>
+                  Mật khẩu <span className="text-rose-600">*</span>
                 </label>
                 <div className="relative">
                   <Lock className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
+                    id="reg-new-password"
+                    name="reg-new-password"
                     type={showRegPassword ? 'text' : 'password'}
                     required
                     minLength={6}
+                    autoComplete="new-password"
+                    readOnly={!regFieldsUnlocked}
+                    onFocus={() => setRegFieldsUnlocked(true)}
+                    onMouseDown={() => setRegFieldsUnlocked(true)}
                     value={regPassword}
                     onChange={(e) => setRegPassword(e.target.value)}
-                    placeholder="Tối thiểu 6 ký tự"
+                    placeholder="VD: Abc@123"
                     className="w-full pl-8 pr-8 py-2 border-2 border-slate-300 rounded-xl bg-white focus:border-sky-500 focus:outline-hidden text-xs font-medium"
                   />
                   <button
@@ -429,9 +484,15 @@ export const CustomerAuthModal: React.FC = () => {
                 <div className="relative">
                   <Lock className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
+                    id="reg-confirm-password"
+                    name="reg-confirm-password"
                     type={showRegConfirmPassword ? 'text' : 'password'}
                     required
                     minLength={6}
+                    autoComplete="new-password"
+                    readOnly={!regFieldsUnlocked}
+                    onFocus={() => setRegFieldsUnlocked(true)}
+                    onMouseDown={() => setRegFieldsUnlocked(true)}
                     value={regConfirmPassword}
                     onChange={(e) => setRegConfirmPassword(e.target.value)}
                     placeholder="Nhập lại mật khẩu"
@@ -448,6 +509,22 @@ export const CustomerAuthModal: React.FC = () => {
               </div>
             </div>
 
+            {/* Password strength rules indicator */}
+            <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+              <span className={`flex items-center gap-1 font-semibold ${hasMinLength ? 'text-emerald-600' : 'text-slate-500'}`}>
+                <CheckCircle2 className="w-3 h-3 shrink-0" />
+                <span>Tối thiểu 6 ký tự</span>
+              </span>
+              <span className={`flex items-center gap-1 font-semibold ${hasUppercase ? 'text-emerald-600' : 'text-slate-500'}`}>
+                <CheckCircle2 className="w-3 h-3 shrink-0" />
+                <span>Có chữ in hoa (A-Z)</span>
+              </span>
+              <span className={`flex items-center gap-1 font-semibold ${hasSpecialChar ? 'text-emerald-600' : 'text-slate-500'}`}>
+                <CheckCircle2 className="w-3 h-3 shrink-0" />
+                <span>Có ký tự đặc biệt (!@#$...)</span>
+              </span>
+            </div>
+
             <div>
               <label className="block font-bold text-slate-700 mb-1">
                 Địa chỉ <span className="text-slate-400 font-normal">(tùy chọn)</span>
@@ -455,7 +532,13 @@ export const CustomerAuthModal: React.FC = () => {
               <div className="relative">
                 <MapPin className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
+                  id="reg-address"
+                  name="reg-address"
                   type="text"
+                  autoComplete="off"
+                  readOnly={!regFieldsUnlocked}
+                  onFocus={() => setRegFieldsUnlocked(true)}
+                  onMouseDown={() => setRegFieldsUnlocked(true)}
                   value={regAddress}
                   onChange={(e) => setRegAddress(e.target.value)}
                   placeholder="Số nhà, đường, phường / khách sạn đang lưu trú"
@@ -474,18 +557,6 @@ export const CustomerAuthModal: React.FC = () => {
             </button>
           </form>
         )}
-
-        {/* Footer subtle link for staff/admin */}
-        <div className="pt-3 border-t border-slate-200 text-center">
-          <button
-            type="button"
-            onClick={handleGoToStaffLogin}
-            className="text-[11px] font-semibold text-slate-500 hover:text-sky-700 transition-colors cursor-pointer"
-          >
-            Bạn là nhân viên / quản trị viên?{' '}
-            <span className="underline">Đăng nhập trang quản trị &rarr;</span>
-          </button>
-        </div>
       </div>
     </div>
   );
