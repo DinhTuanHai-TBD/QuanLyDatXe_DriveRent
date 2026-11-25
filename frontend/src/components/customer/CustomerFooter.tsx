@@ -285,10 +285,6 @@ export const CustomerFooter: React.FC = () => {
             <ul className="space-y-2 text-slate-400 text-xs">
               <li className="flex items-start gap-1.5 leading-relaxed">
                 <span className="text-sky-400 mt-0.5">•</span>
-                <span><strong className="text-slate-300 font-semibold">{t('modal.term_limit_title')}</strong> {t('modal.term_limit_desc')}</span>
-              </li>
-              <li className="flex items-start gap-1.5 leading-relaxed">
-                <span className="text-sky-400 mt-0.5">•</span>
                 <span><strong className="text-slate-300 font-semibold">{t('modal.term_fuel_title')}</strong> {t('modal.term_fuel_desc')}</span>
               </li>
               <li className="flex items-start gap-1.5 leading-relaxed">

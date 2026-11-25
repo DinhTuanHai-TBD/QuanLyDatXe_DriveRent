@@ -65,6 +65,12 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
   const [isLiked, setIsLiked] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [previewPhoto, setPreviewPhoto] = useState<string | null>(null);
+  const [activePhotoIndex, setActivePhotoIndex] = useState<number>(0);
+
+  useEffect(() => {
+    setActivePhotoIndex(0);
+    setPreviewPhoto(null);
+  }, [vehicle?.id, isOpen]);
 
   // Khởi tạo số ngày thuê dựa trên tìm kiếm hoặc mặc định 1 ngày
   const getInitialDays = () => {
@@ -279,87 +285,109 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-8">
           
           {/* ============================================================ */}
-          {/* 1. THƯ VIỆN ẢNH CHUẨN MIOTO (1 ẢNH LỚN + 3 ẢNH DỌC) */}
+          {/* 1. THƯ VIỆN ẢNH CHUẨN MIOTO (NGOẠI THẤT + NỘI THẤT + CỐP XE) */}
           {/* ============================================================ */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
-            {/* Ảnh lớn bên trái (Hero Photo - col-span-8) */}
-            <div
-              onClick={() => setPreviewPhoto(vehicle.image)}
-              className="lg:col-span-8 relative h-64 sm:h-80 lg:h-[420px] rounded-2xl bg-gradient-to-b from-slate-100 via-slate-50 to-slate-200/70 border border-slate-200/90 overflow-hidden flex items-center justify-center p-6 group cursor-pointer"
-            >
-              <img
-                src={vehicle.image}
-                alt={vehicle.name}
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-contain filter drop-shadow-[0_16px_28px_rgba(0,0,0,0.18)] transition-transform duration-500 group-hover:scale-105"
-              />
-              <div className="absolute top-3 left-3 flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/90 text-slate-800 shadow-md backdrop-blur-md border border-slate-200">
-                <span className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse" />
-                <span>{t('modal.real_photo')}</span>
-              </div>
-            </div>
+          {(() => {
+            const galleryItems = [
+              {
+                src: vehicle.image,
+                title: vehicle.type === 'motorbike' ? 'Ảnh ngoại thất thực tế' : t('modal.real_photo'),
+                badge: vehicle.type === 'motorbike' ? 'Mặt trước & Thân xe' : 'Ngoại thất chuẩn xe',
+                isCutout: true
+              },
+              {
+                src: vehicle.interiorImage || vehicle.image,
+                title: vehicle.type === 'motorbike' ? 'Đồng hồ & Cụm lái' : 'Khoang lái & Nội thất',
+                badge: vehicle.type === 'motorbike' ? 'Mặt đồng hồ & Cụm lái' : 'Nội thất & Khoang lái',
+                isCutout: !vehicle.interiorImage
+              },
+              {
+                src: vehicle.trunkImage || vehicle.image,
+                title: vehicle.type === 'motorbike' ? 'Cốp xe & Tiện ích' : 'Cốp xe & Khoang hành lý',
+                badge: vehicle.type === 'motorbike' ? 'Cốp xe dưới yên' : 'Cốp xe & Hành lý',
+                isCutout: !vehicle.trunkImage
+              }
+            ];
+            const activeItem = galleryItems[activePhotoIndex] || galleryItems[0];
 
-            {/* 3 ảnh phụ bên phải (Stacked Thumbnails - col-span-4) - Hiển thị đúng góc chụp cùng dòng xe */}
-            <div className="lg:col-span-4 grid grid-cols-3 lg:grid-cols-1 gap-3 h-28 sm:h-36 lg:h-[420px]">
-              
-              {/* Thumbnail 1: Góc mặt trước & Cam kết chất lượng */}
-              <div
-                onClick={() => setPreviewPhoto(vehicle.image)}
-                className="relative rounded-2xl bg-slate-100 border border-slate-200/90 overflow-hidden flex items-center justify-center p-2 group cursor-pointer"
-              >
-                <img
-                  src={vehicle.image}
-                  alt="Góc trước"
-                  className="w-full h-full object-contain filter drop-shadow-sm transition-transform duration-300 group-hover:scale-105"
-                />
-                <div className="absolute bottom-1.5 left-2 hidden sm:block text-[10px] font-bold text-sky-800 bg-sky-50/90 px-2 py-0.5 rounded border border-sky-200/80 backdrop-blur-xs">
-                  {vehicle.type === 'motorbike' ? 'Mặt trước xe' : t('modal.satisfaction')}
-                </div>
-              </div>
-
-              {/* Thumbnail 2: Thân xe & Chi tiết động cơ / khoang lái */}
-              <div
-                onClick={() => setPreviewPhoto(vehicle.image)}
-                className="relative rounded-2xl bg-slate-100 border border-slate-200/90 overflow-hidden flex items-center justify-center p-2 group cursor-pointer"
-              >
-                <img
-                  src={vehicle.image}
-                  alt="Góc thân xe"
-                  className="w-full h-full object-contain filter drop-shadow-sm transition-transform duration-300 group-hover:scale-110"
-                />
-                <div className="absolute bottom-1.5 left-2 hidden sm:block text-[10px] font-bold text-white bg-slate-900/75 px-2 py-0.5 rounded backdrop-blur-xs">
-                  {vehicle.type === 'motorbike' ? 'Thân xe & Cụm lái' : 'Góc nghiêng thể thao'}
-                </div>
-              </div>
-
-              {/* Thumbnail 3: Đuôi xe & Cốp chứa đồ + Nút Xem tất cả ảnh */}
-              <div
-                onClick={() => setPreviewPhoto(vehicle.image)}
-                className="relative rounded-2xl bg-slate-100 border border-slate-200/90 overflow-hidden flex items-center justify-center p-2 group cursor-pointer"
-              >
-                <img
-                  src={vehicle.image}
-                  alt="Đuôi xe & Tiện ích"
-                  className="w-full h-full object-contain filter drop-shadow-sm transition-transform duration-300 group-hover:scale-105"
-                />
-                <div className="absolute bottom-1.5 left-2 hidden sm:block text-[10px] font-bold text-white bg-slate-900/75 px-2 py-0.5 rounded backdrop-blur-xs">
-                  {vehicle.type === 'motorbike' ? 'Cốp xe & Tiện ích' : 'Đuôi xe & Cốp chứa'}
-                </div>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setPreviewPhoto(vehicle.image);
-                  }}
-                  className="absolute bottom-2 right-2 flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/95 hover:bg-white text-slate-900 text-xs font-bold shadow-md border border-slate-200 transition-all cursor-pointer"
+            return (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+                {/* Ảnh lớn bên trái (Hero Photo - col-span-8) */}
+                <div
+                  onClick={() => setPreviewPhoto(activeItem.src)}
+                  className={`lg:col-span-8 relative h-64 sm:h-80 lg:h-[420px] rounded-2xl border border-slate-200/90 overflow-hidden flex items-center justify-center group cursor-pointer ${
+                    activeItem.isCutout
+                      ? 'bg-gradient-to-b from-slate-100 via-slate-50 to-slate-200/70 p-6'
+                      : 'bg-slate-950'
+                  }`}
                 >
-                  <ImageIcon className="w-3.5 h-3.5 text-slate-600" />
-                  <span className="hidden sm:inline">{t('modal.view_all_photos')}</span>
-                </button>
-              </div>
+                  <img
+                    src={activeItem.src}
+                    alt={`${vehicle.name} - ${activeItem.title}`}
+                    referrerPolicy="no-referrer"
+                    className={`w-full h-full transition-transform duration-500 group-hover:scale-105 ${
+                      activeItem.isCutout
+                        ? 'object-contain filter drop-shadow-[0_16px_28px_rgba(0,0,0,0.18)]'
+                        : 'object-cover'
+                    }`}
+                  />
+                  <div className="absolute top-3 left-3 flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/90 text-slate-800 shadow-md backdrop-blur-md border border-slate-200">
+                    <span className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse" />
+                    <span>{activeItem.title}</span>
+                  </div>
+                  <div className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-900/70 text-white backdrop-blur-xs">
+                    {activePhotoIndex + 1} / {galleryItems.length}
+                  </div>
+                </div>
 
-            </div>
-          </div>
+                {/* 3 ảnh phụ bên phải (Stacked Thumbnails - Ngoại thất, Nội thất, Cốp xe của cùng 1 loại xe) */}
+                <div className="lg:col-span-4 grid grid-cols-3 lg:grid-cols-1 gap-3 h-28 sm:h-36 lg:h-[420px]">
+                  {galleryItems.map((item, idx) => {
+                    const isActive = activePhotoIndex === idx;
+                    return (
+                      <div
+                        key={idx}
+                        onClick={() => setActivePhotoIndex(idx)}
+                        className={`relative rounded-2xl overflow-hidden flex items-center justify-center group cursor-pointer transition-all ${
+                          item.isCutout ? 'bg-slate-100 p-2' : 'bg-slate-900'
+                        } ${
+                          isActive
+                            ? 'ring-2 ring-sky-500 border border-sky-400 shadow-md'
+                            : 'border border-slate-200/90 hover:border-sky-300'
+                        }`}
+                      >
+                        <img
+                          src={item.src}
+                          alt={item.badge}
+                          referrerPolicy="no-referrer"
+                          className={`w-full h-full transition-transform duration-300 group-hover:scale-105 ${
+                            item.isCutout ? 'object-contain filter drop-shadow-sm' : 'object-cover'
+                          }`}
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent pointer-events-none" />
+                        <div className="absolute bottom-1.5 left-2 hidden sm:block text-[10px] font-bold text-white bg-slate-900/80 px-2 py-0.5 rounded backdrop-blur-xs">
+                          {item.badge}
+                        </div>
+                        {idx === 2 && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setPreviewPhoto(activeItem.src);
+                            }}
+                            className="absolute bottom-2 right-2 flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/95 hover:bg-white text-slate-900 text-xs font-bold shadow-md border border-slate-200 transition-all cursor-pointer"
+                          >
+                            <ImageIcon className="w-3.5 h-3.5 text-slate-600" />
+                            <span className="hidden sm:inline">{t('modal.view_all_photos')}</span>
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* ============================================================ */}
           {/* 2. HEADER XE + BẢO HIỂM THUÊ XE (LAYOUT 2 CỘT CHUẨN MIOTO) */}
@@ -1057,12 +1085,7 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
           {/* ============================================================ */}
           <section className="space-y-3">
             <h2 className="text-lg font-black text-slate-900">{t('modal.terms_title')}</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-                <span className="font-bold text-slate-900 block">{t('modal.term_limit_title')}</span>
-                <span className="text-slate-600 block">{t('modal.term_limit_desc')}</span>
-              </div>
-
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
                 <span className="font-bold text-slate-900 block">{t('modal.term_fuel_title')}</span>
                 <span className="text-slate-600 block">{t('modal.term_fuel_desc')}</span>
@@ -1163,7 +1186,7 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
       {/* ============================================================ */}
       {previewPhoto && (
         <div
-          className="fixed inset-0 z-[10000] bg-black/90 backdrop-blur-xl flex items-center justify-center p-4 animate-in fade-in"
+          className="fixed inset-0 z-[10000] bg-black/92 backdrop-blur-xl flex flex-col items-center justify-center p-4 gap-4 animate-in fade-in"
           onClick={() => setPreviewPhoto(null)}
         >
           <button
@@ -1175,8 +1198,32 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
           <img
             src={previewPhoto}
             alt="Preview"
-            className="max-w-[90vw] max-h-[85vh] object-contain rounded-2xl drop-shadow-2xl"
+            className="max-w-[90vw] max-h-[75vh] object-contain rounded-2xl drop-shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
           />
+          <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
+            {[
+              { src: vehicle.image, label: 'Ngoại thất' },
+              { src: vehicle.interiorImage || vehicle.image, label: vehicle.type === 'motorbike' ? 'Đồng hồ & Cụm lái' : 'Nội thất' },
+              { src: vehicle.trunkImage || vehicle.image, label: 'Cốp xe' }
+            ].map((item, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => {
+                  setPreviewPhoto(item.src);
+                  setActivePhotoIndex(idx);
+                }}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                  previewPhoto === item.src
+                    ? 'bg-sky-500 text-white border-sky-400 shadow-lg'
+                    : 'bg-white/10 text-white/80 border-white/20 hover:bg-white/20'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </div>,
