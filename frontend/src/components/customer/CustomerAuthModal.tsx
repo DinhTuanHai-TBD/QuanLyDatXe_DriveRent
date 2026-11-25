@@ -38,6 +38,7 @@ export const CustomerAuthModal: React.FC = () => {
   // Register tab state
   const [regName, setRegName] = useState('');
   const [regPhone, setRegPhone] = useState('');
+  const [regPhoneTouched, setRegPhoneTouched] = useState(false);
   const [regUsername, setRegUsername] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
@@ -58,6 +59,7 @@ export const CustomerAuthModal: React.FC = () => {
   const resetRegisterFields = () => {
     setRegName('');
     setRegPhone('');
+    setRegPhoneTouched(false);
     setRegUsername('');
     setRegPassword('');
     setRegConfirmPassword('');
@@ -105,6 +107,19 @@ export const CustomerAuthModal: React.FC = () => {
   }, [regUsername, customerAuthTab, isCustomerAuthModalOpen]);
 
   if (!isCustomerAuthModalOpen) return null;
+
+  const phoneHasInvalidChars = /[^0-9\s]/.test(regPhone);
+  const cleanPhoneDigits = regPhone.replace(/\D/g, '');
+  const phoneLengthInvalid =
+    regPhoneTouched &&
+    !phoneHasInvalidChars &&
+    regPhone.trim().length > 0 &&
+    (cleanPhoneDigits.length < 9 || cleanPhoneDigits.length > 12);
+  const phoneInlineWarning = phoneHasInvalidChars
+    ? 'Chỉ được nhập số (không nhập chữ).'
+    : phoneLengthInvalid
+    ? 'Số điện thoại cần 9–12 chữ số.'
+    : '';
 
   const hasMinLength = regPassword.length >= 6;
   const hasUppercase = /[A-Z]/.test(regPassword);
@@ -166,9 +181,12 @@ export const CustomerAuthModal: React.FC = () => {
       setErrorMessage('Vui lòng nhập họ và tên.');
       return;
     }
-    const cleanPhoneDigits = regPhone.replace(/\D/g, '');
-    if (cleanPhoneDigits.length < 9) {
-      setErrorMessage('Vui lòng nhập số điện thoại hợp lệ.');
+    if (phoneHasInvalidChars) {
+      setErrorMessage('Số điện thoại chỉ được nhập chữ số, không được nhập chữ hoặc ký tự đặc biệt.');
+      return;
+    }
+    if (cleanPhoneDigits.length < 9 || cleanPhoneDigits.length > 12) {
+      setErrorMessage('Vui lòng nhập số điện thoại hợp lệ (9–12 chữ số).');
       return;
     }
     const cleanUsername = regUsername.trim();
@@ -383,17 +401,29 @@ export const CustomerAuthModal: React.FC = () => {
                     id="reg-phone"
                     name="reg-phone"
                     type="tel"
+                    inputMode="numeric"
                     required
                     autoComplete="off"
                     readOnly={!regFieldsUnlocked}
                     onFocus={() => setRegFieldsUnlocked(true)}
                     onMouseDown={() => setRegFieldsUnlocked(true)}
+                    onBlur={() => setRegPhoneTouched(true)}
                     value={regPhone}
                     onChange={(e) => setRegPhone(e.target.value)}
                     placeholder="0905 123 456"
-                    className="w-full pl-8 pr-3 py-2 border-2 border-slate-300 rounded-xl bg-white focus:border-sky-500 focus:outline-hidden text-xs font-medium"
+                    className={`w-full pl-8 pr-3 py-2 border-2 rounded-xl bg-white focus:outline-hidden text-xs font-medium ${
+                      phoneInlineWarning
+                        ? 'border-rose-400 focus:border-rose-500 text-rose-700'
+                        : 'border-slate-300 focus:border-sky-500'
+                    }`}
                   />
                 </div>
+                {phoneInlineWarning && (
+                  <p className="text-[11px] font-bold text-rose-600 mt-1 flex items-center gap-1">
+                    <ShieldAlert className="w-3 h-3 shrink-0" />
+                    <span>{phoneInlineWarning}</span>
+                  </p>
+                )}
               </div>
             </div>
 
