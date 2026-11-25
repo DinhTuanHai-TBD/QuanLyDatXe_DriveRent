@@ -1158,10 +1158,10 @@ export const VehiclesCustomerView: React.FC = () => {
                         e.stopPropagation();
                         handleBookNowFromModal(v);
                       }}
-                      className="flex-1 min-h-[38px] px-3 py-1.5 bg-gradient-to-r from-sky-600 via-sky-700 to-cyan-600 hover:from-sky-700 hover:to-cyan-700 active:scale-[0.98] text-white font-black rounded-xl shadow-sm hover:shadow-md shadow-sky-600/25 transition-all text-xs flex items-center justify-center gap-1.5 cursor-pointer group/btn"
+                      className="btn-sheen flex-1 min-h-[38px] px-3 py-1.5 bg-gradient-to-r from-sky-600 via-sky-700 to-cyan-600 hover:from-sky-700 hover:to-cyan-700 active:scale-[0.98] text-white font-black rounded-xl shadow-sm hover:shadow-md shadow-sky-600/25 transition-all text-xs flex items-center justify-center gap-1.5 cursor-pointer group/btn"
                     >
                       <span>Đặt giữ xe</span>
-                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover/btn:translate-x-0.5" />
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover/btn:translate-x-1" />
                     </button>
                   </div>
 

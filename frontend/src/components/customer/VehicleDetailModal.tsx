@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { motion, AnimatePresence } from 'motion/react';
 import { Vehicle } from '../../types';
 import { useApp } from '../../context/AppContext';
 import {
@@ -201,16 +202,22 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
   ];
 
   return createPortal(
-    <div
+    <motion.div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-[9999] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 lg:p-6 overflow-y-auto animate-in fade-in duration-200"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.2 }}
+      className="fixed inset-0 z-[9999] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 lg:p-6 overflow-y-auto"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div
-        className={`relative flex flex-col bg-white shadow-2xl border-2 border-slate-300 overflow-hidden transition-all duration-300 ${
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+        className={`relative flex flex-col bg-white shadow-2xl border-2 border-slate-300 overflow-hidden transition-[width,height,max-width,max-height,border-radius] duration-300 ${
           isFullscreen
             ? 'w-full h-full max-w-none max-h-none rounded-none'
             : 'rounded-3xl max-w-5xl w-full max-h-[92vh]'
@@ -229,7 +236,11 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
             >
               {t('modal.tab_specs')}
               {activeTab === 'specs' && (
-                <span className="absolute bottom-0 inset-x-0 h-0.5 bg-slate-950 rounded-full" />
+                <motion.span
+                  layoutId="vehicle-detail-tab-underline"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute bottom-0 inset-x-0 h-0.5 bg-slate-950 rounded-full"
+                />
               )}
             </button>
 
@@ -241,7 +252,11 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
             >
               {t('modal.tab_docs')}
               {activeTab === 'docs' && (
-                <span className="absolute bottom-0 inset-x-0 h-0.5 bg-slate-950 rounded-full" />
+                <motion.span
+                  layoutId="vehicle-detail-tab-underline"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute bottom-0 inset-x-0 h-0.5 bg-slate-950 rounded-full"
+                />
               )}
             </button>
 
@@ -253,7 +268,11 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
             >
               {t('modal.tab_location')}
               {activeTab === 'location' && (
-                <span className="absolute bottom-0 inset-x-0 h-0.5 bg-slate-950 rounded-full" />
+                <motion.span
+                  layoutId="vehicle-detail-tab-underline"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute bottom-0 inset-x-0 h-0.5 bg-slate-950 rounded-full"
+                />
               )}
             </button>
           </nav>
@@ -1170,23 +1189,29 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
             {/* Nút hành động lớn, dễ chạm bằng một tay (Thumb-reach area, height >= 52px) */}
             <button
               onClick={() => onBookNow(vehicle)}
-              className="w-full sm:w-auto sm:min-w-[260px] px-8 py-3.5 sm:py-4 bg-gradient-to-r from-sky-600 via-cyan-600 to-teal-500 hover:from-sky-700 hover:via-cyan-700 hover:to-teal-600 active:scale-[0.98] text-white font-black text-base rounded-2xl shadow-lg shadow-sky-600/30 flex items-center justify-center gap-2.5 transition-all cursor-pointer min-h-[52px] touch-manipulation select-none"
+              className="btn-sheen group w-full sm:w-auto sm:min-w-[260px] px-8 py-3.5 sm:py-4 bg-gradient-to-r from-sky-600 via-cyan-600 to-teal-500 hover:from-sky-700 hover:via-cyan-700 hover:to-teal-600 active:scale-[0.98] text-white font-black text-base rounded-2xl shadow-lg shadow-sky-600/30 flex items-center justify-center gap-2.5 transition-all cursor-pointer min-h-[52px] touch-manipulation select-none"
             >
               <span>Tiến hành đặt cọc ngay</span>
-              <ArrowRight className="w-5 h-5 stroke-[2.5]" />
+              <ArrowRight className="w-5 h-5 stroke-[2.5] transition-transform duration-200 group-hover:translate-x-1" />
             </button>
 
           </div>
         </div>
 
-      </div>
+      </motion.div>
 
       {/* ============================================================ */}
       {/* FULLSCREEN PHOTO LIGHTBOX (Khi bấm xem tất cả ảnh) */}
       {/* ============================================================ */}
+      <AnimatePresence>
       {previewPhoto && (
-        <div
-          className="fixed inset-0 z-[10000] bg-black/92 backdrop-blur-xl flex flex-col items-center justify-center p-4 gap-4 animate-in fade-in"
+        <motion.div
+          key="photo-lightbox"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="fixed inset-0 z-[10000] bg-black/92 backdrop-blur-xl flex flex-col items-center justify-center p-4 gap-4"
           onClick={() => setPreviewPhoto(null)}
         >
           <button
@@ -1195,7 +1220,12 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
           >
             <X className="w-6 h-6" />
           </button>
-          <img
+          <motion.img
+            key={previewPhoto}
+            initial={{ opacity: 0, scale: 0.94 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.96 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 30 }}
             src={previewPhoto}
             alt="Preview"
             className="max-w-[90vw] max-h-[75vh] object-contain rounded-2xl drop-shadow-2xl"
@@ -1224,9 +1254,10 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
               </button>
             ))}
           </div>
-        </div>
+        </motion.div>
       )}
-    </div>,
+      </AnimatePresence>
+    </motion.div>,
     document.body
   );
 };

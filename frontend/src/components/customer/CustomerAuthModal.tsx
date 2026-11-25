@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import logoIcon from '../../assets/images/logo_icon.png';
 import { checkUsernameAvailableApi } from '../../services/api';
@@ -105,8 +106,6 @@ export const CustomerAuthModal: React.FC = () => {
       clearTimeout(timer);
     };
   }, [regUsername, customerAuthTab, isCustomerAuthModalOpen]);
-
-  if (!isCustomerAuthModalOpen) return null;
 
   const phoneHasInvalidChars = /[^0-9\s]/.test(regPhone);
   const cleanPhoneDigits = regPhone.replace(/\D/g, '');
@@ -230,8 +229,26 @@ export const CustomerAuthModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl max-w-md w-full border-2 border-sky-300 shadow-2xl p-6 sm:p-7 space-y-5 animate-in fade-in zoom-in-95 my-4">
+    <AnimatePresence>
+      {isCustomerAuthModalOpen && (
+        <motion.div
+          key="customer-auth-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) handleClose();
+          }}
+          className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4"
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94, y: 18 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 10 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+            className="bg-white rounded-3xl max-w-md w-full border-2 border-sky-300 shadow-2xl p-6 sm:p-7 space-y-5 my-4"
+          >
         {/* Header */}
         <div className="flex items-center justify-between pb-3.5 border-b border-slate-200">
           <div className="flex items-center gap-3">
@@ -258,31 +275,45 @@ export const CustomerAuthModal: React.FC = () => {
           </button>
         </div>
 
-        {/* 2 Tabs */}
+        {/* 2 Tabs (Sliding Pill) */}
         <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-100 border border-slate-200 text-xs font-bold">
           <button
             type="button"
             onClick={() => handleSwitchTab('login')}
-            className={`py-2.5 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`relative py-2.5 px-3 rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
               customerAuthTab === 'login'
-                ? 'bg-white text-sky-800 shadow-xs font-black border border-sky-200'
+                ? 'text-sky-800 font-black'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <LogIn className="w-3.5 h-3.5" />
-            <span>Đăng nhập</span>
+            {customerAuthTab === 'login' && (
+              <motion.span
+                layoutId="auth-modal-tab-pill"
+                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                className="absolute inset-0 rounded-xl bg-white shadow-xs border border-sky-200"
+              />
+            )}
+            <LogIn className="w-3.5 h-3.5 relative z-10" />
+            <span className="relative z-10">Đăng nhập</span>
           </button>
           <button
             type="button"
             onClick={() => handleSwitchTab('register')}
-            className={`py-2.5 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`relative py-2.5 px-3 rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
               customerAuthTab === 'register'
-                ? 'bg-white text-sky-800 shadow-xs font-black border border-sky-200'
+                ? 'text-sky-800 font-black'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <UserPlus className="w-3.5 h-3.5" />
-            <span>Đăng ký tài khoản</span>
+            {customerAuthTab === 'register' && (
+              <motion.span
+                layoutId="auth-modal-tab-pill"
+                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                className="absolute inset-0 rounded-xl bg-white shadow-xs border border-sky-200"
+              />
+            )}
+            <UserPlus className="w-3.5 h-3.5 relative z-10" />
+            <span className="relative z-10">Đăng ký tài khoản</span>
           </button>
         </div>
 
@@ -350,7 +381,7 @@ export const CustomerAuthModal: React.FC = () => {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-3 bg-gradient-to-r from-sky-600 via-sky-700 to-cyan-600 hover:from-sky-700 hover:to-cyan-700 disabled:opacity-60 text-white font-extrabold rounded-xl text-xs shadow-md shadow-sky-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="btn-sheen group w-full py-3 bg-gradient-to-r from-sky-600 via-sky-700 to-cyan-600 hover:from-sky-700 hover:to-cyan-700 disabled:opacity-60 text-white font-extrabold rounded-xl text-xs shadow-md shadow-sky-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
               <span>{isSubmitting ? 'Đang đăng nhập...' : 'Đăng nhập'}</span>
@@ -580,14 +611,16 @@ export const CustomerAuthModal: React.FC = () => {
             <button
               type="submit"
               disabled={isSubmitting || usernameCheckStatus === 'taken'}
-              className="w-full py-3 mt-1 bg-gradient-to-r from-sky-600 via-sky-700 to-cyan-600 hover:from-sky-700 hover:to-cyan-700 disabled:opacity-60 text-white font-extrabold rounded-xl text-xs shadow-md shadow-sky-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="btn-sheen w-full py-3 mt-1 bg-gradient-to-r from-sky-600 via-sky-700 to-cyan-600 hover:from-sky-700 hover:to-cyan-700 disabled:opacity-60 text-white font-extrabold rounded-xl text-xs shadow-md shadow-sky-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
               <span>{isSubmitting ? 'Đang tạo tài khoản...' : 'Hoàn tất đăng ký'}</span>
             </button>
           </form>
         )}
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };

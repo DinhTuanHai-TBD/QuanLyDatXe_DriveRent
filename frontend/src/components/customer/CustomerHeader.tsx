@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { motion } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import { CustomerTab } from '../../types';
 import { LANGUAGE_OPTIONS } from '../../i18n/translations';
@@ -311,7 +312,11 @@ export const CustomerHeader: React.FC = () => {
               >
                 {link.label}
                 {isActive && (
-                  <span className="absolute -bottom-2 inset-x-0 h-0.5 bg-sky-600 rounded-full" />
+                  <motion.span
+                    layoutId="customer-nav-underline"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute -bottom-2 inset-x-0 h-0.5 bg-sky-600 rounded-full"
+                  />
                 )}
               </button>
             );
@@ -322,7 +327,7 @@ export const CustomerHeader: React.FC = () => {
         <div className="hidden sm:flex items-center">
           <button
             onClick={() => handleSelectTab('vehicles')}
-            className={`px-5 py-2.5 text-xs font-black text-white rounded-full shadow-md transition-all flex items-center gap-2 border hover:scale-105 active:scale-95 cursor-pointer min-h-[44px] ${
+            className={`btn-sheen px-5 py-2.5 text-xs font-black text-white rounded-full shadow-md transition-all flex items-center gap-2 border hover:scale-105 active:scale-95 cursor-pointer min-h-[44px] ${
               customerTab === 'vehicles'
                 ? 'bg-sky-800 border-sky-600 shadow-sky-900/40 ring-2 ring-sky-500/50'
                 : 'bg-sky-700 hover:bg-sky-800 border-sky-600 shadow-[0_4px_16px_rgba(3,105,161,0.3)]'

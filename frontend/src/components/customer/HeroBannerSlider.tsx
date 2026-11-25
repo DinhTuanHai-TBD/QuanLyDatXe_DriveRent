@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import {
   ChevronLeft,
@@ -159,6 +160,7 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
   ];
 
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [direction, setDirection] = useState<1 | -1>(1);
   const [animKey, setAnimKey] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
@@ -172,17 +174,20 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
   }, [currentIndex, isPaused]);
 
   const handleNext = () => {
+    setDirection(1);
     setCurrentIndex((prev) => (prev + 1) % slides.length);
     setAnimKey((k) => k + 1);
   };
 
   const handlePrev = () => {
+    setDirection(-1);
     setCurrentIndex((prev) => (prev === 0 ? slides.length - 1 : prev - 1));
     setAnimKey((k) => k + 1);
   };
 
   const goToSlide = (idx: number) => {
     if (idx === currentIndex) return;
+    setDirection(idx > currentIndex ? 1 : -1);
     setCurrentIndex(idx);
     setAnimKey((k) => k + 1);
   };
@@ -192,6 +197,7 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
     currentSlide.matchKeywords.some((kw) => v.name.toLowerCase().includes(kw))
   );
   const displayDailyPrice = matchedVehicle ? matchedVehicle.dailyPrice : currentSlide.pricePerDay;
+  const displayCarImage = matchedVehicle?.image || currentSlide.carImage;
 
   return (
     <div
@@ -242,121 +248,162 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
       </div>
 
       {/* 2. TIÊU ĐỀ LỚN TRÊN ĐẦU (RỘNG RÃI, DƯỚI THANH HEADER TRONG SUỐT) */}
-      <div
-        key={`headline-${animKey}`}
-        className="relative z-20 text-center space-y-1 pt-22 sm:pt-24 md:pt-26 px-4 animate-topTitle shrink-0"
-      >
-        <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight uppercase drop-shadow-[0_2px_12px_rgba(255,255,255,0.7)] leading-tight">
-          {currentSlide.headlineMain}
-        </h1>
-        <p className="text-sm sm:text-base md:text-lg lg:text-xl font-extrabold text-sky-800 tracking-wide uppercase drop-shadow-[0_2px_8px_rgba(255,255,255,0.6)]">
-          {currentSlide.headlineSub}
-        </p>
-      </div>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={`headline-${animKey}`}
+          initial={{ opacity: 0, y: -16 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+          className="relative z-20 text-center space-y-1 pt-22 sm:pt-24 md:pt-26 px-4 shrink-0"
+        >
+          <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight uppercase drop-shadow-[0_2px_12px_rgba(255,255,255,0.7)] leading-tight">
+            {currentSlide.headlineMain}
+          </h1>
+          <p className="text-sm sm:text-base md:text-lg lg:text-xl font-extrabold text-sky-800 tracking-wide uppercase drop-shadow-[0_2px_8px_rgba(255,255,255,0.6)]">
+            {currentSlide.headlineSub}
+          </p>
+        </motion.div>
+      </AnimatePresence>
 
       {/* 3. KHU VỰC TRUNG TÂM: XE CHẠY VÀO TRÊN ĐƯỜNG & 2 Ô GIỚI THIỆU XẾP CHỒNG BÊN PHẢI (KHOẢNG CÁCH THOÁNG ĐÃNG) */}
       <div className="relative z-20 my-auto py-1 w-full max-w-[1380px] mx-auto px-6 sm:px-10 md:px-12 lg:px-14 xl:px-16 flex flex-col lg:flex-row items-center lg:items-center justify-between gap-6 lg:gap-10 xl:gap-14 mb-3 sm:mb-5 lg:mb-6">
         
-        {/* KHU VỰC XE BÊN TRÁI: XE ĐỖ VỮNG VÀNG TRÊN LÀN ĐƯỜNG BIỂN, KHOẢNG CÁCH CÂN ĐỐI */}
-        <div className="relative flex-1 w-full flex items-center justify-center lg:justify-center">
-          <div
-            key={`car-viewport-${animKey}`}
-            className="relative z-20 animate-carDriveIn flex flex-col items-center justify-center"
-          >
-            {/* Ảnh chiếc xe đã được căn chỉnh bóng đổ tiếp xúc bánh xe & gầm xe chuẩn quang học */}
-            <img
-              src={currentSlide.carImage}
-              alt={currentSlide.name}
-              className="relative z-10 w-auto max-w-full h-36 sm:h-44 md:h-52 lg:h-[220px] xl:h-[260px] object-contain filter drop-shadow-[0_12px_24px_rgba(0,0,0,0.25)] transition-transform duration-300 hover:scale-[1.02]"
-            />
+        {/* KHU VỰC XE BÊN TRÁI: XE LƯỚT VÀO KHUNG VÀ PHANH ÊM TRÊN LÀN ĐƯỜNG */}
+        <div className="relative flex-1 w-full flex items-end justify-center lg:justify-center lg:translate-y-10 xl:translate-y-12">
+          <AnimatePresence mode="wait" custom={direction}>
+            <motion.div
+              key={`car-viewport-${animKey}`}
+              initial={{ opacity: 0, x: direction * 110, scale: 0.94 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: direction * -70, scale: 0.96 }}
+              transition={{ duration: 0.68, ease: [0.16, 1, 0.3, 1] }}
+              className="relative z-20 flex flex-col items-center justify-center"
+            >
+              {/* Ảnh chiếc xe chuẩn studio từ Supabase Storage (fallback ảnh cục bộ chuẩn studio) */}
+              <img
+                src={displayCarImage}
+                alt={currentSlide.name}
+                className="relative z-10 w-auto max-w-full h-48 sm:h-56 md:h-64 lg:h-[320px] xl:h-[380px] object-contain filter drop-shadow-[0_14px_18px_rgba(15,23,42,0.34)] transition-transform duration-300 hover:scale-[1.02]"
+              />
+              {/* Bóng tiếp xúc mặt đường nhựa dưới gầm xe thu phóng đồng bộ khi xe dừng */}
+              <motion.div
+                initial={{ opacity: 0, scaleX: 0.65 }}
+                animate={{ opacity: 1, scaleX: 1 }}
+                transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+                className="hidden lg:block w-[74%] h-7 -mt-10 rounded-[100%] bg-slate-950/35 blur-md pointer-events-none"
+              />
 
-            {/* Nhãn xe & nút đặt nhanh trên thiết bị di động */}
-            <div className="lg:hidden mt-2 text-center flex flex-col items-center gap-2">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 backdrop-blur-2xl text-xs font-black text-slate-900 shadow-md border border-white/80">
-                <span>{currentSlide.name}</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
-                <span className="text-sky-700 font-extrabold">{formatVND(displayDailyPrice)}{t('home.per_day')}</span>
+              {/* Nhãn xe & nút đặt nhanh trên thiết bị di động */}
+              <div className="lg:hidden mt-2 text-center flex flex-col items-center gap-2">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 backdrop-blur-2xl text-xs font-black text-slate-900 shadow-md border border-white/80">
+                  <span>{currentSlide.name}</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
+                  <span className="text-sky-700 font-extrabold">{formatVND(displayDailyPrice)}{t('home.per_day')}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={onExploreClick}
+                  aria-label={t('action.view_book')}
+                  className="btn-sheen group inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] bg-sky-700 hover:bg-sky-800 text-white rounded-full text-xs font-black shadow-md shadow-sky-800/30 active:scale-95 cursor-pointer transition-all"
+                >
+                  <span>{t('action.view_book')}</span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                </button>
               </div>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        {/* 2 Ô GIỚI THIỆU BÊN PHẢI: HIỆN LỆCH NHỊP SAU KHI XE VÀO VỊ TRÍ */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={`right-panels-stack-${animKey}`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, x: 18 }}
+            transition={{ duration: 0.25 }}
+            className="hidden lg:block lg:w-[320px] xl:w-[350px] shrink-0 space-y-2.5"
+          >
+            {/* Ô 1: VẬN HÀNH ÊM ÁI & TIÊU CHUẨN TRANG BỊ */}
+            <motion.div
+              initial={{ opacity: 0, x: 26, y: 6 }}
+              animate={{ opacity: 1, x: 0, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              className="p-4 rounded-2xl bg-white/85 hover:bg-white/95 backdrop-blur-2xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.15)] space-y-2 transition-colors"
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-sky-600 text-white flex items-center justify-center shadow-md shadow-sky-600/30 shrink-0">
+                  <ShieldCheck className="w-4 h-4 stroke-[2.2]" />
+                </div>
+                <div>
+                  <h2 className="font-extrabold text-sm text-slate-900 leading-tight">
+                    {currentSlide.featuresInfo.title}
+                  </h2>
+                  <span className="text-xs text-sky-800 font-black uppercase tracking-wider">
+                    {currentSlide.featuresInfo.badge}
+                  </span>
+                </div>
+              </div>
+              
+              <p className="text-xs text-slate-800 leading-relaxed font-medium">
+                {currentSlide.featuresInfo.desc1}
+              </p>
+
+              <div className="pt-2 border-t-2 border-slate-200 flex items-center gap-1.5 text-xs text-sky-900 font-extrabold">
+                <CheckCircle2 className="w-4 h-4 text-sky-600 shrink-0" />
+                <span className="truncate">{currentSlide.featuresInfo.desc2}</span>
+              </div>
+            </motion.div>
+
+            {/* Ô 2: BẢNG GIÁ NIÊM YẾT & ĐẶT CỌC GIỮ CHỖ */}
+            <motion.div
+              initial={{ opacity: 0, x: 26, y: 6 }}
+              animate={{ opacity: 1, x: 0, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.26, ease: [0.22, 1, 0.36, 1] }}
+              className="p-4 rounded-2xl bg-white/85 hover:bg-white/95 backdrop-blur-2xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.15)] space-y-2 transition-colors"
+            >
+              <div className="flex items-center gap-1.5 text-xs font-black text-slate-800 uppercase tracking-wider">
+                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                <span>{t('home.rate_daily')}</span>
+              </div>
+
+              <div>
+                <span className="text-xl font-black text-sky-900 font-mono tracking-tight block drop-shadow-xs">
+                  {formatVND(displayDailyPrice)}
+                  <span className="text-xs text-slate-700 font-bold"> {t('home.per_day')}</span>
+                </span>
+              </div>
+
+              <div className="pt-2 border-t-2 border-slate-200 flex items-center justify-between text-left">
+                <div className="w-8 h-8 rounded-lg bg-sky-50 flex items-center justify-center text-sky-700 shrink-0 border border-sky-200">
+                  <ShieldCheck className="w-4 h-4" />
+                </div>
+                <div className="text-right">
+                  <p className="text-xs font-bold text-slate-900">{currentSlide.pricingInfo.bookingHint}</p>
+                  <p className="text-xs text-slate-700 font-medium">{currentSlide.pricingInfo.depositPolicy}</p>
+                </div>
+              </div>
+            </motion.div>
+
+            {/* NÚT XEM CHI TIẾT & ĐẶT NGAY */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.34, ease: [0.22, 1, 0.36, 1] }}
+            >
               <button
                 type="button"
                 onClick={onExploreClick}
                 aria-label={t('action.view_book')}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] bg-sky-700 hover:bg-sky-800 text-white rounded-full text-xs font-black shadow-md shadow-sky-800/30 active:scale-95 cursor-pointer transition-all"
+                className="btn-sheen group w-full inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] bg-sky-700 hover:bg-sky-800 text-white rounded-full text-xs font-black transition-all shadow-md shadow-sky-800/30 cursor-pointer active:scale-95"
               >
                 <span>{t('action.view_book')}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
               </button>
-            </div>
-          </div>
-        </div>
-
-        {/* 2 Ô GIỚI THIỆU BÊN PHẢI: KHOẢNG CÁCH THOÁNG ĐÃNG SO VỚI THÂN XE */}
-        <div
-          key={`right-panels-stack-${animKey}`}
-          className="hidden lg:block lg:w-[320px] xl:w-[350px] shrink-0 space-y-2.5 animate-rightPanel"
-        >
-          {/* Ô 1: VẬN HÀNH ÊM ÁI & TIÊU CHUẨN TRANG BỊ */}
-          <div className="p-4 rounded-2xl bg-white/85 hover:bg-white/95 backdrop-blur-2xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.15)] space-y-2 transition-all">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-sky-600 text-white flex items-center justify-center shadow-md shadow-sky-600/30 shrink-0">
-                <ShieldCheck className="w-4 h-4 stroke-[2.2]" />
-              </div>
-              <div>
-                <h2 className="font-extrabold text-sm text-slate-900 leading-tight">
-                  {currentSlide.featuresInfo.title}
-                </h2>
-                <span className="text-xs text-sky-800 font-black uppercase tracking-wider">
-                  {currentSlide.featuresInfo.badge}
-                </span>
-              </div>
-            </div>
-            
-            <p className="text-xs text-slate-800 leading-relaxed font-medium">
-              {currentSlide.featuresInfo.desc1}
-            </p>
-
-            <div className="pt-2 border-t-2 border-slate-200 flex items-center gap-1.5 text-xs text-sky-900 font-extrabold">
-              <CheckCircle2 className="w-4 h-4 text-sky-600 shrink-0" />
-              <span className="truncate">{currentSlide.featuresInfo.desc2}</span>
-            </div>
-          </div>
-
-          {/* Ô 2: BẢNG GIÁ NIÊM YẾT & ĐẶT CỌC GIỮ CHỖ */}
-          <div className="p-4 rounded-2xl bg-white/85 hover:bg-white/95 backdrop-blur-2xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.15)] space-y-2 transition-all">
-            <div className="flex items-center gap-1.5 text-xs font-black text-slate-800 uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-              <span>{t('home.rate_daily')}</span>
-            </div>
-
-            <div>
-              <span className="text-xl font-black text-sky-900 font-mono tracking-tight block drop-shadow-xs">
-                {formatVND(displayDailyPrice)}
-                <span className="text-xs text-slate-700 font-bold"> {t('home.per_day')}</span>
-              </span>
-            </div>
-
-            <div className="pt-2 border-t-2 border-slate-200 flex items-center justify-between text-left">
-              <div className="w-8 h-8 rounded-lg bg-sky-50 flex items-center justify-center text-sky-700 shrink-0 border border-sky-200">
-                <ShieldCheck className="w-4 h-4" />
-              </div>
-              <div className="text-right">
-                <p className="text-xs font-bold text-slate-900">{currentSlide.pricingInfo.bookingHint}</p>
-                <p className="text-xs text-slate-700 font-medium">{currentSlide.pricingInfo.depositPolicy}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* NÚT XEM CHI TIẾT & ĐẶT NGAY */}
-          <button
-            type="button"
-            onClick={onExploreClick}
-            aria-label={t('action.view_book')}
-            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] bg-sky-700 hover:bg-sky-800 text-white rounded-full text-xs font-black transition-all shadow-md shadow-sky-800/30 cursor-pointer active:scale-95"
-          >
-            <span>{t('action.view_book')}</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
+            </motion.div>
+          </motion.div>
+        </AnimatePresence>
       </div>
 
       {/* 4. CHẤM ĐIỀU HƯỚNG SLIDE (VÙNG BẤM TỐI THIỂU 44PX CHO CẢM ỨNG DI ĐỘNG) */}
@@ -403,71 +450,6 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
       >
         <ChevronRight className="w-5 h-5 stroke-[2.5]" />
       </button>
-
-      {/* KEYFRAMES HIỆU ỨNG THỜI GIAN THỰC */}
-      <style>{`
-        @keyframes carDriveInEffect {
-          0% {
-            opacity: 0;
-            transform: translateX(100%) scale(0.94);
-            filter: blur(4px);
-          }
-          65% {
-            opacity: 1;
-            transform: translateX(-12px) scale(1.01);
-            filter: blur(0px);
-          }
-          85% {
-            transform: translateX(4px) scale(0.998);
-          }
-          100% {
-            opacity: 1;
-            transform: translateX(0) scale(1);
-            filter: blur(0px);
-          }
-        }
-        .animate-carDriveIn {
-          animation: carDriveInEffect 0.85s cubic-bezier(0.18, 0.9, 0.28, 1) forwards;
-        }
-
-        @keyframes topTitleEffect {
-          0% {
-            opacity: 0;
-            transform: translateY(-20px);
-          }
-          100% {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-        .animate-topTitle {
-          animation: topTitleEffect 0.6s ease-out 0.2s both;
-        }
-
-        @keyframes rightPanelEffect {
-          0% {
-            opacity: 0;
-            transform: translateX(40px);
-          }
-          100% {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-        .animate-rightPanel {
-          animation: rightPanelEffect 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.35s both;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .animate-carDriveIn,
-          .animate-topTitle,
-          .animate-rightPanel {
-            animation: none !important;
-            transform: none !important;
-            opacity: 1 !important;
-          }
-        }
-      `}</style>
     </div>
   );
 };

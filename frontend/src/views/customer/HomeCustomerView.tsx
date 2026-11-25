@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import { HeroBannerSlider } from '../../components/customer/HeroBannerSlider';
 import { VehicleImageWithSkeleton } from './VehiclesCustomerView';
@@ -155,44 +156,40 @@ export const HomeCustomerView: React.FC = () => {
                 </h2>
               </div>
 
-              {/* Tùy chọn phân loại nhanh chuẩn WCAG: Tất cả / Ô tô / Xe máy */}
+              {/* Tùy chọn phân loại nhanh chuẩn WCAG: Tất cả / Ô tô / Xe máy (Sliding Pill) */}
               <div className="inline-flex p-1 rounded-2xl bg-sky-50/80 border border-sky-200/80 text-xs font-bold gap-1 self-start sm:self-auto shadow-inner">
-                <button
-                  type="button"
-                  onClick={() => setSelectedVehicleType('all')}
-                  className={`min-h-[44px] px-3.5 py-2 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                    selectedVehicleType === 'all'
-                      ? 'bg-gradient-to-r from-sky-700 to-sky-600 text-white shadow-xs font-black'
-                      : 'text-slate-700 hover:text-sky-800 hover:bg-white/60'
-                  }`}
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>{t('filter.all', 'Tất cả xe')}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedVehicleType('car')}
-                  className={`min-h-[44px] px-3.5 py-2 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                    selectedVehicleType === 'car'
-                      ? 'bg-gradient-to-r from-sky-700 to-sky-600 text-white shadow-xs font-black'
-                      : 'text-slate-700 hover:text-sky-800 hover:bg-white/60'
-                  }`}
-                >
-                  <Car className="w-3.5 h-3.5" />
-                  <span>{t('filter.car', 'Ô tô tự lái')}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedVehicleType('scooter')}
-                  className={`min-h-[44px] px-3.5 py-2 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
-                    selectedVehicleType === 'scooter'
-                      ? 'bg-gradient-to-r from-sky-700 to-sky-600 text-white shadow-xs font-black'
-                      : 'text-slate-700 hover:text-sky-800 hover:bg-white/60'
-                  }`}
-                >
-                  <Bike className="w-3.5 h-3.5" />
-                  <span>{t('filter.scooter', 'Xe máy tiết kiệm')}</span>
-                </button>
+                {(
+                  [
+                    { id: 'all' as const, label: t('filter.all', 'Tất cả xe'), icon: Sparkles },
+                    { id: 'car' as const, label: t('filter.car', 'Ô tô tự lái'), icon: Car },
+                    { id: 'scooter' as const, label: t('filter.scooter', 'Xe máy tiết kiệm'), icon: Bike }
+                  ]
+                ).map((opt) => {
+                  const Icon = opt.icon;
+                  const isActive = selectedVehicleType === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setSelectedVehicleType(opt.id)}
+                      className={`relative min-h-[44px] px-3.5 py-2 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 ${
+                        isActive
+                          ? 'text-white font-black'
+                          : 'text-slate-700 hover:text-sky-800 hover:bg-white/60'
+                      }`}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId="home-vehicle-type-pill"
+                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                          className="absolute inset-0 rounded-xl bg-gradient-to-r from-sky-700 to-sky-600 shadow-xs"
+                        />
+                      )}
+                      <Icon className="w-3.5 h-3.5 relative z-10" />
+                      <span className="relative z-10">{opt.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -251,7 +248,7 @@ export const HomeCustomerView: React.FC = () => {
                 <button
                   type="submit"
                   aria-label={t('home.btn_search')}
-                  className="w-full py-3.5 px-6 min-h-[48px] bg-gradient-to-r from-sky-600 via-sky-700 to-cyan-600 hover:from-sky-700 hover:to-cyan-700 active:scale-[0.98] text-white font-black rounded-xl shadow-lg shadow-sky-600/30 hover:shadow-xl hover:shadow-sky-600/40 transition-all flex items-center justify-center gap-2 text-xs sm:text-sm tracking-wide cursor-pointer group"
+                  className="btn-sheen w-full py-3.5 px-6 min-h-[48px] bg-gradient-to-r from-sky-600 via-sky-700 to-cyan-600 hover:from-sky-700 hover:to-cyan-700 active:scale-[0.98] text-white font-black rounded-xl shadow-lg shadow-sky-600/30 hover:shadow-xl hover:shadow-sky-600/40 transition-all flex items-center justify-center gap-2 text-xs sm:text-sm tracking-wide cursor-pointer group"
                 >
                   <Search className="w-4 h-4 stroke-[2.5] group-hover:scale-110 transition-transform" />
                   <span>{t('home.btn_search')}</span>
@@ -268,7 +265,13 @@ export const HomeCustomerView: React.FC = () => {
 
       {/* 3. BỘ SƯU TẬP XE TIÊU BIỂU */}
       <section className="max-w-[1440px] mx-auto px-4 sm:px-8 space-y-8">
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-4 border-b-2 border-sky-300">
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-4 border-b-2 border-sky-300"
+        >
           <div className="space-y-1.5">
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight">
               {t('home.featured_title')}
@@ -281,12 +284,12 @@ export const HomeCustomerView: React.FC = () => {
             type="button"
             onClick={() => setCustomerTab('vehicles')}
             aria-label={`${t('home.view_all_prefix')} ${vehicles.length > 0 ? `${vehicles.length} ` : ''}${t('home.view_all_suffix')}`}
-            className="inline-flex items-center gap-2 text-xs font-black text-white bg-slate-900 hover:bg-sky-700 active:scale-95 cursor-pointer px-5 py-3 min-h-[44px] rounded-full shadow-md hover:shadow-lg transition-all shrink-0"
+            className="btn-sheen group inline-flex items-center gap-2 text-xs font-black text-white bg-slate-900 hover:bg-sky-700 active:scale-95 cursor-pointer px-5 py-3 min-h-[44px] rounded-full shadow-md hover:shadow-lg transition-all shrink-0"
           >
             <span>{t('home.view_all_prefix')} {vehicles.length > 0 ? `${vehicles.length} ` : ''}{t('home.view_all_suffix')}</span>
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
           </button>
-        </div>
+        </motion.div>
 
         {featuredVehicles.length === 0 ? (
           <div className="py-12 text-center">
@@ -296,13 +299,20 @@ export const HomeCustomerView: React.FC = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {featuredVehicles.map((v) => {
+            {featuredVehicles.map((v, cardIdx) => {
             const transInfo = translateVehicle(v);
             return (
-              <div
+              <motion.div
                 key={v.id}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.48, delay: cardIdx * 0.07, ease: [0.22, 1, 0.36, 1] }}
+                className="min-w-0 flex"
+              >
+              <div
                 onClick={() => handleSelectVehicle(v.id)}
-                className="bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.12)] hover:shadow-[0_20px_40px_rgba(2,132,199,0.22)] hover:border-sky-500 transition-all duration-200 ease-out overflow-hidden flex flex-col justify-between group hover:-translate-y-1.5 cursor-pointer min-w-0"
+                className="w-full bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.12)] hover:shadow-[0_20px_40px_rgba(2,132,199,0.22)] hover:border-sky-500 transition-all duration-200 ease-out overflow-hidden flex flex-col justify-between group hover:-translate-y-1.5 cursor-pointer min-w-0"
               >
                 <div className="min-w-0">
                   <div className="relative aspect-4/3 bg-gradient-to-b from-sky-50/60 to-sky-100/40 border-b border-sky-100 overflow-hidden flex items-center justify-center p-3">
@@ -367,14 +377,15 @@ export const HomeCustomerView: React.FC = () => {
                         handleSelectVehicle(v.id);
                       }}
                       aria-label={`${t('home.btn_book_car')}: ${v.name}`}
-                      className="w-full py-3 px-4 min-h-[44px] text-xs font-black text-white bg-sky-700 hover:bg-sky-800 active:scale-[0.98] focus:outline-hidden focus:ring-4 focus:ring-sky-500/25 rounded-xl text-center shadow-md shadow-sky-800/30 hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
+                      className="btn-sheen group/btn w-full py-3 px-4 min-h-[44px] text-xs font-black text-white bg-sky-700 hover:bg-sky-800 active:scale-[0.98] focus:outline-hidden focus:ring-4 focus:ring-sky-500/25 rounded-xl text-center shadow-md shadow-sky-800/30 hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <span>{t('home.btn_book_car')}</span>
-                      <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+                      <ArrowRight className="w-4 h-4 stroke-[2.5] transition-transform duration-200 group-hover/btn:translate-x-1" />
                     </button>
                   </div>
                 </div>
               </div>
+              </motion.div>
             );
           })}
         </div>
@@ -385,7 +396,13 @@ export const HomeCustomerView: React.FC = () => {
       <section className="bg-gradient-to-b from-sky-50/70 via-white to-sky-50/40 py-20 px-4 sm:px-8 border-y-2 border-sky-300">
         <div className="max-w-[1440px] mx-auto space-y-16">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            <div className="space-y-5">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+              className="space-y-5"
+            >
               <h2 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight leading-tight">
                 {t('home.about_title')}
               </h2>
@@ -414,11 +431,17 @@ export const HomeCustomerView: React.FC = () => {
                   <p className="text-xs text-slate-600 font-semibold mt-0.5">{t('home.stat_no_hidden_sub')}</p>
                 </div>
               </div>
-            </div>
+            </motion.div>
 
             {/* 2 Thẻ Đội xe Ô tô & Xe máy BOLDER */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <div className="bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.1)] overflow-hidden hover:border-sky-500 hover:shadow-xl transition-all duration-200">
+              <motion.div
+                initial={{ opacity: 0, y: 22 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.48, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+                className="bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.1)] overflow-hidden hover:border-sky-500 hover:shadow-xl transition-all duration-200"
+              >
                 <div className="bg-sky-700 px-5 py-3.5 text-white flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Car className="w-4 h-4 text-sky-200" />
@@ -440,9 +463,15 @@ export const HomeCustomerView: React.FC = () => {
                     </span>
                   </div>
                 </div>
-              </div>
+              </motion.div>
 
-              <div className="bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.1)] overflow-hidden hover:border-sky-500 hover:shadow-xl transition-all duration-200">
+              <motion.div
+                initial={{ opacity: 0, y: 22 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.48, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                className="bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.1)] overflow-hidden hover:border-sky-500 hover:shadow-xl transition-all duration-200"
+              >
                 <div className="bg-gradient-to-r from-slate-900 via-sky-950 to-sky-900 px-5 py-3.5 text-white flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Bike className="w-4 h-4 text-sky-300" />
@@ -464,34 +493,46 @@ export const HomeCustomerView: React.FC = () => {
                     </span>
                   </div>
                 </div>
-              </div>
+              </motion.div>
             </div>
           </div>
 
           {/* 4 Tiêu chuẩn bàn giao - BOLDER CARD GRID */}
           <div className="pt-8 border-t-2 border-sky-300">
-            <div className="text-center max-w-2xl mx-auto space-y-2 mb-10">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className="text-center max-w-2xl mx-auto space-y-2 mb-10"
+            >
               <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight text-balance">
                 {t('home.std_title')}
               </h2>
-            </div>
+            </motion.div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {qualityStandards.map((std) => (
-                <div
+              {qualityStandards.map((std, idx) => (
+                <motion.div
                   key={std.step}
-                  className="bg-white rounded-2xl border-2 border-sky-300 hover:border-sky-500 shadow-[0_4px_16px_rgba(2,132,199,0.08)] hover:shadow-lg hover:-translate-y-1 transition-all duration-200 overflow-hidden flex flex-col justify-between"
+                  initial={{ opacity: 0, y: 24 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.46, delay: idx * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                  className="flex"
                 >
-                  <div className="bg-sky-50/80 px-4 py-3 min-h-[56px] border-b-2 border-sky-300 flex items-center justify-between gap-2.5">
-                    <h3 className="text-sm font-black text-sky-950 tracking-tight leading-snug">{std.title}</h3>
-                    <span className="w-8 h-8 rounded-xl bg-sky-700 text-white font-mono font-black text-xs flex items-center justify-center shadow-md shadow-sky-700/25 shrink-0">
-                      {std.step}
-                    </span>
+                  <div className="w-full bg-white rounded-2xl border-2 border-sky-300 hover:border-sky-500 shadow-[0_4px_16px_rgba(2,132,199,0.08)] hover:shadow-lg hover:-translate-y-1 transition-all duration-200 overflow-hidden flex flex-col justify-between">
+                    <div className="bg-sky-50/80 px-4 py-3 min-h-[56px] border-b-2 border-sky-300 flex items-center justify-between gap-2.5">
+                      <h3 className="text-sm font-black text-sky-950 tracking-tight leading-snug">{std.title}</h3>
+                      <span className="w-8 h-8 rounded-xl bg-sky-700 text-white font-mono font-black text-xs flex items-center justify-center shadow-md shadow-sky-700/25 shrink-0">
+                        {std.step}
+                      </span>
+                    </div>
+                    <div className="p-5 flex-1">
+                      <p className="text-[13px] text-slate-700 leading-relaxed font-medium">{std.desc}</p>
+                    </div>
                   </div>
-                  <div className="p-5 flex-1">
-                    <p className="text-[13px] text-slate-700 leading-relaxed font-medium">{std.desc}</p>
-                  </div>
-                </div>
+                </motion.div>
               ))}
             </div>
           </div>
@@ -500,14 +541,20 @@ export const HomeCustomerView: React.FC = () => {
 
       {/* 5. LỘ TRÌNH THUÊ XE 4 BƯỚC (BENTO GRID TIMELINE) */}
       <section className="max-w-[1440px] mx-auto px-4 sm:px-8 space-y-10">
-        <div className="text-center max-w-2xl mx-auto space-y-2.5">
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="text-center max-w-2xl mx-auto space-y-2.5"
+        >
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight text-balance">
             {t('home.steps_title')}
           </h2>
           <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed text-pretty">
             {t('home.steps_desc')}
           </p>
-        </div>
+        </motion.div>
 
         {/* Thanh tiến trình Timeline kết nối trên Desktop */}
         <div className="hidden lg:block relative max-w-4xl mx-auto px-8 pb-3">
@@ -534,7 +581,14 @@ export const HomeCustomerView: React.FC = () => {
         {/* Lưới Bento Box Grid 4 bước - Tối ưu 375px đến 1440px */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {/* Card Bước 1: Chọn xe */}
-          <div className="bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.1)] hover:shadow-[0_16px_36px_rgba(2,132,199,0.2)] hover:border-sky-500 transition-all duration-300 p-6 flex flex-col group hover:-translate-y-1.5 relative overflow-hidden">
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.46, delay: 0, ease: [0.22, 1, 0.36, 1] }}
+            className="flex"
+          >
+          <div className="w-full bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.1)] hover:shadow-[0_16px_36px_rgba(2,132,199,0.2)] hover:border-sky-500 transition-all duration-300 p-6 flex flex-col group hover:-translate-y-1.5 relative overflow-hidden">
             <div className="space-y-4 flex-1">
               <div className="flex items-center justify-between">
                 <div className="w-12 h-12 rounded-2xl bg-sky-700 text-white flex items-center justify-center shadow-md shadow-sky-800/30 group-hover:scale-105 transition-transform duration-200">
@@ -562,16 +616,24 @@ export const HomeCustomerView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCustomerTab('vehicles')}
-                className="w-full py-2 px-3 min-h-[40px] bg-sky-50 hover:bg-sky-100 text-sky-900 font-black text-xs rounded-xl border-2 border-sky-300 transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
+                className="w-full py-2 px-3 min-h-[40px] bg-sky-50 hover:bg-sky-100 text-sky-900 font-black text-xs rounded-xl border-2 border-sky-300 transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 group/link"
               >
                 <span>Xem xe trực tuyến</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/link:translate-x-1" />
               </button>
             </div>
           </div>
+          </motion.div>
 
           {/* Card Bước 2: Đặt cọc 20% */}
-          <div className="bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.1)] hover:shadow-[0_16px_36px_rgba(2,132,199,0.2)] hover:border-sky-500 transition-all duration-300 p-6 flex flex-col group hover:-translate-y-1.5 relative overflow-hidden">
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.46, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+            className="flex"
+          >
+          <div className="w-full bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.1)] hover:shadow-[0_16px_36px_rgba(2,132,199,0.2)] hover:border-sky-500 transition-all duration-300 p-6 flex flex-col group hover:-translate-y-1.5 relative overflow-hidden">
             <div className="space-y-4 flex-1">
               <div className="flex items-center justify-between">
                 <div className="w-12 h-12 rounded-2xl bg-sky-700 text-white flex items-center justify-center shadow-md shadow-sky-800/30 group-hover:scale-105 transition-transform duration-200">
@@ -602,9 +664,17 @@ export const HomeCustomerView: React.FC = () => {
               </div>
             </div>
           </div>
+          </motion.div>
 
           {/* Card Bước 3: Nhận xe & Ký hợp đồng */}
-          <div className="bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.1)] hover:shadow-[0_16px_36px_rgba(2,132,199,0.2)] hover:border-sky-500 transition-all duration-300 p-6 flex flex-col group hover:-translate-y-1.5 relative overflow-hidden">
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.46, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            className="flex"
+          >
+          <div className="w-full bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.1)] hover:shadow-[0_16px_36px_rgba(2,132,199,0.2)] hover:border-sky-500 transition-all duration-300 p-6 flex flex-col group hover:-translate-y-1.5 relative overflow-hidden">
             <div className="space-y-4 flex-1">
               <div className="flex items-center justify-between">
                 <div className="w-12 h-12 rounded-2xl bg-sky-700 text-white flex items-center justify-center shadow-md shadow-sky-800/30 group-hover:scale-105 transition-transform duration-200">
@@ -635,9 +705,17 @@ export const HomeCustomerView: React.FC = () => {
               </div>
             </div>
           </div>
+          </motion.div>
 
           {/* Card Bước 4: Hoàn trả xe & Nhận cọc 100% */}
-          <div className="bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.1)] hover:shadow-[0_16px_36px_rgba(2,132,199,0.2)] hover:border-sky-500 transition-all duration-300 p-6 flex flex-col group hover:-translate-y-1.5 relative overflow-hidden">
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.46, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="flex"
+          >
+          <div className="w-full bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.1)] hover:shadow-[0_16px_36px_rgba(2,132,199,0.2)] hover:border-sky-500 transition-all duration-300 p-6 flex flex-col group hover:-translate-y-1.5 relative overflow-hidden">
             <div className="space-y-4 flex-1">
               <div className="flex items-center justify-between">
                 <div className="w-12 h-12 rounded-2xl bg-sky-700 text-white flex items-center justify-center shadow-md shadow-sky-800/30 group-hover:scale-105 transition-transform duration-200">
@@ -668,6 +746,7 @@ export const HomeCustomerView: React.FC = () => {
               </div>
             </div>
           </div>
+          </motion.div>
         </div>
       </section>
 
@@ -688,7 +767,7 @@ export const HomeCustomerView: React.FC = () => {
             return (
               <div
                 key={idx}
-                className="bg-white rounded-2xl border-2 border-sky-300 hover:border-sky-500 overflow-hidden transition-all shadow-xs"
+                className="bg-white rounded-2xl border-2 border-sky-300 hover:border-sky-500 overflow-hidden transition-colors shadow-xs"
               >
                 <button
                   type="button"
@@ -703,16 +782,27 @@ export const HomeCustomerView: React.FC = () => {
                     <span>{faq.q}</span>
                   </span>
                   <ChevronDown
-                    className={`w-4 h-4 text-slate-500 shrink-0 transition-transform duration-200 ${
+                    className={`w-4 h-4 text-slate-500 shrink-0 transition-transform duration-300 ease-out ${
                       isOpen ? 'rotate-180 text-sky-600' : ''
                     }`}
                   />
                 </button>
-                {isOpen && (
-                  <div className="px-6 pb-5 text-xs text-slate-700 leading-relaxed border-t border-sky-100 bg-sky-50/30 pt-4 font-medium max-w-lg">
-                    {faq.a}
-                  </div>
-                )}
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div
+                      key={`faq-answer-${idx}`}
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                      className="overflow-hidden"
+                    >
+                      <div className="px-6 pb-5 text-xs text-slate-700 leading-relaxed border-t border-sky-100 bg-sky-50/30 pt-4 font-medium max-w-lg">
+                        {faq.a}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             );
           })}

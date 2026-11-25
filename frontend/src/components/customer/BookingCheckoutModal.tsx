@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import {
   X,
@@ -226,8 +227,18 @@ export const BookingCheckoutModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
-      <div className="bg-white/95 backdrop-blur-3xl rounded-3xl max-w-2xl w-full border-2 border-slate-300 shadow-[0_25px_60px_rgba(0,0,0,0.25)] overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.2 }}
+      className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-6"
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.94, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+        className="bg-white/95 backdrop-blur-3xl rounded-3xl max-w-2xl w-full border-2 border-slate-300 shadow-[0_25px_60px_rgba(0,0,0,0.25)] overflow-hidden flex flex-col max-h-[92vh]"
+      >
         {/* Header */}
         <div className="p-5 sm:p-6 border-b-2 border-slate-200 flex items-center justify-between bg-white/50 backdrop-blur-md">
           <div className="flex items-center gap-3">
@@ -1042,12 +1053,26 @@ export const BookingCheckoutModal: React.FC = () => {
             </div>
           )}
         </div>
-      </div>
+      </motion.div>
 
       {/* Quick Terms & Policy Modal Overlay - Khách xem tóm tắt không bị mất dữ liệu */}
+      <AnimatePresence>
       {showQuickTerms && (
-        <div className="fixed inset-0 z-[60] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-100 space-y-4 max-h-[85vh] overflow-y-auto animate-in zoom-in-95">
+        <motion.div
+          key="quick-terms-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="fixed inset-0 z-[60] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94, y: 16 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 10 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+            className="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-100 space-y-4 max-h-[85vh] overflow-y-auto"
+          >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
@@ -1122,14 +1147,15 @@ export const BookingCheckoutModal: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowQuickTerms(false)}
-              className="w-full py-3 bg-gradient-to-r from-sky-600 to-cyan-600 hover:from-sky-700 hover:to-cyan-700 text-white font-bold text-xs rounded-xl shadow-md shadow-sky-600/20 flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-[0.99]"
+              className="btn-sheen w-full py-3 bg-gradient-to-r from-sky-600 to-cyan-600 hover:from-sky-700 hover:to-cyan-700 text-white font-bold text-xs rounded-xl shadow-md shadow-sky-600/20 flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-[0.99]"
             >
               <span>Đã hiểu & Tiếp tục đặt xe</span>
               <Check className="w-4 h-4" />
             </button>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
-    </div>
+      </AnimatePresence>
+    </motion.div>
   );
 };

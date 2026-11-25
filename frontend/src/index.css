@@ -157,4 +157,46 @@ body.admin-bar header {
   transform-origin: 0 0;
 }
 
+/* =========================================================
+   HIỆU ỨNG ÁNH SÁNG LƯỚT CHO NÚT CTA CHÍNH (BUTTON SHEEN)
+   ========================================================= */
+.btn-sheen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.btn-sheen::after {
+  content: '';
+  position: absolute;
+  inset: -40% auto -40% -75%;
+  width: 55%;
+  background: linear-gradient(
+    110deg,
+    transparent 15%,
+    rgba(255, 255, 255, 0.36) 50%,
+    transparent 85%
+  );
+  transform: skewX(-18deg) translateX(0);
+  pointer-events: none;
+  opacity: 0;
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+
+.btn-sheen:hover::after {
+  opacity: 1;
+  transform: skewX(-18deg) translateX(340%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-sheen::after {
+    display: none !important;
+  }
+  .car-drive-lap,
+  .car-drive-lap .wheel-spinning {
+    animation: none !important;
+  }
+}
+
+
 
