@@ -18,7 +18,10 @@ import {
   Eye,
   AlertCircle,
   X,
-  FileText
+  FileText,
+  Camera,
+  Loader2,
+  Check
 } from 'lucide-react';
 import {
   formatVND,
@@ -27,6 +30,12 @@ import {
   getVehicleStatusBadge,
   getContractStatusBadge
 } from '../../utils/formatters';
+import { updateVehicleImagesApi } from '../../services/api';
+import {
+  VehicleImageUploadSlots,
+  VehicleImagesValue,
+  VehicleImageSlotKey
+} from '../../components/common/VehicleImageUploadSlots';
 
 export const FleetView: React.FC = () => {
   const {
@@ -37,11 +46,69 @@ export const FleetView: React.FC = () => {
     selectedVehicleId,
     setSelectedVehicleId,
     setIsCreateContractOpen,
-    checkVehicleAvailability
+    checkVehicleAvailability,
+    updateVehicle,
+    showToast
   } = useApp();
 
   // Display mode
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+
+  // Edit images modal state
+  const [editingImagesVehicle, setEditingImagesVehicle] = useState<Vehicle | null>(null);
+  const [draftImages, setDraftImages] = useState<VehicleImagesValue>({
+    image: '',
+    interiorImage: '',
+    trunkImage: ''
+  });
+  const [isUploadingImages, setIsUploadingImages] = useState(false);
+  const [isSavingImages, setIsSavingImages] = useState(false);
+
+  const openEditImagesModal = (v: Vehicle) => {
+    setEditingImagesVehicle(v);
+    setDraftImages({
+      image: v.image || '',
+      interiorImage: v.interiorImage || '',
+      trunkImage: v.trunkImage || ''
+    });
+    setIsUploadingImages(false);
+    setIsSavingImages(false);
+  };
+
+  const handleDraftImageChange = (slot: VehicleImageSlotKey, url: string) => {
+    setDraftImages((prev) => ({ ...prev, [slot]: url }));
+  };
+
+  const handleSaveVehicleImages = async () => {
+    if (!editingImagesVehicle) return;
+    if (isUploadingImages) {
+      showToast('Vui lòng chờ quá trình tải ảnh lên hoàn tất.', 'error');
+      return;
+    }
+    if (!draftImages.image) {
+      showToast('Vui lòng giữ lại hoặc tải lên Ảnh ngoại thất cho xe.', 'error');
+      return;
+    }
+
+    setIsSavingImages(true);
+    try {
+      const updated = await updateVehicleImagesApi(editingImagesVehicle.id, {
+        image: draftImages.image,
+        interiorImage: draftImages.interiorImage,
+        trunkImage: draftImages.trunkImage
+      });
+      updateVehicle(editingImagesVehicle.id, {
+        image: updated.image,
+        interiorImage: updated.interiorImage,
+        trunkImage: updated.trunkImage
+      });
+      setEditingImagesVehicle(null);
+    } catch (err: any) {
+      showToast(err?.message || 'Không thể lưu ảnh xe lên máy chủ. Vui lòng thử lại!', 'error');
+    } finally {
+      setIsSavingImages(false);
+    }
+  };
 
   // Filters
   const [searchTerm, setSearchTerm] = useState('');
@@ -344,13 +411,22 @@ export const FleetView: React.FC = () => {
                   </div>
 
                   {/* Actions */}
-                  <div className="pt-1 flex items-center gap-2">
+                  <div className="pt-1 flex items-center gap-1.5">
                     <button
                       onClick={() => setSelectedVehicleId(v.id)}
-                      className="flex-1 py-2 px-3 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="flex-1 py-2 px-2.5 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5 text-slate-500" />
-                      <span>Xem chi tiết</span>
+                      <span>Chi tiết</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openEditImagesModal(v)}
+                      className="py-2 px-2.5 text-xs font-semibold rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                      title="Đổi ảnh ngoại thất, nội thất và cốp xe"
+                    >
+                      <Camera className="w-3.5 h-3.5" />
+                      <span>Đổi ảnh</span>
                     </button>
                     {v.status === 'available' && (
                       <button
@@ -358,7 +434,7 @@ export const FleetView: React.FC = () => {
                           setSelectedVehicleId(v.id);
                           setIsCreateContractOpen(true);
                         }}
-                        className="py-2 px-3 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white shadow-xs transition-all cursor-pointer"
+                        className="py-2 px-2.5 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white shadow-xs transition-all cursor-pointer"
                         title="Tạo hợp đồng cho xe này"
                       >
                         Cho thuê
@@ -432,12 +508,21 @@ export const FleetView: React.FC = () => {
                         {formatVND(v.hourlyPrice)}
                       </td>
                       <td className="py-3 px-4 text-center">
-                        <button
-                          onClick={() => setSelectedVehicleId(v.id)}
-                          className="px-2.5 py-1 text-xs font-bold text-sky-600 hover:text-sky-800 hover:bg-sky-50 rounded transition-colors cursor-pointer"
-                        >
-                          Chi tiết
-                        </button>
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            onClick={() => setSelectedVehicleId(v.id)}
+                            className="px-2.5 py-1 text-xs font-bold text-sky-600 hover:text-sky-800 hover:bg-sky-50 rounded transition-colors cursor-pointer"
+                          >
+                            Chi tiết
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openEditImagesModal(v)}
+                            className="px-2.5 py-1 text-xs font-bold text-emerald-700 hover:text-emerald-900 hover:bg-emerald-50 rounded transition-colors cursor-pointer"
+                          >
+                            Đổi ảnh xe
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -659,8 +744,16 @@ export const FleetView: React.FC = () => {
             {/* Modal Footer */}
             <div className="p-4 border-t border-slate-100 flex items-center justify-end gap-2 bg-slate-50/80">
               <button
+                type="button"
+                onClick={() => openEditImagesModal(selectedVehicle)}
+                className="px-4 py-2 text-xs font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer mr-auto"
+              >
+                <Camera className="w-3.5 h-3.5" />
+                <span>Đổi ảnh xe</span>
+              </button>
+              <button
                 onClick={() => setSelectedVehicleId(null)}
-                className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
+                className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
               >
                 Đóng
               </button>
@@ -674,6 +767,74 @@ export const FleetView: React.FC = () => {
                   Tạo hợp đồng cho xe này
                 </button>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Đổi Ảnh Xe (Ngoại thất, Nội thất, Cốp xe -> Supabase Storage) */}
+      {editingImagesVehicle && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full border border-slate-200 shadow-2xl animate-in fade-in zoom-in-95 overflow-hidden">
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-white">
+              <div>
+                <h3 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                  <Camera className="w-5 h-5 text-sky-600" />
+                  <span>Đổi ảnh xe: {editingImagesVehicle.name}</span>
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Biển số <strong className="font-mono text-slate-800">{editingImagesVehicle.plateNumber}</strong> · Chọn ảnh mới từ máy tính hoặc điện thoại để cập nhật trực tiếp
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isSavingImages}
+                onClick={() => setEditingImagesVehicle(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <VehicleImageUploadSlots
+                values={draftImages}
+                onChange={handleDraftImageChange}
+                onUploadingChange={setIsUploadingImages}
+                onError={(msg) => showToast(msg, 'error')}
+                onSuccess={(msg) => showToast(msg, 'success')}
+                requiredExterior
+              />
+            </div>
+
+            <div className="p-4 border-t border-slate-100 bg-slate-50/80 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={isSavingImages}
+                onClick={() => setEditingImagesVehicle(null)}
+                className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                disabled={isUploadingImages || isSavingImages}
+                onClick={handleSaveVehicleImages}
+                className="px-5 py-2 text-xs font-bold text-white bg-sky-700 hover:bg-sky-800 disabled:opacity-60 disabled:cursor-wait rounded-xl shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
+              >
+                {(isSavingImages || isUploadingImages) ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Check className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  {isUploadingImages
+                    ? 'Đang tải ảnh...'
+                    : isSavingImages
+                    ? 'Đang lưu...'
+                    : 'Lưu bộ ảnh mới'}
+                </span>
+              </button>
             </div>
           </div>
         </div>

@@ -876,9 +876,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     addLog('Thêm xe mới', `Thêm xe ${newVehicle.name} - Biển số ${newVehicle.plateNumber}`, 'vehicle');
 
     if (isBackendConnected) {
-      createVehicleApi(newVehicle).catch((err) =>
-        console.error('[DriveRent] Failed to sync vehicle to backend:', err)
-      );
+      createVehicleApi(newVehicle)
+        .then((created) => {
+          setVehicles((prev) => prev.map((v) => (v.id === id ? created : v)));
+        })
+        .catch((err) => {
+          console.error('[DriveRent] Failed to sync vehicle to backend:', err);
+          showToast('Không thể đồng bộ xe mới lên máy chủ. Vui lòng thử lại!', 'error');
+        });
     }
 
     return newVehicle;

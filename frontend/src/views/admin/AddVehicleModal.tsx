@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { VehicleType } from '../../types';
-import { X, Car, Bike, AlertCircle, Plus } from 'lucide-react';
+import { X, Car, Bike, AlertCircle, Plus, Loader2 } from 'lucide-react';
+import {
+  VehicleImageUploadSlots,
+  VehicleImagesValue,
+  VehicleImageSlotKey
+} from '../../components/common/VehicleImageUploadSlots';
 
 export const AddVehicleModal: React.FC = () => {
   const { isAddVehicleOpen, setIsAddVehicleOpen, addVehicle, showToast } = useApp();
@@ -17,7 +22,12 @@ export const AddVehicleModal: React.FC = () => {
   const [year, setYear] = useState<number>(2024);
   const [color, setColor] = useState('Trắng');
   const [transmission, setTransmission] = useState('Tự động');
-  const [selectedImage, setSelectedImage] = useState('/src/assets/images/car_toyota_vios_transparent.png');
+  const [vehicleImages, setVehicleImages] = useState<VehicleImagesValue>({
+    image: '',
+    interiorImage: '',
+    trunkImage: ''
+  });
+  const [isUploadingImages, setIsUploadingImages] = useState(false);
   const [featuresInput, setFeaturesInput] = useState('Màn hình Android, Camera hành trình, Cảm biến lùi');
   const [insuranceExpiry, setInsuranceExpiry] = useState('2027-12-31');
   const [registrationExpiry, setRegistrationExpiry] = useState('2028-06-30');
@@ -25,10 +35,19 @@ export const AddVehicleModal: React.FC = () => {
 
   if (!isAddVehicleOpen) return null;
 
+  const handleImageChange = (slot: VehicleImageSlotKey, url: string) => {
+    setVehicleImages((prev) => ({ ...prev, [slot]: url }));
+    if (error) setError('');
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
+    if (isUploadingImages) {
+      setError('Vui lòng chờ quá trình tải ảnh lên hoàn tất.');
+      return;
+    }
     if (!name.trim()) {
       setError('Vui lòng nhập tên xe');
       return;
@@ -43,6 +62,10 @@ export const AddVehicleModal: React.FC = () => {
     }
     if (currentOdometer < 0) {
       setError('Số km hiện tại không thể là số âm');
+      return;
+    }
+    if (!vehicleImages.image) {
+      setError('Vui lòng tải lên ít nhất Ảnh ngoại thất của xe');
       return;
     }
 
@@ -61,7 +84,9 @@ export const AddVehicleModal: React.FC = () => {
       dailyPrice,
       currentOdometer,
       fuelLevel,
-      image: selectedImage,
+      image: vehicleImages.image,
+      interiorImage: vehicleImages.interiorImage || undefined,
+      trunkImage: vehicleImages.trunkImage || undefined,
       year,
       color,
       transmission,
@@ -75,6 +100,10 @@ export const AddVehicleModal: React.FC = () => {
       notes: 'Xe mới thêm vào hệ thống'
     });
 
+    setName('');
+    setPlateNumber('');
+    setVehicleImages({ image: '', interiorImage: '', trunkImage: '' });
+    setError('');
     setIsAddVehicleOpen(false);
   };
 
@@ -115,7 +144,6 @@ export const AddVehicleModal: React.FC = () => {
                   setCategory('Sedan 5 chỗ');
                   setDailyPrice(750000);
                   setHourlyPrice(90000);
-                  setSelectedImage('/src/assets/images/car_toyota_vios_transparent.png');
                 }}
                 className={`p-3 rounded-xl border flex items-center justify-center gap-2 text-sm font-bold transition-all ${
                   type === 'car'
@@ -133,7 +161,6 @@ export const AddVehicleModal: React.FC = () => {
                   setCategory('Xe tay ga 110cc');
                   setDailyPrice(150000);
                   setHourlyPrice(25000);
-                  setSelectedImage('/src/assets/images/scooter_honda_vision_transparent.png');
                 }}
                 className={`p-3 rounded-xl border flex items-center justify-center gap-2 text-sm font-bold transition-all ${
                   type === 'motorbike'
@@ -287,45 +314,36 @@ export const AddVehicleModal: React.FC = () => {
             />
           </div>
 
-          {/* Photo Selection */}
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Hình ảnh đại diện phương tiện</label>
-            <div className="grid grid-cols-4 gap-2">
-              {[
-                { url: '/src/assets/images/car_toyota_vios_transparent.png', label: 'Toyota Vios' },
-                { url: '/src/assets/images/car_mitsubishi_xpander_transparent.png', label: 'Xpander 7 chỗ' },
-                { url: '/src/assets/images/scooter_honda_vision_transparent.png', label: 'Honda Vision' },
-                { url: '/src/assets/images/scooter_honda_airblade_transparent.png', label: 'Air Blade' }
-              ].map((img, idx) => (
-                <div
-                  key={idx}
-                  onClick={() => setSelectedImage(img.url)}
-                  className={`cursor-pointer rounded-lg overflow-hidden border-2 aspect-4/3 relative ${
-                    selectedImage === img.url ? 'border-blue-600 ring-2 ring-blue-500/30' : 'border-slate-200 opacity-70 hover:opacity-100'
-                  }`}
-                >
-                  <img src={img.url} alt={img.label} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
-                  <span className="absolute bottom-0 inset-x-0 bg-slate-900/70 text-white text-[9px] text-center font-bold py-0.5 truncate">
-                    {img.label}
-                  </span>
-                </div>
-              ))}
-            </div>
+          {/* Photo Upload to Supabase Storage */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-slate-700">
+              Hình ảnh phương tiện (tải trực tiếp từ máy tính hoặc điện thoại)
+            </label>
+            <VehicleImageUploadSlots
+              values={vehicleImages}
+              onChange={handleImageChange}
+              onUploadingChange={setIsUploadingImages}
+              onError={(msg) => setError(msg)}
+              onSuccess={(msg) => showToast(msg, 'success')}
+              requiredExterior
+            />
           </div>
 
           <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={() => setIsAddVehicleOpen(false)}
-              className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
+              className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
             >
               Hủy
             </button>
             <button
               type="submit"
-              className="px-5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm"
+              disabled={isUploadingImages}
+              className="px-5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 disabled:cursor-wait rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer"
             >
-              Lưu xe vào hệ thống
+              {isUploadingImages && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              <span>{isUploadingImages ? 'Đang tải ảnh...' : 'Lưu xe vào hệ thống'}</span>
             </button>
           </div>
         </form>
