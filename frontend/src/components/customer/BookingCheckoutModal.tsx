@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
+import { AnimatedNumber } from '../common/AnimatedNumber';
 import {
   X,
   CreditCard,
@@ -90,6 +91,13 @@ export const BookingCheckoutModal: React.FC = () => {
   } = useApp();
 
   const [step, setStep] = useState<'info' | 'payment' | 'success'>('info');
+  const [stepDirection, setStepDirection] = useState<1 | -1>(1);
+
+  const goToStep = (next: 'info' | 'payment' | 'success') => {
+    const order = { info: 0, payment: 1, success: 2 };
+    setStepDirection(order[next] >= order[step] ? 1 : -1);
+    setStep(next);
+  };
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
@@ -185,7 +193,7 @@ export const BookingCheckoutModal: React.FC = () => {
     activeCheckoutBooking.pickupLocation = specificAddress || activeCheckoutBooking.pickupLocation;
     activeCheckoutBooking.notes = notes;
 
-    setStep('payment');
+    goToStep('payment');
   };
 
   const handleSimulatePayment = () => {
@@ -199,7 +207,7 @@ export const BookingCheckoutModal: React.FC = () => {
       setIsProcessingPayment(false);
       if (success) {
         setConfirmedBookingId(activeCheckoutBooking.id);
-        setStep('success');
+        goToStep('success');
         showToast('Xác nhận đặt cọc thành công! Xe đã được giữ.', 'success');
       }
     }, 1200);
@@ -273,10 +281,19 @@ export const BookingCheckoutModal: React.FC = () => {
         </div>
 
         {/* Modal Body */}
-        <div className="p-5 sm:p-7 overflow-y-auto space-y-6 flex-1">
+        <div className="p-5 sm:p-7 overflow-y-auto overflow-x-hidden space-y-6 flex-1">
+          <AnimatePresence mode="wait" initial={false}>
           {/* STEP 1: INFORMATION */}
           {step === 'info' && (
-            <form onSubmit={handleProceedToPayment} className="space-y-6">
+            <motion.form
+              key="checkout-step-info"
+              initial={{ opacity: 0, x: stepDirection * 32 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: stepDirection * -32 }}
+              transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+              onSubmit={handleProceedToPayment}
+              className="space-y-6"
+            >
               {/* Selected Vehicle Summary Card */}
               <div className="p-4 rounded-2xl bg-slate-100/60 backdrop-blur-md border border-slate-200/60 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -301,9 +318,11 @@ export const BookingCheckoutModal: React.FC = () => {
 
                 <div className="sm:text-right border-t sm:border-t-0 pt-2 sm:pt-0 w-full sm:w-auto">
                   <span className="text-[11px] text-slate-500 block">{t('checkout.deposit_required')}</span>
-                  <span className="text-lg font-black text-sky-800 font-mono">
-                    {formatVND(activeCheckoutBooking.bookingDepositRequired)}
-                  </span>
+                  <AnimatedNumber
+                    value={activeCheckoutBooking.bookingDepositRequired}
+                    suffix=" đ"
+                    className="text-lg font-black text-sky-800 font-mono"
+                  />
                 </div>
               </div>
 
@@ -568,18 +587,25 @@ export const BookingCheckoutModal: React.FC = () => {
 
                 <button
                   type="submit"
-                  className="px-6 py-3 bg-gradient-to-r from-sky-600 via-cyan-600 to-teal-500 hover:from-sky-700 hover:via-cyan-700 hover:to-teal-600 active:scale-[0.98] text-white rounded-xl text-xs font-bold shadow-md shadow-sky-600/25 flex items-center gap-1.5 transition-all cursor-pointer"
+                  className="btn-sheen group px-6 py-3 bg-gradient-to-r from-sky-600 via-cyan-600 to-teal-500 hover:from-sky-700 hover:via-cyan-700 hover:to-teal-600 active:scale-[0.98] text-white rounded-xl text-xs font-bold shadow-md shadow-sky-600/25 flex items-center gap-1.5 transition-all cursor-pointer"
                 >
                   <span>{t('checkout.btn_proceed_pay')}</span>
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </button>
               </div>
-            </form>
+            </motion.form>
           )}
 
           {/* STEP 2: VIETQR PAYMENT */}
           {step === 'payment' && (
-            <div className="space-y-5">
+            <motion.div
+              key="checkout-step-payment"
+              initial={{ opacity: 0, x: stepDirection * 32 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: stepDirection * -32 }}
+              transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+              className="space-y-5"
+            >
               {/* Đồng hồ đếm ngược giữ xe 10 phút - Ocean Blue Pulse Bar */}
               <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-sky-50 via-cyan-50/60 to-white border border-sky-200/90 shadow-[0_2px_12px_rgba(14,165,233,0.08)] space-y-2.5">
                 <div className="flex items-center justify-between gap-3">
@@ -799,7 +825,7 @@ export const BookingCheckoutModal: React.FC = () => {
                 <button
                   onClick={handleSimulatePayment}
                   disabled={isProcessingPayment}
-                  className="w-full py-4 bg-gradient-to-r from-sky-600 via-cyan-600 to-teal-500 hover:from-sky-700 hover:via-cyan-700 hover:to-teal-600 active:scale-[0.98] disabled:opacity-75 disabled:cursor-wait text-white font-black text-sm sm:text-base rounded-2xl shadow-lg shadow-sky-600/30 transition-all flex items-center justify-center gap-2.5 cursor-pointer min-h-[52px]"
+                  className="btn-sheen w-full py-4 bg-gradient-to-r from-sky-600 via-cyan-600 to-teal-500 hover:from-sky-700 hover:via-cyan-700 hover:to-teal-600 active:scale-[0.98] disabled:opacity-75 disabled:cursor-wait text-white font-black text-sm sm:text-base rounded-2xl shadow-lg shadow-sky-600/30 transition-all flex items-center justify-center gap-2.5 cursor-pointer min-h-[52px]"
                 >
                   {isProcessingPayment ? (
                     <>
@@ -817,7 +843,7 @@ export const BookingCheckoutModal: React.FC = () => {
                 <div className="flex items-center justify-between pt-1">
                   <button
                     type="button"
-                    onClick={() => setStep('info')}
+                    onClick={() => goToStep('info')}
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-sky-700 cursor-pointer transition-colors"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
@@ -833,16 +859,58 @@ export const BookingCheckoutModal: React.FC = () => {
                   </button>
                 </div>
               </div>
-            </div>
+            </motion.div>
           )}
 
           {/* STEP 3: SUCCESS CONFIRMATION & DIGITAL RENTAL VOUCHER */}
           {step === 'success' && (
-            <div className="space-y-5 text-center">
-              {/* Top celebration badge & headline */}
+            <motion.div
+              key="checkout-step-success"
+              initial={{ opacity: 0, x: stepDirection * 32 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: stepDirection * -32 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="space-y-5 text-center"
+            >
+              {/* Top celebration badge & SVG stroke-draw checkmark */}
               <div className="space-y-2">
-                <div className="w-16 h-16 bg-gradient-to-tr from-emerald-500 to-teal-400 rounded-3xl flex items-center justify-center text-white mx-auto shadow-lg shadow-emerald-500/25 ring-4 ring-emerald-50 animate-in zoom-in-90">
-                  <CheckCircle2 className="w-9 h-9 stroke-[2.5]" />
+                <div className="relative w-16 h-16 mx-auto flex items-center justify-center">
+                  <motion.span
+                    initial={{ scale: 0.8, opacity: 0.65 }}
+                    animate={{ scale: 1.55, opacity: 0 }}
+                    transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+                    className="absolute inset-0 rounded-3xl bg-emerald-400/40 pointer-events-none"
+                  />
+                  <motion.div
+                    initial={{ scale: 0.6, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ type: 'spring', stiffness: 340, damping: 20 }}
+                    className="relative w-16 h-16 bg-gradient-to-tr from-emerald-500 to-teal-400 rounded-3xl flex items-center justify-center text-white shadow-lg shadow-emerald-500/25 ring-4 ring-emerald-50"
+                  >
+                    <svg viewBox="0 0 36 36" fill="none" className="w-9 h-9">
+                      <motion.circle
+                        cx="18"
+                        cy="18"
+                        r="14"
+                        stroke="white"
+                        strokeWidth="2.4"
+                        strokeOpacity="0.35"
+                        initial={{ pathLength: 0 }}
+                        animate={{ pathLength: 1 }}
+                        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                      />
+                      <motion.path
+                        d="M11 18.5L16 23.5L25.5 13"
+                        stroke="white"
+                        strokeWidth="3.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        initial={{ pathLength: 0 }}
+                        animate={{ pathLength: 1 }}
+                        transition={{ duration: 0.42, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                      />
+                    </svg>
+                  </motion.div>
                 </div>
                 <h3 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
                   Đặt cọc giữ xe thành công!
@@ -1032,7 +1100,7 @@ export const BookingCheckoutModal: React.FC = () => {
                     setCustomerTab('lookup');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className="w-full sm:flex-1 py-3.5 px-6 bg-gradient-to-r from-sky-600 via-cyan-600 to-teal-500 hover:from-sky-700 hover:via-cyan-700 hover:to-teal-600 active:scale-[0.98] text-white rounded-2xl text-xs sm:text-sm font-black shadow-lg shadow-sky-600/30 flex items-center justify-center gap-2 cursor-pointer transition-all min-h-[48px]"
+                  className="btn-sheen w-full sm:flex-1 py-3.5 px-6 bg-gradient-to-r from-sky-600 via-cyan-600 to-teal-500 hover:from-sky-700 hover:via-cyan-700 hover:to-teal-600 active:scale-[0.98] text-white rounded-2xl text-xs sm:text-sm font-black shadow-lg shadow-sky-600/30 flex items-center justify-center gap-2 cursor-pointer transition-all min-h-[48px]"
                 >
                   <Search className="w-4 h-4" />
                   <span>Tra cứu & Theo dõi trạng thái đơn hàng</span>
@@ -1050,8 +1118,9 @@ export const BookingCheckoutModal: React.FC = () => {
                   Về trang chủ
                 </button>
               </div>
-            </div>
+            </motion.div>
           )}
+          </AnimatePresence>
         </div>
       </motion.div>
 

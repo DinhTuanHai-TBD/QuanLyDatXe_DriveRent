@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import { HeroBannerSlider } from '../../components/customer/HeroBannerSlider';
 import { VehicleImageWithSkeleton } from './VehiclesCustomerView';
+import { VehicleCardSkeletonGrid } from '../../components/common/SkeletonLoaders';
 import {
   Car,
   Bike,
@@ -292,11 +293,15 @@ export const HomeCustomerView: React.FC = () => {
         </motion.div>
 
         {featuredVehicles.length === 0 ? (
-          <div className="py-12 text-center">
-            <p className="text-sm font-semibold text-rose-600">
-              Không thể kết nối với máy chủ, vui lòng thử lại sau
-            </p>
-          </div>
+          isSyncing ? (
+            <VehicleCardSkeletonGrid count={4} />
+          ) : (
+            <div className="py-12 text-center">
+              <p className="text-sm font-semibold text-rose-600">
+                Không thể kết nối với máy chủ, vui lòng thử lại sau
+              </p>
+            </div>
+          )
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {featuredVehicles.map((v, cardIdx) => {

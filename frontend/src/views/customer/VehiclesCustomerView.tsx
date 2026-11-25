@@ -41,11 +41,11 @@ export const VehicleImageWithSkeleton: React.FC<{
 
   return (
     <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
-      {/* Skeleton Shimmer khi ảnh đang được tải */}
+      {/* Skeleton Shimmer ánh sáng chạy ngang khi ảnh đang được tải */}
       {!loaded && !error && (
-        <div className="absolute inset-0 bg-gradient-to-r from-slate-100 via-slate-200/70 to-slate-100 animate-pulse flex flex-col items-center justify-center gap-2">
-          <Car className="w-9 h-9 text-slate-300 animate-pulse stroke-[1.5]" />
-          <div className="w-16 h-2 bg-slate-300/60 rounded-md animate-pulse" />
+        <div className="absolute inset-0 skeleton-shimmer flex flex-col items-center justify-center gap-2">
+          <Car className="w-9 h-9 text-sky-400/60 stroke-[1.5]" />
+          <div className="w-16 h-2 bg-white/60 rounded-md" />
         </div>
       )}
 
@@ -73,21 +73,21 @@ export const VehicleImageWithSkeleton: React.FC<{
   );
 };
 
-// Skeleton Card loader giả lập khi chuyển bộ lọc hoặc tải dữ liệu
+// Skeleton Card Shimmer khi đang tải dữ liệu danh sách xe
 const VehicleCardSkeleton: React.FC = () => (
-  <div className="bg-white rounded-2xl border-2 border-slate-200/80 shadow-2xs overflow-hidden flex flex-col justify-between p-3.5 space-y-3 animate-pulse">
-    <div className="h-40 sm:h-44 bg-slate-200/80 rounded-xl relative overflow-hidden flex items-center justify-center">
-      <Car className="w-8 h-8 text-slate-300" />
+  <div className="bg-white rounded-2xl border-2 border-sky-200/80 shadow-2xs overflow-hidden flex flex-col justify-between p-3.5 space-y-3">
+    <div className="h-40 sm:h-44 skeleton-shimmer rounded-xl relative overflow-hidden flex items-center justify-center">
+      <Car className="w-8 h-8 text-sky-400/60" />
     </div>
-    <div className="w-32 h-5 mx-auto bg-slate-200 rounded-md relative z-10" />
-    <div className="w-2/3 h-4 mx-auto bg-slate-200 rounded-md" />
+    <div className="w-3/4 h-5 skeleton-shimmer rounded-md" />
+    <div className="w-1/2 h-3.5 skeleton-shimmer rounded-md" />
     <div className="border-t border-slate-100 pt-2 grid grid-cols-2 gap-2">
-      <div className="h-3.5 bg-slate-100 rounded" />
-      <div className="h-3.5 bg-slate-100 rounded" />
-      <div className="h-3.5 bg-slate-100 rounded" />
-      <div className="h-3.5 bg-slate-100 rounded" />
+      <div className="h-4 skeleton-shimmer rounded" />
+      <div className="h-4 skeleton-shimmer rounded" />
+      <div className="h-4 skeleton-shimmer rounded" />
+      <div className="h-4 skeleton-shimmer rounded" />
     </div>
-    <div className="h-9 bg-slate-200 rounded-xl" />
+    <div className="h-9 skeleton-shimmer rounded-xl" />
   </div>
 );
 
@@ -978,8 +978,20 @@ export const VehiclesCustomerView: React.FC = () => {
 
         </section>
 
-        {/* Empty state nếu không có xe khả dụng */}
-        {displayVehicles.length === 0 && (
+        {/* Skeleton Shimmer khi đang tải dữ liệu hoặc Empty state nếu không có xe khả dụng */}
+        {displayVehicles.length === 0 && isSyncing && vehicles.length === 0 && (
+          <div
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5"
+            aria-busy="true"
+            aria-label="Đang tải danh sách xe"
+          >
+            {Array.from({ length: 8 }).map((_, idx) => (
+              <VehicleCardSkeleton key={idx} />
+            ))}
+          </div>
+        )}
+
+        {displayVehicles.length === 0 && !(isSyncing && vehicles.length === 0) && (
           <div className="py-16 text-center">
             <p className="text-sm font-semibold text-rose-600">
               Không thể kết nối với máy chủ, vui lòng thử lại sau

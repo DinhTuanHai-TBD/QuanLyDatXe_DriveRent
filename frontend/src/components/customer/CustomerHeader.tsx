@@ -529,27 +529,28 @@ export const CustomerHeader: React.FC = () => {
           </span>
         </button>
 
-        {/* Nút Hotline 24/7 (Rê chuột mở rộng hiện số) */}
+        {/* Nút Hotline nổi (2 vòng sóng lan tỏa mềm mại + rê chuột trượt mở số điện thoại) */}
         <div className="pointer-events-auto">
           <a
             href={`tel:${settings.hotline.replace(/\s+/g, '')}`}
             className="group relative flex items-center bg-white/95 hover:bg-white backdrop-blur-2xl border border-sky-300 hover:border-sky-500 rounded-full p-2 shadow-[0_8px_24px_rgba(2,132,199,0.2)] hover:shadow-[0_12px_32px_rgba(2,132,199,0.35)] transition-all duration-300 ease-out hover:scale-105 active:scale-95 cursor-pointer"
             title={`${t('nav.hotline_call_now')}: ${settings.hotline}`}
           >
-            {/* Hiệu ứng sóng âm phát sáng xung quanh icon */}
-            <span className="absolute left-2 w-11 h-11 rounded-full bg-sky-400/30 animate-ping pointer-events-none" />
+            {/* 2 vòng sóng xanh biển lan tỏa nhẹ nhàng, lệch nhịp */}
+            <span className="hotline-ripple absolute left-2 w-11 h-11 rounded-full bg-sky-400/35 pointer-events-none" />
+            <span className="hotline-ripple-delay absolute left-2 w-11 h-11 rounded-full bg-cyan-400/30 pointer-events-none" />
 
             {/* Icon điện thoại tròn màu xanh biển Nha Trang */}
-            <div className="relative z-10 w-11 h-11 rounded-full bg-sky-600 hover:bg-sky-700 text-white flex items-center justify-center shadow-md shadow-sky-600/30 shrink-0 transition-transform duration-300 group-hover:rotate-12">
-              <Phone className="w-5 h-5 animate-pulse" />
+            <div className="relative z-10 w-11 h-11 rounded-full bg-gradient-to-br from-sky-500 to-sky-700 group-hover:from-sky-600 group-hover:to-cyan-600 text-white flex items-center justify-center shadow-md shadow-sky-600/30 shrink-0 transition-transform duration-300 group-hover:rotate-12">
+              <Phone className="w-5 h-5" />
             </div>
 
-            {/* Ô số điện thoại: Tự động mở rộng mượt mà khi rê chuột vào */}
-            <div className="max-w-0 overflow-hidden opacity-0 group-hover:max-w-xs group-hover:opacity-100 group-hover:px-3 transition-all duration-300 ease-out whitespace-nowrap">
-              <p className="text-xs font-bold text-slate-600 uppercase tracking-wider leading-none mb-0.5">
+            {/* Ô số điện thoại: Trượt mở mượt mà khi rê chuột vào */}
+            <div className="max-w-0 overflow-hidden opacity-0 group-hover:max-w-[210px] group-hover:opacity-100 group-hover:pl-3 group-hover:pr-3.5 transition-all duration-300 ease-out whitespace-nowrap">
+              <p className="text-[11px] font-bold text-sky-700 uppercase tracking-wider leading-none mb-0.5">
                 {t('nav.hotline_floating')}
               </p>
-              <p className="text-sm font-black text-sky-900 font-mono tracking-tight leading-tight">
+              <p className="text-sm font-black text-slate-900 font-mono tracking-tight leading-tight">
                 {settings.hotline}
               </p>
             </div>

@@ -188,12 +188,68 @@ body.admin-bar header {
   transform: skewX(-18deg) translateX(340%);
 }
 
+/* =========================================================
+   SKELETON SHIMMER ÁNH SÁNG CHẠY NGANG KHI TẢI DỮ LIỆU
+   ========================================================= */
+@keyframes skeletonShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    #e2e8f0 0%,
+    #f1f5f9 42%,
+    #e0f2fe 50%,
+    #f1f5f9 58%,
+    #e2e8f0 100%
+  );
+  background-size: 220% 100%;
+  animation: skeletonShimmer 1.5s linear infinite;
+}
+
+/* =========================================================
+   HIỆU ỨNG VÒNG SÓNG MỀM CHO NÚT HOTLINE NỔI
+   ========================================================= */
+@keyframes hotlineRipple {
+  0% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  70% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+.hotline-ripple {
+  animation: hotlineRipple 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.hotline-ripple-delay {
+  animation: hotlineRipple 2.4s cubic-bezier(0.22, 1, 0.36, 1) 1.2s infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .btn-sheen::after {
     display: none !important;
   }
   .car-drive-lap,
-  .car-drive-lap .wheel-spinning {
+  .car-drive-lap .wheel-spinning,
+  .skeleton-shimmer,
+  .hotline-ripple,
+  .hotline-ripple-delay {
     animation: none !important;
   }
 }

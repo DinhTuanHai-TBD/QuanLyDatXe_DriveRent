@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import { formatVND, formatDateTime } from '../../utils/formatters';
 import { fetchBookingsFromApi } from '../../services/api';
+import { BookingLookupSkeleton } from '../../components/common/SkeletonLoaders';
 
 export const LookupBookingCustomerView: React.FC = () => {
   const {
@@ -58,6 +59,7 @@ export const LookupBookingCustomerView: React.FC = () => {
   // Khởi tạo null để hiển thị Empty State nếu chưa tra cứu, hoặc tải đơn đầu tiên nếu người dùng muốn
   const [selectedBooking, setSelectedBooking] = useState<OnlineBooking | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
   const [lastSearchedQuery, setLastSearchedQuery] = useState('');
 
   // Các đơn đặt xe thuộc về khách hàng đang đăng nhập (khớp theo SĐT)
@@ -105,6 +107,7 @@ export const LookupBookingCustomerView: React.FC = () => {
     const query = rawQuery.toLowerCase();
     const cleanPhone = query.replace(/\s+/g, '');
 
+    setIsSearching(true);
     let found = onlineBookings.find(
       (b) =>
         b.id.toLowerCase() === query ||
@@ -123,6 +126,7 @@ export const LookupBookingCustomerView: React.FC = () => {
         // Fallback to local state if API refresh fails
       }
     }
+    setIsSearching(false);
 
     setHasSearched(true);
     setLastSearchedQuery(rawQuery);
@@ -426,8 +430,11 @@ export const LookupBookingCustomerView: React.FC = () => {
         ) : null}
       </div>
 
+      {/* Skeleton Shimmer khi đang tra cứu dữ liệu đơn hàng */}
+      {isSearching && <BookingLookupSkeleton />}
+
       {/* Thông báo kết quả tra cứu khi mã sai hoặc không tồn tại */}
-      {hasSearched && !selectedBooking && (
+      {!isSearching && hasSearched && !selectedBooking && (
         <div className="bg-white rounded-3xl border-2 border-rose-300 p-8 sm:p-12 text-center shadow-sm space-y-3 animate-in fade-in print:hidden">
           <div className="w-14 h-14 mx-auto rounded-full bg-rose-50 border-2 border-rose-200 flex items-center justify-center text-rose-600">
             <AlertCircle className="w-7 h-7" />
@@ -452,7 +459,7 @@ export const LookupBookingCustomerView: React.FC = () => {
       {/* ========================================================================= */}
       {/* 2. NỘI DUNG CHÍNH: DASHBOARD HÀNH TRÌNH DU KHÁCH (KHI CÓ ĐƠN) */}
       {/* ========================================================================= */}
-      {selectedBooking && vehicle ? (
+      {!isSearching && selectedBooking && vehicle ? (
         <div className="space-y-8 animate-in fade-in duration-300">
           
           {/* ======================================================================= */}

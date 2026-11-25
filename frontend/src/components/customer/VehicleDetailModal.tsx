@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { Vehicle } from '../../types';
 import { useApp } from '../../context/AppContext';
+import { AnimatedNumber } from '../common/AnimatedNumber';
 import {
   X,
   Star,
@@ -340,20 +341,36 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
                       : 'bg-slate-950'
                   }`}
                 >
-                  <img
-                    src={activeItem.src}
-                    alt={`${vehicle.name} - ${activeItem.title}`}
-                    referrerPolicy="no-referrer"
-                    className={`w-full h-full transition-transform duration-500 group-hover:scale-105 ${
-                      activeItem.isCutout
-                        ? 'object-contain filter drop-shadow-[0_16px_28px_rgba(0,0,0,0.18)]'
-                        : 'object-cover'
-                    }`}
-                  />
-                  <div className="absolute top-3 left-3 flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/90 text-slate-800 shadow-md backdrop-blur-md border border-slate-200">
-                    <span className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse" />
-                    <span>{activeItem.title}</span>
-                  </div>
+                  <AnimatePresence mode="wait">
+                    <motion.img
+                      key={`gallery-main-${activePhotoIndex}-${activeItem.src}`}
+                      src={activeItem.src}
+                      alt={`${vehicle.name} - ${activeItem.title}`}
+                      referrerPolicy="no-referrer"
+                      initial={{ opacity: 0, scale: 0.98 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 1.015 }}
+                      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                      className={`w-full h-full transition-transform duration-500 group-hover:scale-105 ${
+                        activeItem.isCutout
+                          ? 'object-contain filter drop-shadow-[0_16px_28px_rgba(0,0,0,0.18)]'
+                          : 'object-cover'
+                      }`}
+                    />
+                  </AnimatePresence>
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={`gallery-badge-${activePhotoIndex}`}
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 4 }}
+                      transition={{ duration: 0.2 }}
+                      className="absolute top-3 left-3 flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/90 text-slate-800 shadow-md backdrop-blur-md border border-slate-200"
+                    >
+                      <span className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse" />
+                      <span>{activeItem.title}</span>
+                    </motion.div>
+                  </AnimatePresence>
                   <div className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-900/70 text-white backdrop-blur-xs">
                     {activePhotoIndex + 1} / {galleryItems.length}
                   </div>
@@ -810,7 +827,7 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
               <div className="bg-slate-50 rounded-xl p-3.5 space-y-2 text-xs border border-slate-100">
                 <div className="flex justify-between items-center text-slate-600">
                   <span>Đơn giá cơ bản ({activeDays} ngày x {dailyRate.toLocaleString('vi-VN')} đ):</span>
-                  <span className="font-bold text-slate-800">{baseRentalFee.toLocaleString('vi-VN')} đ</span>
+                  <AnimatedNumber value={baseRentalFee} suffix=" đ" className="font-bold text-slate-800" />
                 </div>
                 {addonFees > 0 && (
                   <div className="flex justify-between items-center text-sky-700">
@@ -826,7 +843,7 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
                 )}
                 <div className="pt-2 border-t border-slate-200 flex justify-between items-center text-sm font-black text-slate-900">
                   <span>Tổng tiền thuê ước tính:</span>
-                  <span className="text-base text-slate-900">{totalEstimatedFee.toLocaleString('vi-VN')} đ</span>
+                  <AnimatedNumber value={totalEstimatedFee} suffix=" đ" className="text-base text-slate-900" />
                 </div>
               </div>
 
@@ -841,7 +858,7 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
                     <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-sky-600 text-white">Giữ lịch 100%</span>
                   </div>
                   <div className="text-xl font-black text-sky-700">
-                    {depositRequired.toLocaleString('vi-VN')} đ
+                    <AnimatedNumber value={depositRequired} suffix=" đ" />
                   </div>
                   <p className="text-[11px] text-slate-500 leading-tight">
                     {vehicle.type === 'motorbike'
@@ -859,7 +876,7 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">Nhận chìa khóa</span>
                   </div>
                   <div className="text-xl font-black text-slate-800">
-                    {remainingAmountDue.toLocaleString('vi-VN')} đ
+                    <AnimatedNumber value={remainingAmountDue} suffix=" đ" />
                   </div>
                   <p className="text-[11px] text-slate-500 leading-tight">
                     Thanh toán trực tiếp bằng tiền mặt hoặc chuyển khoản QR sau khi kiểm tra xe.
@@ -1165,9 +1182,10 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
                   </span>
                 </div>
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-2xl sm:text-3xl font-black text-sky-700 tracking-tight">
-                    {durationTab === 'month' ? formattedPrice : depositRequired.toLocaleString('vi-VN')}
-                  </span>
+                  <AnimatedNumber
+                    value={durationTab === 'month' ? displayPrice : depositRequired}
+                    className="text-2xl sm:text-3xl font-black text-sky-700 tracking-tight"
+                  />
                   <span className="text-xs font-bold text-slate-600">
                     {durationTab === 'month' ? unitText : 'VNĐ'}
                   </span>
@@ -1177,9 +1195,11 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
               {/* Tóm tắt tổng chi phí dự kiến */}
               <div className="text-right sm:text-left text-[11px] font-medium text-slate-500">
                 <span className="hidden sm:inline">Tổng chi phí dự kiến: </span>
-                <span className="font-bold text-slate-800 sm:font-semibold sm:text-slate-600">
-                  {totalEstimatedFee.toLocaleString('vi-VN')} đ
-                </span>
+                <AnimatedNumber
+                  value={totalEstimatedFee}
+                  suffix=" đ"
+                  className="font-bold text-slate-800 sm:font-semibold sm:text-slate-600"
+                />
                 <span className="text-slate-400 block sm:inline sm:ml-1">
                   ({activeDays} ngày{addonFees > 0 ? ' + sân bay' : ''})
                 </span>
