@@ -22,6 +22,7 @@ import scooterAirBladeRealistic from '../../assets/images/scooter_airblade_reali
 
 interface SlideData {
   id: string;
+  matchKeywords: string[];
   topSublabel?: string;
   headlineMain: string;
   headlineSub: string;
@@ -43,10 +44,11 @@ interface SlideData {
 }
 
 export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ onExploreClick }) => {
-  const { t } = useApp();
+  const { t, vehicles } = useApp();
   const slides: SlideData[] = [
     {
       id: 'slide-vios',
+      matchKeywords: ['vios'],
       topSublabel: t('hero.top_sublabel'),
       headlineMain: t('hero.vios_title'),
       headlineSub: t('hero.vios_sub'),
@@ -68,6 +70,7 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
     },
     {
       id: 'slide-xpander',
+      matchKeywords: ['xpander'],
       topSublabel: t('hero.top_sublabel'),
       headlineMain: t('hero.xpander_title'),
       headlineSub: t('hero.xpander_sub'),
@@ -89,6 +92,7 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
     },
     {
       id: 'slide-vf8',
+      matchKeywords: ['vf8', 'vf 8'],
       topSublabel: t('hero.top_sublabel'),
       headlineMain: t('hero.vf8_title'),
       headlineSub: t('hero.vf8_sub'),
@@ -110,12 +114,13 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
     },
     {
       id: 'slide-mazda3',
+      matchKeywords: ['mazda 3', 'mazda3'],
       topSublabel: t('hero.top_sublabel'),
       headlineMain: t('hero.mazda3_title'),
       headlineSub: t('hero.mazda3_sub'),
       name: t('hero.mazda3_name'),
       category: t('hero.mazda3_category', 'Sedan 5 Chỗ Thể Thao Phong Cách'),
-      pricePerDay: 850000,
+      pricePerDay: 900000,
       pricePerHour: 110000,
       carImage: carMazda3Realistic,
       featuresInfo: {
@@ -131,6 +136,7 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
     },
     {
       id: 'slide-airblade',
+      matchKeywords: ['air blade', 'airblade'],
       topSublabel: t('hero.top_sublabel'),
       headlineMain: t('hero.airblade_title'),
       headlineSub: t('hero.airblade_sub'),
@@ -182,6 +188,10 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
   };
 
   const currentSlide = slides[currentIndex];
+  const matchedVehicle = vehicles.find((v) =>
+    currentSlide.matchKeywords.some((kw) => v.name.toLowerCase().includes(kw))
+  );
+  const displayDailyPrice = matchedVehicle ? matchedVehicle.dailyPrice : currentSlide.pricePerDay;
 
   return (
     <div
@@ -265,7 +275,7 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 backdrop-blur-2xl text-xs font-black text-slate-900 shadow-md border border-white/80">
                 <span>{currentSlide.name}</span>
                 <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
-                <span className="text-sky-700 font-extrabold">{formatVND(currentSlide.pricePerDay)}{t('home.per_day')}</span>
+                <span className="text-sky-700 font-extrabold">{formatVND(displayDailyPrice)}{t('home.per_day')}</span>
               </div>
               <button
                 type="button"
@@ -320,7 +330,7 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
 
             <div>
               <span className="text-xl font-black text-sky-900 font-mono tracking-tight block drop-shadow-xs">
-                {formatVND(currentSlide.pricePerDay)}
+                {formatVND(displayDailyPrice)}
                 <span className="text-xs text-slate-700 font-bold"> {t('home.per_day')}</span>
               </span>
             </div>
