@@ -142,9 +142,6 @@ export const HomeCustomerView: React.FC = () => {
         }`}
       >
         <div className="relative bg-white/95 backdrop-blur-xl rounded-3xl p-5 sm:p-7 text-slate-900 shadow-[0_24px_60px_-15px_rgba(2,132,199,0.22),0_4px_16px_rgba(0,0,0,0.08)] border-2 border-sky-300 transition-all overflow-hidden">
-          {/* Top coastal blue aura line */}
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-600 via-cyan-500 to-sky-700" />
-
           <form onSubmit={handleSearchSubmit} className="space-y-4 sm:space-y-5">
             {/* Header: Title with Live Ping Dot + Segmented Vehicle Chips */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b-2 border-sky-200">
