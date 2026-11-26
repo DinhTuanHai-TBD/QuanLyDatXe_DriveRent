@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import logoTransparent from '../../assets/images/logo_transparent.png';
 import nhaTrangCoastalBay from '../../assets/images/nha_trang_coastal_bay.jpg';
@@ -7,9 +8,9 @@ import carInteriorClean from '../../assets/images/car_interior_clean.jpg';
 import carRearTrunk from '../../assets/images/car_rear_trunk.jpg';
 import carVf8 from '../../assets/images/car_vinfast_vf8.webp';
 import carVf3 from '../../assets/images/car_vinfast_vf3.webp';
-import carCarnival from '../../assets/images/car_kia_carnival.jpg';
+import carCarnival from '../../assets/images/car_kia_carnival_transparent.png';
 import carMazda3 from '../../assets/images/car_mazda_3.png';
-import scooterSh from '../../assets/images/scooter_honda_sh.jpg';
+import scooterSh from '../../assets/images/scooter_honda_sh_transparent.png';
 import {
   Car,
   Bike,
@@ -201,10 +202,10 @@ export const AboutCustomerView: React.FC = () => {
                 setCustomerTab('vehicles');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="min-h-[44px] px-6 py-2.5 rounded-full bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-400 hover:to-cyan-400 text-white font-black text-xs sm:text-sm shadow-lg shadow-sky-500/25 transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+              className="btn-sheen group min-h-[44px] px-6 py-2.5 rounded-full bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-400 hover:to-cyan-400 text-white font-black text-xs sm:text-sm shadow-lg shadow-sky-500/25 transition-all flex items-center gap-2 cursor-pointer active:scale-95"
             >
               <span>Xem xe &bull; Đặt cọc giữ chỗ</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
             </button>
           </div>
         </div>
@@ -218,9 +219,13 @@ export const AboutCustomerView: React.FC = () => {
           {stats.map((s, idx) => {
             const Icon = s.icon;
             return (
-              <div
+              <motion.div
                 key={idx}
-                className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xl border-2 border-sky-100 hover:border-sky-300 shadow-[0_8px_30px_rgba(2,132,199,0.08)] hover:shadow-xl transition-all duration-300 flex flex-col justify-between group"
+                initial={{ opacity: 0, y: 22 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.45, delay: idx * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xl border-2 border-sky-100 hover:border-sky-300 shadow-[0_8px_30px_rgba(2,132,199,0.08)] hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group"
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
@@ -250,7 +255,7 @@ export const AboutCustomerView: React.FC = () => {
                   <CheckCircle2 className="w-4 h-4 text-sky-600 shrink-0" />
                   <span>Tiêu chuẩn vận hành DriveRent</span>
                 </div>
-              </div>
+              </motion.div>
             );
           })}
         </div>
@@ -363,9 +368,13 @@ export const AboutCustomerView: React.FC = () => {
           {inspectionSteps.map((step, idx) => {
             const Icon = step.icon;
             return (
-              <div
+              <motion.div
                 key={idx}
-                className="bg-white rounded-3xl border-2 border-sky-300 shadow-sm hover:shadow-xl hover:border-sky-500 transition-all duration-300 overflow-hidden flex flex-col justify-between group"
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.45, delay: idx * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                className="bg-white rounded-3xl border-2 border-sky-300 shadow-sm hover:shadow-xl hover:border-sky-500 hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col justify-between group"
               >
                 <div>
                   {/* Photo Area with Tag */}
@@ -409,7 +418,7 @@ export const AboutCustomerView: React.FC = () => {
                     <span>Nghiệm thu trước từng chuyến xe</span>
                   </div>
                 </div>
-              </div>
+              </motion.div>
             );
           })}
         </div>
@@ -438,10 +447,10 @@ export const AboutCustomerView: React.FC = () => {
               setCustomerTab('vehicles');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-slate-900 hover:bg-sky-700 text-white font-black text-xs transition-all cursor-pointer shadow-sm"
+            className="btn-sheen group inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-slate-900 hover:bg-sky-700 text-white font-black text-xs transition-all cursor-pointer shadow-sm"
           >
             <span>Xem chi tiết giá từng xe</span>
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
           </button>
         </div>
 
@@ -624,10 +633,10 @@ export const AboutCustomerView: React.FC = () => {
                 setCustomerTab('vehicles');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="min-h-[48px] px-6 py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-400 hover:to-cyan-400 text-white font-black text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer select-none active:scale-[0.98]"
+              className="btn-sheen group min-h-[48px] px-6 py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-400 hover:to-cyan-400 text-white font-black text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer select-none active:scale-[0.98]"
             >
               <span>Xem toàn bộ xe &amp; Đặt cọc</span>
-              <ArrowRight className="w-4 h-4 text-white" />
+              <ArrowRight className="w-4 h-4 text-white transition-transform duration-200 group-hover:translate-x-1" />
             </button>
           </div>
         </div>

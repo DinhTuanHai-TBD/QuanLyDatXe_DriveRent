@@ -472,6 +472,18 @@ export const CustomerHeader: React.FC = () => {
           </div>
         </div>
       )}
+      {/* Thanh tiến độ đọc trang mỏng xanh biển (Scroll Progress Bar) */}
+      <div
+        aria-hidden="true"
+        className={`h-[2.5px] w-full bg-transparent overflow-hidden transition-opacity duration-300 ${
+          scrollProgress > 0.5 ? 'opacity-100' : 'opacity-0'
+        }`}
+      >
+        <div
+          className="h-full bg-gradient-to-r from-sky-500 via-cyan-400 to-teal-400 transition-[width] duration-100 ease-out shadow-[0_0_8px_rgba(14,165,233,0.55)]"
+          style={{ width: `${scrollProgress}%` }}
+        />
+      </div>
       </header>
 
 

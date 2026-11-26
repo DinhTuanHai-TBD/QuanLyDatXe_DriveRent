@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import {
   Car,
@@ -343,11 +344,11 @@ export const GuideCustomerView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setCustomerTab('vehicles')}
-                  className="w-full sm:w-auto min-h-[42px] sm:min-h-[46px] px-5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-white hover:bg-sky-50 text-slate-900 font-black text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-[0.98]"
+                  className="btn-sheen group w-full sm:w-auto min-h-[42px] sm:min-h-[46px] px-5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-white hover:bg-sky-50 text-slate-900 font-black text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-[0.98]"
                 >
                   <Car className="w-4 h-4 text-sky-800" />
                   <span>Chọn xe &amp; Đặt ngay</span>
-                  <ArrowRight className="w-4 h-4 text-sky-800" />
+                  <ArrowRight className="w-4 h-4 text-sky-800 transition-transform duration-200 group-hover:translate-x-1" />
                 </button>
                 <a
                   href={`tel:${hotline.replace(/\s+/g, '')}`}
@@ -362,12 +363,16 @@ export const GuideCustomerView: React.FC = () => {
 
           {/* 4 ĐIỂM NHẤN DỊCH VỤ NẰM Ở ĐÁY MÀN HÌNH ĐẦU TIÊN (ĐỒNG BỘ 100% VỚI TRANG QUY ĐỊNH) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 lg:gap-4 mt-3 sm:mt-4 shrink-0">
-            {keyMetrics.map((item) => {
+            {keyMetrics.map((item, idx) => {
               const IconComp = item.icon;
               return (
-                <div
+                <motion.div
                   key={item.label}
-                  className="bg-white rounded-2xl sm:rounded-3xl border-2 border-slate-300 p-3.5 sm:p-4 lg:p-4.5 shadow-2xs hover:border-sky-400 hover:shadow-md transition-all flex flex-col justify-between gap-2 sm:gap-2.5"
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.42, delay: idx * 0.07, ease: [0.22, 1, 0.36, 1] }}
+                  className="bg-white rounded-2xl sm:rounded-3xl border-2 border-slate-300 p-3.5 sm:p-4 lg:p-4.5 shadow-2xs hover:border-sky-400 hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-2 sm:gap-2.5"
                 >
                   <div className="flex items-center justify-between gap-2.5">
                     <span className="text-base sm:text-xl lg:text-2xl font-black tracking-tight text-slate-900 leading-tight">
@@ -381,7 +386,7 @@ export const GuideCustomerView: React.FC = () => {
                     <h2 className="font-black text-xs sm:text-sm lg:text-[15px] text-slate-900 text-balance">{item.label}</h2>
                     <p className="text-xs lg:text-[13px] text-slate-600 leading-snug sm:leading-relaxed text-pretty">{item.sub}</p>
                   </div>
-                </div>
+                </motion.div>
               );
             })}
           </div>
@@ -412,12 +417,16 @@ export const GuideCustomerView: React.FC = () => {
             <div className="hidden lg:block absolute top-11 left-[12%] right-[12%] h-0.5 bg-sky-200 pointer-events-none" />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 relative z-10">
-              {rentalSteps.map((step) => {
+              {rentalSteps.map((step, idx) => {
                 const IconComp = step.icon;
                 return (
-                  <div
+                  <motion.div
                     key={step.num}
-                    className="bg-white rounded-3xl border-2 border-slate-300 hover:border-sky-400 p-6 shadow-2xs hover:shadow-md transition-all duration-200 flex flex-col justify-between space-y-5"
+                    initial={{ opacity: 0, y: 22 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.15 }}
+                    transition={{ duration: 0.45, delay: idx * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                    className="bg-white rounded-3xl border-2 border-slate-300 hover:border-sky-400 p-6 shadow-2xs hover:shadow-md hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between space-y-5"
                   >
                     <div className="space-y-4">
                       {/* Header số bước + con số thời gian phóng to */}
@@ -457,7 +466,7 @@ export const GuideCustomerView: React.FC = () => {
                         ))}
                       </ul>
                     </div>
-                  </div>
+                  </motion.div>
                 );
               })}
             </div>
@@ -495,14 +504,21 @@ export const GuideCustomerView: React.FC = () => {
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setActivePickupTab(tabId)}
-                    className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap transition-all cursor-pointer select-none ${
+                    className={`relative min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer select-none ${
                       isActive
-                        ? 'bg-sky-800 text-white shadow-xs'
+                        ? 'text-white'
                         : 'text-slate-700 hover:text-slate-900 hover:bg-white/70'
                     }`}
                   >
-                    <IconComp className="w-4 h-4 shrink-0" />
-                    <span>{tab.tabLabel}</span>
+                    {isActive && (
+                      <motion.span
+                        layoutId="guide-pickup-tab-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-xl bg-sky-800 shadow-xs"
+                      />
+                    )}
+                    <IconComp className="w-4 h-4 shrink-0 relative z-10" />
+                    <span className="relative z-10">{tab.tabLabel}</span>
                   </button>
                 );
               })}
@@ -510,7 +526,15 @@ export const GuideCustomerView: React.FC = () => {
           </div>
 
           {/* Nội dung Tab đang chọn (Layout 2 cột thoáng mắt, không lồng thẻ) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={`pickup-tab-${activePickupTab}`}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
+          >
             {/* Cột trái (7/12): Quy trình nhận tại điểm đang chọn */}
             <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-2xs flex flex-col justify-between space-y-6">
               <div className="space-y-4">
@@ -584,14 +608,15 @@ export const GuideCustomerView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setCustomerTab('vehicles')}
-                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-sky-800 hover:bg-sky-900 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
+                  className="btn-sheen group w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-sky-800 hover:bg-sky-900 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
                 >
                   <span>Đặt xe nhận tại {currentPickup.tabLabel}</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
                 </button>
               </div>
             </div>
-          </div>
+          </motion.div>
+          </AnimatePresence>
         </section>
 
         {/* ========================================================================= */}
@@ -621,12 +646,16 @@ export const GuideCustomerView: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {inspectionCards.map((item) => {
+              {inspectionCards.map((item, idx) => {
                 const IconComp = item.icon;
                 return (
-                  <div
+                  <motion.div
                     key={item.step}
-                    className="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-2xs space-y-3"
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.15 }}
+                    transition={{ duration: 0.42, delay: idx * 0.07, ease: [0.22, 1, 0.36, 1] }}
+                    className="bg-white rounded-3xl border border-slate-200/90 hover:border-sky-300 hover:shadow-md p-5 shadow-2xs space-y-3 transition-all"
                   >
                     <div className="flex items-center justify-between">
                       <div className="w-10 h-10 rounded-xl bg-sky-100 text-sky-800 flex items-center justify-center">
@@ -642,7 +671,7 @@ export const GuideCustomerView: React.FC = () => {
                     <p className="text-xs sm:text-sm text-slate-600 leading-[1.55] text-pretty">
                       {item.brief}
                     </p>
-                  </div>
+                  </motion.div>
                 );
               })}
             </div>
@@ -695,7 +724,7 @@ export const GuideCustomerView: React.FC = () => {
 
               <a
                 href={`tel:${hotline.replace(/\s+/g, '')}`}
-                className="w-full min-h-[48px] px-5 py-3 rounded-2xl bg-rose-700 hover:bg-rose-800 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs transition-all"
+                className="btn-sheen w-full min-h-[48px] px-5 py-3 rounded-2xl bg-rose-700 hover:bg-rose-800 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs transition-all"
               >
                 <PhoneCall className="w-4 h-4" />
                 <span>Gọi cứu hộ khẩn cấp: {hotline}</span>
@@ -756,16 +785,27 @@ export const GuideCustomerView: React.FC = () => {
                     />
                   </button>
 
+                  <AnimatePresence initial={false}>
                   {isOpen && (
-                    <div className="px-5 pb-5 pt-2 text-xs sm:text-sm text-slate-600 leading-[1.6] border-t border-slate-100 space-y-1">
-                      <p className="font-extrabold text-sky-900 max-w-[60ch] text-pretty">
-                        {faq.lead}
-                      </p>
-                      <p className="max-w-[60ch] text-pretty">
-                        {faq.detail}
-                      </p>
-                    </div>
+                    <motion.div
+                      key={`guide-faq-${idx}`}
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                      className="overflow-hidden"
+                    >
+                      <div className="px-5 pb-5 pt-2 text-xs sm:text-sm text-slate-600 leading-[1.6] border-t border-slate-100 space-y-1">
+                        <p className="font-extrabold text-sky-900 max-w-[60ch] text-pretty">
+                          {faq.lead}
+                        </p>
+                        <p className="max-w-[60ch] text-pretty">
+                          {faq.detail}
+                        </p>
+                      </div>
+                    </motion.div>
                   )}
+                  </AnimatePresence>
                 </div>
               );
             })}
@@ -788,11 +828,11 @@ export const GuideCustomerView: React.FC = () => {
             <button
               type="button"
               onClick={() => setCustomerTab('vehicles')}
-              className="min-h-[48px] px-6 py-3 rounded-2xl bg-white hover:bg-sky-50 text-slate-900 font-black text-xs sm:text-sm flex items-center gap-2 shadow-md transition-all cursor-pointer active:scale-[0.98]"
+              className="btn-sheen group min-h-[48px] px-6 py-3 rounded-2xl bg-white hover:bg-sky-50 text-slate-900 font-black text-xs sm:text-sm flex items-center gap-2 shadow-md transition-all cursor-pointer active:scale-[0.98]"
             >
               <Zap className="w-4 h-4 text-sky-800" />
               <span>Xem xe và đặt ngay</span>
-              <ArrowRight className="w-4 h-4 text-sky-800" />
+              <ArrowRight className="w-4 h-4 text-sky-800 transition-transform duration-200 group-hover:translate-x-1" />
             </button>
           </div>
         </section>
@@ -802,16 +842,26 @@ export const GuideCustomerView: React.FC = () => {
       {/* ========================================================================= */}
       {/* MODAL PROGRESSIVE DISCLOSURE (CHI TIẾT CHECKLIST 360° / AN TOÀN SỰ CỐ)    */}
       {/* ========================================================================= */}
+      <AnimatePresence>
       {activeModal && (
-        <div
+        <motion.div
+          key="guide-modal-bg"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
           className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
           onClick={() => setActiveModal(null)}
           role="dialog"
           aria-modal="true"
           aria-labelledby="guide-detail-modal-title"
         >
-          <div
-            className="max-w-2xl w-full bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94, y: 16 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 10 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+            className="max-w-2xl w-full bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-4">
@@ -884,9 +934,10 @@ export const GuideCustomerView: React.FC = () => {
                 Đã hiểu
               </button>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 };

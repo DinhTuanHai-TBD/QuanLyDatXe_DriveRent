@@ -4,7 +4,7 @@
  */
 
 import React, { useState } from 'react';
-import { MotionConfig } from 'motion/react';
+import { MotionConfig, AnimatePresence, motion } from 'motion/react';
 import { AppProvider, useApp } from './context/AppContext';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
@@ -64,14 +64,24 @@ const MainLayout: React.FC = () => {
         <CustomerHeader />
 
         <main className={`flex-1 relative z-10 ${customerTab !== 'home' ? 'pt-24' : ''}`}>
-          {customerTab === 'home' && <HomeCustomerView />}
-          {customerTab === 'about' && <AboutCustomerView />}
-          {customerTab === 'vehicles' && <VehiclesCustomerView />}
-          {customerTab === 'vehicle_detail' && <VehicleDetailCustomerView />}
-          {customerTab === 'guide' && <GuideCustomerView />}
-          {customerTab === 'regulations' && <RegulationsCustomerView />}
-          {customerTab === 'lookup' && <LookupBookingCustomerView />}
-          {customerTab === 'contact' && <ContactCustomerView />}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={customerTab}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {customerTab === 'home' && <HomeCustomerView />}
+              {customerTab === 'about' && <AboutCustomerView />}
+              {customerTab === 'vehicles' && <VehiclesCustomerView />}
+              {customerTab === 'vehicle_detail' && <VehicleDetailCustomerView />}
+              {customerTab === 'guide' && <GuideCustomerView />}
+              {customerTab === 'regulations' && <RegulationsCustomerView />}
+              {customerTab === 'lookup' && <LookupBookingCustomerView />}
+              {customerTab === 'contact' && <ContactCustomerView />}
+            </motion.div>
+          </AnimatePresence>
         </main>
 
         <CustomerFooter />

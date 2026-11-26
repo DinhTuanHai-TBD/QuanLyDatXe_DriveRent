@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import {
   ShieldCheck,
@@ -651,12 +652,16 @@ export const RegulationsCustomerView: React.FC = () => {
 
           {/* 4 ĐIỂM NHẤN DỊCH VỤ NẰM Ở ĐÁY MÀN HÌNH ĐẦU TIÊN (RỘNG RÃI, THOÁNG ĐÃNG, KHÔNG TRÀN CHỮ) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 lg:gap-4 mt-3 sm:mt-4 shrink-0">
-            {KEY_COMMITMENTS.map((item) => {
+            {KEY_COMMITMENTS.map((item, idx) => {
               const Icon = item.icon;
               return (
-                <div
+                <motion.div
                   key={item.label}
-                  className="bg-white rounded-2xl sm:rounded-3xl border-2 border-slate-300 p-3.5 sm:p-4 lg:p-4.5 shadow-2xs hover:border-sky-400 hover:shadow-md transition-all flex flex-col justify-between gap-2 sm:gap-2.5"
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.42, delay: idx * 0.07, ease: [0.22, 1, 0.36, 1] }}
+                  className="bg-white rounded-2xl sm:rounded-3xl border-2 border-slate-300 p-3.5 sm:p-4 lg:p-4.5 shadow-2xs hover:border-sky-400 hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-2 sm:gap-2.5"
                 >
                   <div className="flex items-center justify-between gap-2.5">
                     <span className="text-base sm:text-xl lg:text-2xl font-black tracking-tight text-slate-900 leading-tight">
@@ -670,7 +675,7 @@ export const RegulationsCustomerView: React.FC = () => {
                     <h2 className="font-black text-xs sm:text-sm lg:text-[15px] text-slate-900 text-balance">{item.label}</h2>
                     <p className="text-xs lg:text-[13px] text-slate-600 leading-snug sm:leading-relaxed text-pretty">{item.sub}</p>
                   </div>
-                </div>
+                </motion.div>
               );
             })}
           </div>
@@ -700,7 +705,13 @@ export const RegulationsCustomerView: React.FC = () => {
           </div>
 
           {/* Thanh chọn 2 bước */}
-          <div className="bg-white rounded-2xl sm:rounded-3xl border-2 border-slate-300 p-4 sm:p-7 shadow-2xs space-y-5 sm:space-y-6">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.12 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="bg-white rounded-2xl sm:rounded-3xl border-2 border-slate-300 p-4 sm:p-7 shadow-2xs space-y-5 sm:space-y-6"
+          >
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
               {/* Bước 1: Chọn loại xe */}
               <div className="lg:col-span-5 space-y-2 sm:space-y-3">
@@ -792,7 +803,15 @@ export const RegulationsCustomerView: React.FC = () => {
             </div>
 
             {/* Kết quả tức thì phẳng */}
-            <div className="pt-4 sm:pt-6 border-t border-slate-200 space-y-4 sm:space-y-5">
+            <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={`verdict-${selectedVehicleType}-${selectedCountry.id}`}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="pt-4 sm:pt-6 border-t border-slate-200 space-y-4 sm:space-y-5"
+            >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className="text-2xl sm:text-3xl shrink-0">{selectedCountry.flag}</span>
@@ -866,14 +885,15 @@ export const RegulationsCustomerView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setCustomerTab('vehicles')}
-                  className="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-sky-50 text-slate-800 hover:text-sky-900 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-all self-start sm:self-auto"
+                  className="group min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-sky-50 text-slate-800 hover:text-sky-900 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-all self-start sm:self-auto"
                 >
                   <span>Xem xe thực tế</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
                 </button>
               </div>
-            </div>
-          </div>
+            </motion.div>
+            </AnimatePresence>
+          </motion.div>
         </section>
 
         {/* ===================================================================== */}
@@ -890,54 +910,44 @@ export const RegulationsCustomerView: React.FC = () => {
               </p>
             </div>
 
-            {/* 3 Tabs Progressive Disclosure */}
+            {/* 3 Tabs Progressive Disclosure (Sliding Pill) */}
             <div
               role="tablist"
               aria-label="Danh mục điều khoản và phụ phí"
               className="w-full sm:w-auto grid grid-cols-3 sm:inline-flex p-1 sm:p-1.5 rounded-xl sm:rounded-2xl bg-slate-200/70 gap-1 self-start md:self-auto"
             >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeInfoTab === 'terms'}
-                onClick={() => setActiveInfoTab('terms')}
-                className={`min-h-[40px] sm:min-h-[44px] px-1.5 sm:px-4 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer text-center ${
-                  activeInfoTab === 'terms'
-                    ? 'bg-sky-800 text-white shadow-xs'
-                    : 'text-slate-700 hover:text-slate-900 hover:bg-white/70'
-                }`}
-              >
-                <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                <span>Điều khoản</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeInfoTab === 'fees'}
-                onClick={() => setActiveInfoTab('fees')}
-                className={`min-h-[40px] sm:min-h-[44px] px-1.5 sm:px-4 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer text-center ${
-                  activeInfoTab === 'fees'
-                    ? 'bg-sky-800 text-white shadow-xs'
-                    : 'text-slate-700 hover:text-slate-900 hover:bg-white/70'
-                }`}
-              >
-                <Receipt className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                <span>Phụ phí</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeInfoTab === 'faq'}
-                onClick={() => setActiveInfoTab('faq')}
-                className={`min-h-[40px] sm:min-h-[44px] px-1.5 sm:px-4 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer text-center ${
-                  activeInfoTab === 'faq'
-                    ? 'bg-sky-800 text-white shadow-xs'
-                    : 'text-slate-700 hover:text-slate-900 hover:bg-white/70'
-                }`}
-              >
-                <HelpCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                <span>FAQ</span>
-              </button>
+              {(
+                [
+                  { id: 'terms' as const, label: 'Điều khoản', icon: FileText },
+                  { id: 'fees' as const, label: 'Phụ phí', icon: Receipt },
+                  { id: 'faq' as const, label: 'FAQ', icon: HelpCircle }
+                ]
+              ).map((tab) => {
+                const TabIcon = tab.icon;
+                const isActive = activeInfoTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActiveInfoTab(tab.id)}
+                    className={`relative min-h-[40px] sm:min-h-[44px] px-1.5 sm:px-4 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer text-center ${
+                      isActive ? 'text-white' : 'text-slate-700 hover:text-slate-900 hover:bg-white/70'
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="regulations-info-tab-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-lg sm:rounded-xl bg-sky-800 shadow-xs"
+                      />
+                    )}
+                    <TabIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 relative z-10" />
+                    <span className="relative z-10">{tab.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -984,7 +994,16 @@ export const RegulationsCustomerView: React.FC = () => {
                       />
                     </button>
 
+                    <AnimatePresence initial={false}>
                     {isOpen && (
+                      <motion.div
+                        key={`policy-acc-${item.id}`}
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                        className="overflow-hidden"
+                      >
                       <div className="px-4 pb-4 pt-2 sm:px-5 sm:pb-5 sm:pt-3 border-t border-slate-100 space-y-2.5 sm:space-y-3">
                         <ul className="space-y-2 sm:space-y-2.5 max-w-[60ch]">
                           {item.bullets.map((b, bIdx) => (
@@ -1047,7 +1066,9 @@ export const RegulationsCustomerView: React.FC = () => {
                           </div>
                         )}
                       </div>
+                      </motion.div>
                     )}
+                    </AnimatePresence>
                   </div>
                 );
               })}
@@ -1107,11 +1128,22 @@ export const RegulationsCustomerView: React.FC = () => {
                         }`}
                       />
                     </button>
+                    <AnimatePresence initial={false}>
                     {isOpen && (
-                      <div className="px-4 pb-4 pt-1 sm:px-5 sm:pb-5 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100">
-                        {faq.a}
-                      </div>
+                      <motion.div
+                        key={`reg-faq-${idx}`}
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                        className="overflow-hidden"
+                      >
+                        <div className="px-4 pb-4 pt-2 sm:px-5 sm:pb-5 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100">
+                          {faq.a}
+                        </div>
+                      </motion.div>
                     )}
+                    </AnimatePresence>
                   </div>
                 );
               })}
@@ -1146,10 +1178,10 @@ export const RegulationsCustomerView: React.FC = () => {
             <button
               type="button"
               onClick={() => setCustomerTab('vehicles')}
-              className="w-full sm:w-auto min-h-[44px] sm:min-h-[48px] px-6 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-white hover:bg-sky-50 text-slate-900 font-black text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="btn-sheen group w-full sm:w-auto min-h-[44px] sm:min-h-[48px] px-6 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-white hover:bg-sky-50 text-slate-900 font-black text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>Xem xe và đặt ngay</span>
-              <ArrowRight className="w-4 h-4 text-sky-800" />
+              <ArrowRight className="w-4 h-4 text-sky-800 transition-transform duration-200 group-hover:translate-x-1" />
             </button>
           </div>
         </section>
@@ -1158,14 +1190,24 @@ export const RegulationsCustomerView: React.FC = () => {
       {/* ===================================================================== */}
       {/* MODAL 1: CHỌN TẤT CẢ QUỐC GIA                                         */}
       {/* ===================================================================== */}
+      <AnimatePresence>
       {showCountryModal && (
-        <div
+        <motion.div
+          key="country-modal-bg"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
           role="dialog"
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center p-3.5 sm:p-4 bg-slate-950/70 backdrop-blur-xs"
           onClick={() => setShowCountryModal(false)}
         >
-          <div
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94, y: 16 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 10 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 30 }}
             className="bg-white rounded-2xl sm:rounded-3xl border border-sky-200 shadow-2xl w-full max-w-xl max-h-[85vh] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
@@ -1227,21 +1269,32 @@ export const RegulationsCustomerView: React.FC = () => {
                 );
               })}
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* ===================================================================== */}
       {/* MODAL 2: SO SÁNH THUÊ XE TRUYỀN THỐNG VS DRIVERENT                    */}
       {/* ===================================================================== */}
+      <AnimatePresence>
       {showCompareModal && (
-        <div
+        <motion.div
+          key="compare-modal-bg"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
           role="dialog"
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center p-3.5 sm:p-4 bg-slate-950/70 backdrop-blur-xs"
           onClick={() => setShowCompareModal(false)}
         >
-          <div
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94, y: 16 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 10 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 30 }}
             className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xl w-full max-w-2xl overflow-hidden max-h-[85vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
@@ -1280,21 +1333,32 @@ export const RegulationsCustomerView: React.FC = () => {
                 </div>
               ))}
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* ===================================================================== */}
       {/* MODAL 3: CĂN CỨ PHÁP LÝ CHI TIẾT                                      */}
       {/* ===================================================================== */}
+      <AnimatePresence>
       {showLegalModal && (
-        <div
+        <motion.div
+          key="legal-modal-bg"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
           role="dialog"
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center p-3.5 sm:p-4 bg-slate-950/70 backdrop-blur-xs"
           onClick={() => setShowLegalModal(false)}
         >
-          <div
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94, y: 16 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 10 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 30 }}
             className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xl w-full max-w-xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
@@ -1332,9 +1396,10 @@ export const RegulationsCustomerView: React.FC = () => {
                 </li>
               </ul>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 };

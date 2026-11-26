@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import {
   MapPin,
@@ -321,12 +322,16 @@ export const ContactCustomerView: React.FC = () => {
 
           {/* 4 ĐIỂM NHẤN DỊCH VỤ NẰM Ở ĐÁY MÀN HÌNH ĐẦU TIÊN (ĐỒNG BỘ 100% VỚI TRANG QUY ĐỊNH) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 lg:gap-4 mt-3 sm:mt-4 shrink-0">
-            {contactMetrics.map((item) => {
+            {contactMetrics.map((item, idx) => {
               const IconComp = item.icon;
               return (
-                <div
+                <motion.div
                   key={item.label}
-                  className="bg-white rounded-2xl sm:rounded-3xl border-2 border-slate-300 p-3.5 sm:p-4 lg:p-4.5 shadow-2xs hover:border-sky-400 hover:shadow-md transition-all flex flex-col justify-between gap-2 sm:gap-2.5"
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.42, delay: idx * 0.07, ease: [0.22, 1, 0.36, 1] }}
+                  className="bg-white rounded-2xl sm:rounded-3xl border-2 border-slate-300 p-3.5 sm:p-4 lg:p-4.5 shadow-2xs hover:border-sky-400 hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-2 sm:gap-2.5"
                 >
                   <div className="flex items-center justify-between gap-2.5">
                     <span className="text-base sm:text-xl lg:text-2xl font-black tracking-tight text-slate-900 leading-tight">
@@ -340,7 +345,7 @@ export const ContactCustomerView: React.FC = () => {
                     <h2 className="font-black text-xs sm:text-sm lg:text-[15px] text-slate-900 text-balance">{item.label}</h2>
                     <p className="text-xs lg:text-[13px] text-slate-600 leading-snug sm:leading-relaxed text-pretty">{item.sub}</p>
                   </div>
-                </div>
+                </motion.div>
               );
             })}
           </div>
@@ -366,7 +371,13 @@ export const ContactCustomerView: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Kênh 1: Tổng đài SOS 24/7 */}
-            <div className="bg-white rounded-3xl border-2 border-rose-200 p-6 shadow-2xs flex flex-col justify-between space-y-5">
+            <motion.div
+              initial={{ opacity: 0, y: 22 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.44, delay: 0, ease: [0.22, 1, 0.36, 1] }}
+              className="bg-white rounded-3xl border-2 border-rose-200 hover:border-rose-400 hover:shadow-md p-6 shadow-2xs flex flex-col justify-between space-y-5 transition-all"
+            >
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
@@ -394,15 +405,21 @@ export const ContactCustomerView: React.FC = () => {
 
               <a
                 href={`tel:${hotline.replace(/\s+/g, '')}`}
-                className="min-h-[52px] px-4 py-3 rounded-2xl bg-rose-700 hover:bg-rose-800 text-white text-center font-black transition-all shadow-xs flex items-center justify-center gap-2"
+                className="btn-sheen min-h-[52px] px-4 py-3 rounded-2xl bg-rose-700 hover:bg-rose-800 text-white text-center font-black transition-all shadow-xs flex items-center justify-center gap-2"
               >
                 <PhoneCall className="w-4 h-4 shrink-0" />
                 <span className="text-lg font-mono tracking-tight tabular-nums">{hotline}</span>
               </a>
-            </div>
+            </motion.div>
 
             {/* Kênh 2: Zalo OA & WhatsApp */}
-            <div className="bg-white rounded-3xl border-2 border-slate-300 hover:border-sky-400 p-6 shadow-2xs flex flex-col justify-between space-y-5 transition-all">
+            <motion.div
+              initial={{ opacity: 0, y: 22 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.44, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+              className="bg-white rounded-3xl border-2 border-slate-300 hover:border-sky-400 hover:shadow-md p-6 shadow-2xs flex flex-col justify-between space-y-5 transition-all"
+            >
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
@@ -448,10 +465,16 @@ export const ContactCustomerView: React.FC = () => {
                   <span>WhatsApp</span>
                 </a>
               </div>
-            </div>
+            </motion.div>
 
             {/* Kênh 3: Hợp đồng doanh nghiệp & VAT */}
-            <div className="bg-white rounded-3xl border-2 border-slate-300 hover:border-sky-400 p-6 shadow-2xs flex flex-col justify-between space-y-5 transition-all">
+            <motion.div
+              initial={{ opacity: 0, y: 22 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.44, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              className="bg-white rounded-3xl border-2 border-slate-300 hover:border-sky-400 hover:shadow-md p-6 shadow-2xs flex flex-col justify-between space-y-5 transition-all"
+            >
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
@@ -484,7 +507,7 @@ export const ContactCustomerView: React.FC = () => {
                 <Mail className="w-4 h-4 shrink-0" />
                 <span className="truncate">{email}</span>
               </a>
-            </div>
+            </motion.div>
           </div>
         </section>
 
@@ -518,14 +541,21 @@ export const ContactCustomerView: React.FC = () => {
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setSelectedStation(st.id)}
-                    className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap transition-all cursor-pointer select-none ${
+                    className={`relative min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer select-none ${
                       isActive
-                        ? 'bg-sky-800 text-white shadow-xs'
+                        ? 'text-white'
                         : 'text-slate-700 hover:text-slate-900 hover:bg-white/70'
                     }`}
                   >
-                    <IconComp className="w-4 h-4 shrink-0" />
-                    <span>{st.tabLabel}</span>
+                    {isActive && (
+                      <motion.span
+                        layoutId="contact-station-tab-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-xl bg-sky-800 shadow-xs"
+                      />
+                    )}
+                    <IconComp className="w-4 h-4 shrink-0 relative z-10" />
+                    <span className="relative z-10">{st.tabLabel}</span>
                   </button>
                 );
               })}
@@ -583,7 +613,7 @@ export const ContactCustomerView: React.FC = () => {
                   href={activeStationData.directionsUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex-1 min-h-[48px] px-4 py-2.5 rounded-xl bg-sky-800 hover:bg-sky-900 text-white text-xs sm:text-sm font-black flex items-center justify-center gap-2 transition-all shadow-xs"
+                  className="btn-sheen flex-1 min-h-[48px] px-4 py-2.5 rounded-xl bg-sky-800 hover:bg-sky-900 text-white text-xs sm:text-sm font-black flex items-center justify-center gap-2 transition-all shadow-xs"
                 >
                   <Navigation className="w-4 h-4" />
                   <span>Chỉ đường Google Maps</span>
@@ -839,7 +869,7 @@ export const ContactCustomerView: React.FC = () => {
 
                   <button
                     type="submit"
-                    className="w-full min-h-[48px] py-3 bg-sky-800 hover:bg-sky-900 text-white font-black text-xs sm:text-sm rounded-2xl shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-[0.99]"
+                    className="btn-sheen w-full min-h-[48px] py-3 bg-sky-800 hover:bg-sky-900 text-white font-black text-xs sm:text-sm rounded-2xl shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-[0.99]"
                   >
                     <Send className="w-4 h-4" />
                     <span>Gửi yêu cầu điều phối ngay</span>
@@ -891,12 +921,23 @@ export const ContactCustomerView: React.FC = () => {
                       }`}
                     />
                   </button>
+                  <AnimatePresence initial={false}>
                   {isOpen && (
-                    <div className="px-5 pb-5 pt-2 text-xs sm:text-sm text-slate-600 leading-[1.6] border-t border-slate-100 space-y-1">
-                      <p className="font-extrabold text-sky-900 text-pretty">{faq.lead}</p>
-                      <p className="text-pretty">{faq.detail}</p>
-                    </div>
+                    <motion.div
+                      key={`contact-faq-${idx}`}
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                      className="overflow-hidden"
+                    >
+                      <div className="px-5 pb-5 pt-2 text-xs sm:text-sm text-slate-600 leading-[1.6] border-t border-slate-100 space-y-1">
+                        <p className="font-extrabold text-sky-900 text-pretty">{faq.lead}</p>
+                        <p className="text-pretty">{faq.detail}</p>
+                      </div>
+                    </motion.div>
                   )}
+                  </AnimatePresence>
                 </div>
               );
             })}

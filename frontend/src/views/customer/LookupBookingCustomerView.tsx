@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { motion } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import { OnlineBooking } from '../../types';
 import {
@@ -348,7 +349,7 @@ export const LookupBookingCustomerView: React.FC = () => {
             </div>
             <button
               type="submit"
-              className="min-h-[48px] px-6 py-3 bg-sky-700 hover:bg-sky-800 active:scale-[0.98] text-white font-black text-xs sm:text-sm rounded-2xl shadow-md shadow-sky-800/20 transition-all cursor-pointer shrink-0 select-none flex items-center justify-center gap-2"
+              className="btn-sheen min-h-[48px] px-6 py-3 bg-sky-700 hover:bg-sky-800 active:scale-[0.98] text-white font-black text-xs sm:text-sm rounded-2xl shadow-md shadow-sky-800/20 transition-all cursor-pointer shrink-0 select-none flex items-center justify-center gap-2"
             >
               <Search className="w-4 h-4" />
               <span>{t('lookup.btn_search', 'Tra cứu ngay')}</span>
@@ -435,7 +436,12 @@ export const LookupBookingCustomerView: React.FC = () => {
 
       {/* Thông báo kết quả tra cứu khi mã sai hoặc không tồn tại */}
       {!isSearching && hasSearched && !selectedBooking && (
-        <div className="bg-white rounded-3xl border-2 border-rose-300 p-8 sm:p-12 text-center shadow-sm space-y-3 animate-in fade-in print:hidden">
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+          className="bg-white rounded-3xl border-2 border-rose-300 p-8 sm:p-12 text-center shadow-sm space-y-3 print:hidden"
+        >
           <div className="w-14 h-14 mx-auto rounded-full bg-rose-50 border-2 border-rose-200 flex items-center justify-center text-rose-600">
             <AlertCircle className="w-7 h-7" />
           </div>
@@ -453,7 +459,7 @@ export const LookupBookingCustomerView: React.FC = () => {
           <p className="text-xs text-slate-500 font-medium max-w-md mx-auto">
             Vui lòng kiểm tra lại mã đơn đặt chỗ hoặc số điện thoại đã dùng khi đặt xe, hoặc liên hệ <strong className="text-sky-700 font-bold">{hotline}</strong> để được hỗ trợ.
           </p>
-        </div>
+        </motion.div>
       )}
 
       {/* ========================================================================= */}
