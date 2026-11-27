@@ -487,8 +487,8 @@ export const CustomerHeader: React.FC = () => {
       </header>
 
 
-      {/* 2. CỤM TIỆN ÍCH NỔI GÓC PHẢI MÀN HÌNH (SCROLL TO TOP & HOTLINE 24/7) */}
-      <aside aria-label="Floating Actions" className="fixed bottom-4 right-3 sm:bottom-6 sm:right-6 z-40 select-none flex flex-col items-end gap-2.5 sm:gap-3 pointer-events-none">
+      {/* 2. CỤM TIỆN ÍCH NỔI GÓC PHẢI MÀN HÌNH (SCROLL TO TOP & HOTLINE) */}
+      <aside aria-label="Floating Actions" className="fixed bottom-20 right-3 sm:bottom-6 sm:right-6 z-40 select-none flex flex-col items-end gap-2.5 sm:gap-3 pointer-events-none">
         
         {/* Nút Cuộn Lên Đầu Trang (Tự động hiển thị khi lướt xuống > 280px) */}
         <button

@@ -280,6 +280,61 @@ export const BookingCheckoutModal: React.FC = () => {
           </button>
         </div>
 
+        {/* Thanh Stepper 3 bước trực quan: Thông tin -> Thanh toán cọc -> Vé điện tử */}
+        <div className="px-5 sm:px-7 py-3 bg-slate-50/90 border-b border-slate-200/80 shrink-0">
+          <ol className="flex items-center justify-between gap-2 max-w-lg mx-auto" aria-label="Tiến trình đặt xe">
+            {(
+              [
+                { id: 'info' as const, num: 1, label: 'Thông tin' },
+                { id: 'payment' as const, num: 2, label: 'Thanh toán cọc' },
+                { id: 'success' as const, num: 3, label: 'Vé điện tử' }
+              ]
+            ).map((item, idx) => {
+              const stepOrder = { info: 0, payment: 1, success: 2 };
+              const currentIdx = stepOrder[step];
+              const isCompleted = currentIdx > idx;
+              const isCurrent = currentIdx === idx;
+              return (
+                <React.Fragment key={item.id}>
+                  <li className="flex items-center gap-2 shrink-0">
+                    <span
+                      className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full text-[11px] sm:text-xs font-black font-mono flex items-center justify-center transition-all duration-300 ${
+                        isCompleted
+                          ? 'bg-emerald-600 text-white shadow-xs'
+                          : isCurrent
+                          ? 'bg-sky-700 text-white ring-4 ring-sky-100 shadow-sm'
+                          : 'bg-white text-slate-400 border border-slate-300'
+                      }`}
+                    >
+                      {isCompleted ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : item.num}
+                    </span>
+                    <span
+                      className={`text-[11px] sm:text-xs font-bold transition-colors ${
+                        isCurrent
+                          ? 'text-sky-900 font-black'
+                          : isCompleted
+                          ? 'text-emerald-700'
+                          : 'text-slate-400'
+                      }`}
+                    >
+                      {item.label}
+                    </span>
+                  </li>
+                  {idx < 2 && (
+                    <div className="flex-1 h-0.5 rounded-full bg-slate-200 overflow-hidden min-w-[16px]">
+                      <div
+                        className={`h-full transition-all duration-300 ${
+                          currentIdx > idx ? 'w-full bg-emerald-500' : 'w-0 bg-sky-600'
+                        }`}
+                      />
+                    </div>
+                  )}
+                </React.Fragment>
+              );
+            })}
+          </ol>
+        </div>
+
         {/* Modal Body */}
         <div className="p-5 sm:p-7 overflow-y-auto overflow-x-hidden space-y-6 flex-1">
           <AnimatePresence mode="wait" initial={false}>

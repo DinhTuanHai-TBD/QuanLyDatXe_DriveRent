@@ -661,7 +661,7 @@ export const RegulationsCustomerView: React.FC = () => {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.15 }}
                   transition={{ duration: 0.42, delay: idx * 0.07, ease: [0.22, 1, 0.36, 1] }}
-                  className="bg-white rounded-2xl sm:rounded-3xl border-2 border-slate-300 p-3.5 sm:p-4 lg:p-4.5 shadow-2xs hover:border-sky-400 hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-2 sm:gap-2.5"
+                  className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-3.5 sm:p-4 lg:p-4.5 shadow-2xs hover:border-sky-400 hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-2 sm:gap-2.5"
                 >
                   <div className="flex items-center justify-between gap-2.5">
                     <span className="text-base sm:text-xl lg:text-2xl font-black tracking-tight text-slate-900 leading-tight">
@@ -697,7 +697,7 @@ export const RegulationsCustomerView: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowLegalModal(true)}
-              className="min-h-[40px] sm:min-h-[44px] px-3.5 sm:px-4 py-2 rounded-xl bg-white hover:bg-sky-50 border-2 border-sky-300 text-xs font-bold text-sky-900 inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto shrink-0 transition-all"
+              className="min-h-[40px] sm:min-h-[44px] px-3.5 sm:px-4 py-2 rounded-xl bg-white hover:bg-sky-50 border border-slate-200/90 text-xs font-bold text-sky-900 inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto shrink-0 transition-all"
             >
               <Info className="w-4 h-4 text-sky-800" />
               <span>Xem căn cứ pháp lý</span>
@@ -710,7 +710,7 @@ export const RegulationsCustomerView: React.FC = () => {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.12 }}
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="bg-white rounded-2xl sm:rounded-3xl border-2 border-slate-300 p-4 sm:p-7 shadow-2xs space-y-5 sm:space-y-6"
+            className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-4 sm:p-7 shadow-2xs space-y-5 sm:space-y-6"
           >
             <div className="space-y-5">
               {/* Hàng 1 — Bước 1: Chọn loại xe (tách hàng độc lập, đồng bộ chiều cao h-11) */}
@@ -1030,7 +1030,8 @@ export const RegulationsCustomerView: React.FC = () => {
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent flex items-end p-2.5 sm:p-3 pointer-events-none">
                               <span className="text-white text-[11px] sm:text-xs font-bold drop-shadow-sm flex items-center gap-1.5">
-                                🛡️ Bảo hiểm vật chất 2 chiều an tâm trên mọi cung đường biển Khánh Hòa
+                                <ShieldCheck className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                                <span>Bảo hiểm vật chất 2 chiều an tâm trên mọi cung đường biển Khánh Hòa</span>
                               </span>
                             </div>
                           </div>
@@ -1046,7 +1047,8 @@ export const RegulationsCustomerView: React.FC = () => {
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent flex items-end p-2.5 sm:p-3 pointer-events-none">
                               <span className="text-white text-[11px] sm:text-xs font-bold drop-shadow-sm flex items-center gap-1.5">
-                                ✨ Xe luôn được khử khuẩn, vệ sinh sạch sẽ và kiểm tra xăng/pin rõ ràng
+                                <Sparkles className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                                <span>Xe luôn được khử khuẩn, vệ sinh sạch sẽ và kiểm tra xăng/pin rõ ràng</span>
                               </span>
                             </div>
                           </div>
@@ -1322,12 +1324,12 @@ export const RegulationsCustomerView: React.FC = () => {
                   <div className="col-span-4 sm:col-span-3 font-bold text-slate-900 text-xs sm:text-sm">
                     {row.topic}
                   </div>
-                  <div className="col-span-4 text-slate-600 text-[11px] sm:text-sm flex items-start gap-1">
-                    <span className="text-rose-600 font-bold shrink-0">✕</span>
+                  <div className="col-span-4 text-slate-600 text-[11px] sm:text-sm flex items-start gap-1.5">
+                    <X className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5 stroke-[2.5]" />
                     <span>{row.other}</span>
                   </div>
-                  <div className="col-span-4 sm:col-span-5 text-emerald-900 font-semibold text-[11px] sm:text-sm flex items-start gap-1">
-                    <span className="text-emerald-700 font-bold shrink-0">✓</span>
+                  <div className="col-span-4 sm:col-span-5 text-emerald-900 font-semibold text-[11px] sm:text-sm flex items-start gap-1.5">
+                    <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5 stroke-[2.5]" />
                     <span>{row.ours}</span>
                   </div>
                 </div>

@@ -265,7 +265,7 @@ export const AboutCustomerView: React.FC = () => {
       {/* 3. CÂU CHUYỆN THƯƠNG HIỆU & SỨ MỆNH KHỞI NGUYÊN (INTRO SPLIT GRID) */}
       {/* ========================================================================= */}
       <section className="max-w-[1440px] mx-auto px-4 sm:px-8 space-y-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-white rounded-3xl border-2 border-sky-300 p-6 sm:p-10 shadow-sm">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-10 shadow-sm">
           
           {/* Cột trái (7/12): Câu chuyện khởi nguồn */}
           <div className="lg:col-span-7 space-y-5">
@@ -374,7 +374,7 @@ export const AboutCustomerView: React.FC = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.15 }}
                 transition={{ duration: 0.45, delay: idx * 0.08, ease: [0.22, 1, 0.36, 1] }}
-                className="bg-white rounded-3xl border-2 border-sky-300 shadow-sm hover:shadow-xl hover:border-sky-500 hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col justify-between group"
+                className="bg-white rounded-3xl border border-slate-200/90 shadow-sm hover:shadow-xl hover:border-sky-500 hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col justify-between group"
               >
                 <div>
                   {/* Photo Area with Tag */}
@@ -459,7 +459,7 @@ export const AboutCustomerView: React.FC = () => {
           {galleryItems.map((item, idx) => (
             <div
               key={idx}
-              className={`rounded-3xl overflow-hidden border-2 border-sky-300 relative group shadow-sm hover:shadow-xl transition-all duration-300 min-h-[280px] sm:min-h-[320px] flex flex-col justify-end p-6 ${item.span}`}
+              className={`rounded-3xl overflow-hidden border border-slate-200/90 relative group shadow-sm hover:shadow-xl transition-all duration-300 min-h-[280px] sm:min-h-[320px] flex flex-col justify-end p-6 ${item.span}`}
             >
               <img
                 src={item.image}
@@ -495,7 +495,7 @@ export const AboutCustomerView: React.FC = () => {
       {/* 6. VỊ TRÍ SHOWROOM TRUNG TÂM 25 LÊ LỢI & KẾT NỐI ĐỊA ĐIỂM (COMMAND HUB) */}
       {/* ========================================================================= */}
       <section className="max-w-[1440px] mx-auto px-4 sm:px-8 space-y-8">
-        <div className="bg-white rounded-3xl border-2 border-sky-300 p-6 sm:p-10 shadow-sm space-y-8">
+        <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-10 shadow-sm space-y-8">
           
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b-2 border-sky-300">
             <div className="space-y-1">
@@ -505,8 +505,9 @@ export const AboutCustomerView: React.FC = () => {
               <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
                 Văn Phòng &amp; Bãi Xe Trung Tâm TP. Nha Trang
               </h3>
-              <p className="text-xs sm:text-sm text-slate-600 font-medium">
-                📍 {address} — Giao xe tận nơi miễn phí trong 15 phút
+              <p className="text-xs sm:text-sm text-slate-600 font-medium flex items-center gap-1.5">
+                <MapPin className="w-4 h-4 text-sky-600 shrink-0" />
+                <span>{address}</span>
               </p>
             </div>
 

@@ -14,6 +14,7 @@ import { ToastContainer } from './components/common/ToastContainer';
 // Customer Portal Components & Views
 import { CustomerHeader } from './components/customer/CustomerHeader';
 import { CustomerFooter } from './components/customer/CustomerFooter';
+import { MobileBottomNav } from './components/customer/MobileBottomNav';
 import { AdminLoginModal } from './components/customer/AdminLoginModal';
 import { CustomerAuthModal } from './components/customer/CustomerAuthModal';
 import { BookingCheckoutModal } from './components/customer/BookingCheckoutModal';
@@ -84,7 +85,12 @@ const MainLayout: React.FC = () => {
           </AnimatePresence>
         </main>
 
-        <CustomerFooter />
+        <div className="pb-16 sm:pb-0">
+          <CustomerFooter />
+        </div>
+
+        {/* Mobile Bottom Tab Bar (< 640px) */}
+        <MobileBottomNav />
 
         {/* Customer Modals */}
         <CustomerAuthModal />

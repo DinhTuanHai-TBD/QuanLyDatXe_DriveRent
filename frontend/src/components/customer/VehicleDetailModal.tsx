@@ -42,7 +42,8 @@ import {
   Minus,
   Video,
   FileCheck,
-  Globe
+  Globe,
+  Clock
 } from 'lucide-react';
 
 export interface VehicleDetailModalProps {
@@ -1122,18 +1123,27 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
           <section className="space-y-3">
             <h2 className="text-lg font-black text-slate-900">{t('modal.terms_title')}</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-                <span className="font-bold text-slate-900 block">{t('modal.term_fuel_title')}</span>
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                <span className="font-bold text-slate-900 flex items-center gap-1.5">
+                  <Fuel className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                  <span>{t('modal.term_fuel_title')}</span>
+                </span>
                 <span className="text-slate-600 block">{t('modal.term_fuel_desc')}</span>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-                <span className="font-bold text-slate-900 block">{t('modal.term_smoke_title')}</span>
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                <span className="font-bold text-slate-900 flex items-center gap-1.5">
+                  <Wind className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                  <span>{t('modal.term_smoke_title')}</span>
+                </span>
                 <span className="text-slate-600 block">{t('modal.term_smoke_desc')}</span>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-                <span className="font-bold text-slate-900 block">{t('modal.term_hours_title')}</span>
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                <span className="font-bold text-slate-900 flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                  <span>{t('modal.term_hours_title')}</span>
+                </span>
                 <span className="text-slate-600 block">{t('modal.term_hours_desc')}</span>
               </div>
             </div>

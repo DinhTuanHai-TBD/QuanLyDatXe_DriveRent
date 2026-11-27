@@ -21,7 +21,11 @@ import {
   HelpCircle,
   ChevronDown,
   AlertCircle,
-  RefreshCw
+  RefreshCw,
+  Layers,
+  Zap,
+  Compass,
+  MapPin
 } from 'lucide-react';
 import { formatVND } from '../../utils/formatters';
 import nhaTrangCoastalBay from '../../assets/images/nha_trang_coastal_bay.jpg';
@@ -69,8 +73,54 @@ export const HomeCustomerView: React.FC = () => {
   // Accordion FAQ state
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
-  // Đội xe tiêu biểu (lọc hiển thị 4 xe)
-  const featuredVehicles = vehicles.slice(0, 4);
+  // Bộ lọc nhanh ngay trên khu vực Xe nổi bật ở Trang chủ
+  const [featuredFilter, setFeaturedFilter] = useState<'all' | 'car' | 'electric' | 'motorbike'>('all');
+
+  const isElectricCar = (v: typeof vehicles[number]) =>
+    v.fuelType === 'electric' ||
+    v.name.toLowerCase().includes('vf') ||
+    v.name.toLowerCase().includes('vinfast') ||
+    v.category.toLowerCase().includes('điện');
+
+  const featuredVehicles = vehicles
+    .filter((v) => {
+      if (featuredFilter === 'electric') return isElectricCar(v);
+      if (featuredFilter === 'car') return v.type === 'car' && !isElectricCar(v);
+      if (featuredFilter === 'motorbike') return v.type === 'motorbike';
+      return true;
+    })
+    .slice(0, 4);
+
+  // 3 Cung đường tự lái gợi ý đặc trưng tại Nha Trang
+  const coastalRoutes = [
+    {
+      id: 'luong-son',
+      title: 'Đèo Lương Sơn & Bãi Tiên',
+      distance: '18 km · 35 phút',
+      desc: 'Cung đường ôm cua sát vách núi và vịnh biển, lý tưởng đón bình minh và dừng chụp ảnh toàn cảnh Nha Trang.',
+      suggestedVehicle: 'Gợi ý: Xe máy tay ga / Mazda 3',
+      vehicleType: 'scooter' as const,
+      image: nhatrangCurveBg
+    },
+    {
+      id: 'bai-dai',
+      title: 'Bãi Dài & Bán Đảo Cam Ranh',
+      distance: '32 km · 45 phút',
+      desc: 'Đại lộ ven biển rộng thoáng nối trung tâm phố biển với các khu nghỉ dưỡng Bãi Dài và Sân bay Cam Ranh.',
+      suggestedVehicle: 'Gợi ý: Ô tô 5–7 chỗ / VinFast VF8',
+      vehicleType: 'car' as const,
+      image: nhatrangCoastalRoad
+    },
+    {
+      id: 'vinh-hy',
+      title: 'Vịnh Vĩnh Hy & Hang Rái',
+      distance: '95 km · Trong ngày',
+      desc: 'Một trong những cung đường ven biển đẹp nhất miền Trung, kết hợp vườn nho, Hang Rái và vịnh nước trong xanh.',
+      suggestedVehicle: 'Gợi ý: Ô tô tự lái 5–7 chỗ',
+      vehicleType: 'car' as const,
+      image: nhaTrangCoastalBay
+    }
+  ];
 
   // Trạng thái kiểm tra lỗi nhập ngày giờ (tránh dùng alert gây gián đoạn trải nghiệm)
   const [dateError, setDateError] = useState<string | null>(null);
@@ -150,10 +200,10 @@ export const HomeCustomerView: React.FC = () => {
             : 'opacity-0 translate-y-8 pointer-events-none scale-[0.98]'
         }`}
       >
-        <div className="relative bg-white/95 backdrop-blur-xl rounded-3xl p-5 sm:p-7 text-slate-900 shadow-[0_24px_60px_-15px_rgba(2,132,199,0.22),0_4px_16px_rgba(0,0,0,0.08)] border-2 border-sky-300 transition-all overflow-hidden">
+        <div className="relative bg-white/95 backdrop-blur-xl rounded-3xl p-5 sm:p-7 text-slate-900 shadow-[0_24px_60px_-15px_rgba(15,23,42,0.16),0_4px_16px_rgba(2,132,199,0.08)] border border-slate-200/80 transition-all overflow-hidden">
           <form onSubmit={handleSearchSubmit} className="space-y-4 sm:space-y-5">
             {/* Header: Title with Live Ping Dot + Segmented Vehicle Chips */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b-2 border-sky-200">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-slate-200/80">
               <div className="flex items-center gap-2.5">
                 <span className="relative flex h-3 w-3 shrink-0">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75" />
@@ -278,35 +328,85 @@ export const HomeCustomerView: React.FC = () => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-4 border-b-2 border-sky-300"
+          className="space-y-5 pb-4 border-b border-slate-200/90"
         >
-          <div className="space-y-1.5">
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight">
-              {t('home.featured_title')}
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-600 font-medium">
-              Xe đời mới 2023 - 2025, khử khuẩn sạch sẽ và bảo dưỡng định kỳ trước từng chuyến lăn bánh
-            </p>
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+            <div className="space-y-1.5">
+              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight">
+                {t('home.featured_title')}
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 font-medium">
+                Xe đời mới 2023 - 2025, khử khuẩn sạch sẽ và bảo dưỡng định kỳ trước từng chuyến lăn bánh
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCustomerTab('vehicles')}
+              aria-label={`${t('home.view_all_prefix')} ${vehicles.length > 0 ? `${vehicles.length} ` : ''}${t('home.view_all_suffix')}`}
+              className="btn-sheen group inline-flex items-center gap-2 text-xs font-black text-white bg-slate-900 hover:bg-sky-700 active:scale-95 cursor-pointer px-5 py-3 min-h-[44px] rounded-full shadow-md hover:shadow-lg transition-all shrink-0 self-start sm:self-auto"
+            >
+              <span>{t('home.view_all_prefix')} {vehicles.length > 0 ? `${vehicles.length} ` : ''}{t('home.view_all_suffix')}</span>
+              <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => setCustomerTab('vehicles')}
-            aria-label={`${t('home.view_all_prefix')} ${vehicles.length > 0 ? `${vehicles.length} ` : ''}${t('home.view_all_suffix')}`}
-            className="btn-sheen group inline-flex items-center gap-2 text-xs font-black text-white bg-slate-900 hover:bg-sky-700 active:scale-95 cursor-pointer px-5 py-3 min-h-[44px] rounded-full shadow-md hover:shadow-lg transition-all shrink-0"
-          >
-            <span>{t('home.view_all_prefix')} {vehicles.length > 0 ? `${vehicles.length} ` : ''}{t('home.view_all_suffix')}</span>
-            <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
-          </button>
+
+          {/* Tab lọc nhanh ngay tại Trang chủ (Sliding Pill) */}
+          <div className="flex items-center gap-1.5 p-1 bg-slate-100/90 border border-slate-200/80 rounded-2xl w-fit max-w-full overflow-x-auto no-scrollbar">
+            {(
+              [
+                { id: 'all' as const, label: t('category.all', 'Tất cả'), icon: Layers },
+                { id: 'car' as const, label: t('filter.car', 'Ô tô tự lái'), icon: Car },
+                { id: 'electric' as const, label: t('category.electric', 'Xe điện VinFast'), icon: Zap },
+                { id: 'motorbike' as const, label: t('category.motorbike', 'Xe máy'), icon: Bike }
+              ]
+            ).map((tab) => {
+              const TabIcon = tab.icon;
+              const isActive = featuredFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFeaturedFilter(tab.id)}
+                  className={`relative min-h-[40px] px-3.5 sm:px-4 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+                    isActive ? 'text-white font-black' : 'text-slate-700 hover:text-sky-800'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="home-featured-filter-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-xl bg-sky-700 shadow-xs"
+                    />
+                  )}
+                  <TabIcon className="w-3.5 h-3.5 relative z-10 shrink-0" />
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </motion.div>
 
         {featuredVehicles.length === 0 ? (
-          isSyncing ? (
+          isSyncing && vehicles.length === 0 ? (
             <VehicleCardSkeletonGrid count={4} />
-          ) : (
+          ) : vehicles.length === 0 ? (
             <div className="py-12 text-center">
               <p className="text-sm font-semibold text-rose-600">
                 Không thể kết nối với máy chủ, vui lòng thử lại sau
               </p>
+            </div>
+          ) : (
+            <div className="py-10 text-center bg-white rounded-3xl border border-slate-200/80 space-y-3">
+              <p className="text-sm font-bold text-slate-700">
+                Hiện chưa có mẫu xe thuộc phân loại này trong danh sách nổi bật.
+              </p>
+              <button
+                type="button"
+                onClick={() => setFeaturedFilter('all')}
+                className="px-4 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold cursor-pointer transition-colors"
+              >
+                Xem tất cả xe nổi bật
+              </button>
             </div>
           )
         ) : (
@@ -324,7 +424,7 @@ export const HomeCustomerView: React.FC = () => {
               >
               <div
                 onClick={() => handleSelectVehicle(v.id)}
-                className="w-full bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.12)] hover:shadow-[0_20px_40px_rgba(2,132,199,0.22)] hover:border-sky-500 transition-all duration-200 ease-out overflow-hidden flex flex-col justify-between group hover:-translate-y-1.5 cursor-pointer min-w-0"
+                className="w-full bg-white rounded-2xl border border-slate-200/85 shadow-[0_6px_24px_-8px_rgba(15,23,42,0.08)] hover:shadow-[0_20px_40px_-14px_rgba(2,132,199,0.22)] hover:border-sky-300 transition-all duration-200 ease-out overflow-hidden flex flex-col justify-between group hover:-translate-y-1.5 cursor-pointer min-w-0"
               >
                 <div className="min-w-0">
                   <div className="relative aspect-4/3 bg-gradient-to-b from-sky-50/60 to-sky-100/40 border-b border-sky-100 overflow-hidden flex items-center justify-center p-3">
@@ -580,10 +680,6 @@ export const HomeCustomerView: React.FC = () => {
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             className="text-center max-w-2xl mx-auto space-y-2.5"
           >
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-cyan-300 text-xs font-black uppercase tracking-wider">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>{t('home.std_badge')}</span>
-            </span>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight text-balance">
               {t('home.std_title')}
             </h2>
@@ -833,6 +929,78 @@ export const HomeCustomerView: React.FC = () => {
         </div>
       </section>
 
+      {/* 5B. GỢI Ý CUNG ĐƯỜNG TỰ LÁI NHA TRANG (COASTAL ROUTES) */}
+      <section className="max-w-[1440px] mx-auto px-4 sm:px-8 space-y-8">
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-slate-200/90"
+        >
+          <div className="space-y-1.5">
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight">
+              Gợi ý cung đường tự lái Nha Trang
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 font-medium max-w-2xl">
+              Những tuyến ven biển đẹp nhất Khánh Hòa kèm gợi ý dòng xe vận hành phù hợp cho chuyến đi của bạn.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-800 bg-sky-50 px-3.5 py-2 rounded-full border border-sky-200/80 shrink-0 self-start sm:self-auto">
+            <Compass className="w-4 h-4 text-sky-600" />
+            <span>Xuất phát từ trung tâm Nha Trang</span>
+          </span>
+        </motion.div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {coastalRoutes.map((route, idx) => (
+            <motion.article
+              key={route.id}
+              initial={{ opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.46, delay: idx * 0.08, ease: [0.22, 1, 0.36, 1] }}
+              onClick={() => {
+                setCustomerSearchCriteria({ ...customerSearchCriteria, vehicleType: route.vehicleType });
+                setCustomerTab('vehicles');
+              }}
+              className="group relative rounded-2xl overflow-hidden bg-slate-900 shadow-[0_12px_32px_-12px_rgba(15,23,42,0.28)] cursor-pointer flex flex-col justify-between min-h-[300px]"
+            >
+              <img
+                src={route.image}
+                alt={route.title}
+                loading="lazy"
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/92 via-slate-950/45 to-slate-950/20" />
+
+              <div className="relative z-10 p-5 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white text-[11px] font-bold">
+                  <MapPin className="w-3 h-3 text-cyan-300" />
+                  <span>{route.distance}</span>
+                </span>
+              </div>
+
+              <div className="relative z-10 p-5 pt-0 space-y-2.5 text-white">
+                <h3 className="text-lg font-black tracking-tight leading-snug group-hover:text-cyan-300 transition-colors">
+                  {route.title}
+                </h3>
+                <p className="text-xs text-slate-200/90 leading-relaxed font-medium">
+                  {route.desc}
+                </p>
+                <div className="pt-3 border-t border-white/15 flex items-center justify-between gap-2 text-xs">
+                  <span className="font-bold text-cyan-300">{route.suggestedVehicle}</span>
+                  <span className="inline-flex items-center gap-1 font-bold text-white shrink-0">
+                    <span>Chọn xe</span>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                  </span>
+                </div>
+              </div>
+            </motion.article>
+          ))}
+        </div>
+      </section>
+
       {/* 6. FAQ ACCORDION */}
       <section className="max-w-4xl mx-auto px-4 sm:px-8 space-y-8">
         <div className="text-center max-w-xl mx-auto space-y-2">
@@ -850,7 +1018,7 @@ export const HomeCustomerView: React.FC = () => {
             return (
               <div
                 key={idx}
-                className="bg-white rounded-2xl border-2 border-sky-300 hover:border-sky-500 overflow-hidden transition-colors shadow-xs"
+                className="bg-white rounded-2xl border border-slate-200/90 hover:border-sky-300 overflow-hidden transition-colors shadow-[0_4px_16px_-6px_rgba(15,23,42,0.06)]"
               >
                 <button
                   type="button"
@@ -892,9 +1060,8 @@ export const HomeCustomerView: React.FC = () => {
         </div>
 
         {/* Support Banner (Đồng màu xanh biển Nha Trang) */}
-        <div className="p-7 sm:p-9 rounded-3xl bg-sky-800 text-white flex flex-col sm:flex-row items-center justify-between gap-6 border-2 border-sky-600 shadow-xl">
-          <div className="space-y-1 text-center sm:text-left">
-            <span className="text-xs font-black text-sky-200 uppercase tracking-wider">{t('home.support_badge')}</span>
+        <div className="p-7 sm:p-9 rounded-3xl bg-gradient-to-r from-sky-900 via-sky-800 to-cyan-800 text-white flex flex-col sm:flex-row items-center justify-between gap-6 shadow-[0_18px_40px_-14px_rgba(2,132,199,0.45)]">
+          <div className="space-y-1.5 text-center sm:text-left">
             <h3 className="font-black text-xl sm:text-2xl">{t('home.support_title')}</h3>
             <p className="text-xs sm:text-sm text-sky-100 font-medium max-w-xl">{t('home.support_desc')}</p>
           </div>

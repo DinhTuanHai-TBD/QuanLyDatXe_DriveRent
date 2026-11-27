@@ -374,7 +374,7 @@ export const GuideCustomerView: React.FC = () => {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.15 }}
                   transition={{ duration: 0.42, delay: idx * 0.07, ease: [0.22, 1, 0.36, 1] }}
-                  className="bg-white rounded-2xl sm:rounded-3xl border-2 border-slate-300 p-3.5 sm:p-4 lg:p-4.5 shadow-2xs hover:border-sky-400 hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-2 sm:gap-2.5"
+                  className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-3.5 sm:p-4 lg:p-4.5 shadow-2xs hover:border-sky-400 hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-2 sm:gap-2.5"
                 >
                   <div className="flex items-center justify-between gap-2.5">
                     <span className="text-base sm:text-xl lg:text-2xl font-black tracking-tight text-slate-900 leading-tight">
@@ -407,7 +407,7 @@ export const GuideCustomerView: React.FC = () => {
                 Mọi thủ tục đều số hóa tinh gọn — dễ dàng theo dõi từ lúc đặt xe đến khi hoàn cọc.
               </p>
             </div>
-            <div className="inline-flex items-center gap-2 text-xs font-extrabold text-sky-900 bg-sky-100 px-3.5 py-2 rounded-full border-2 border-sky-300 shrink-0 self-start sm:self-auto">
+            <div className="inline-flex items-center gap-2 text-xs font-extrabold text-sky-900 bg-sky-100 px-3.5 py-2 rounded-full border border-slate-200/90 shrink-0 self-start sm:self-auto">
               <Clock className="w-4 h-4 text-sky-800" />
               <span>Thủ tục nhanh gọn</span>
             </div>
@@ -428,7 +428,7 @@ export const GuideCustomerView: React.FC = () => {
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true, amount: 0.15 }}
                     transition={{ duration: 0.45, delay: idx * 0.08, ease: [0.22, 1, 0.36, 1] }}
-                    className="bg-white rounded-3xl border-2 border-slate-300 hover:border-sky-400 p-6 shadow-2xs hover:shadow-md hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between space-y-5"
+                    className="bg-white rounded-3xl border border-slate-200/90 hover:border-sky-400 p-6 shadow-2xs hover:shadow-md hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between space-y-5"
                   >
                     <div className="space-y-4">
                       {/* Header số bước + con số thời gian phóng to */}

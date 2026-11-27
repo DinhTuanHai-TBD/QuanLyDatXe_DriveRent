@@ -23,7 +23,9 @@ import {
   Users,
   LifeBuoy,
   ArrowRight,
-  Mail
+  Mail,
+  Car,
+  Bike
 } from 'lucide-react';
 
 import nhaTrangCoastalBay from '../../assets/images/nha_trang_coastal_bay.jpg';
@@ -152,29 +154,33 @@ export const ContactCustomerView: React.FC = () => {
 
   const activeStationData = stations.find((s) => s.id === selectedStation) || stations[0];
 
-  // Quick dispatch tags
+  // Quick dispatch tags (Lucide SVG icons đồng bộ)
   const quickTags = [
     {
       id: 'sos',
-      label: '🆘 Cứu hộ khẩn cấp',
+      label: 'Cứu hộ khẩn cấp',
+      icon: LifeBuoy,
       category: 'car' as const,
       presetMsg: 'Tôi cần cứu hộ xe gặp sự cố (thủng lốp / ắc quy / chết máy) tại Nha Trang.'
     },
     {
       id: 'airport',
-      label: '✈️ Giao xe Sân bay CXR',
+      label: 'Giao xe Sân bay CXR',
+      icon: Plane,
       category: 'car' as const,
       presetMsg: 'Tôi cần giao xe tại Sân bay Cam Ranh theo mã chuyến bay.'
     },
     {
       id: 'family',
-      label: '🚗 Tư vấn ô tô tự lái',
+      label: 'Tư vấn ô tô tự lái',
+      icon: Car,
       category: 'car' as const,
       presetMsg: 'Tôi cần tư vấn thuê ô tô tự lái giao tận khách sạn Nha Trang.'
     },
     {
       id: 'bike',
-      label: '🛵 Thuê xe máy / điện',
+      label: 'Thuê xe máy / điện',
+      icon: Bike,
       category: 'motorbike' as const,
       presetMsg: 'Tôi muốn thuê xe máy / xe điện VinFast giao tận nơi.'
     }
@@ -331,7 +337,7 @@ export const ContactCustomerView: React.FC = () => {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.15 }}
                   transition={{ duration: 0.42, delay: idx * 0.07, ease: [0.22, 1, 0.36, 1] }}
-                  className="bg-white rounded-2xl sm:rounded-3xl border-2 border-slate-300 p-3.5 sm:p-4 lg:p-4.5 shadow-2xs hover:border-sky-400 hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-2 sm:gap-2.5"
+                  className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-3.5 sm:p-4 lg:p-4.5 shadow-2xs hover:border-sky-400 hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-2 sm:gap-2.5"
                 >
                   <div className="flex items-center justify-between gap-2.5">
                     <span className="text-base sm:text-xl lg:text-2xl font-black tracking-tight text-slate-900 leading-tight">
@@ -418,7 +424,7 @@ export const ContactCustomerView: React.FC = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.15 }}
               transition={{ duration: 0.44, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-              className="bg-white rounded-3xl border-2 border-slate-300 hover:border-sky-400 hover:shadow-md p-6 shadow-2xs flex flex-col justify-between space-y-5 transition-all"
+              className="bg-white rounded-3xl border border-slate-200/90 hover:border-sky-400 hover:shadow-md p-6 shadow-2xs flex flex-col justify-between space-y-5 transition-all"
             >
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
@@ -473,7 +479,7 @@ export const ContactCustomerView: React.FC = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.15 }}
               transition={{ duration: 0.44, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
-              className="bg-white rounded-3xl border-2 border-slate-300 hover:border-sky-400 hover:shadow-md p-6 shadow-2xs flex flex-col justify-between space-y-5 transition-all"
+              className="bg-white rounded-3xl border border-slate-200/90 hover:border-sky-400 hover:shadow-md p-6 shadow-2xs flex flex-col justify-between space-y-5 transition-all"
             >
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
@@ -531,7 +537,7 @@ export const ContactCustomerView: React.FC = () => {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Cột Trái (5/12): Chọn nhanh nhu cầu & Định vị GPS cứu hộ */}
-            <div className="lg:col-span-5 bg-white rounded-3xl border-2 border-slate-300 p-6 shadow-2xs space-y-6">
+            <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200/90 p-6 shadow-2xs space-y-6">
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
@@ -555,6 +561,7 @@ export const ContactCustomerView: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
                   {quickTags.map((tag) => {
                     const isSelected = selectedTag === tag.id;
+                    const TagIcon = tag.icon;
                     return (
                       <button
                         key={tag.id}
@@ -566,7 +573,10 @@ export const ContactCustomerView: React.FC = () => {
                             : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-sky-50 hover:border-sky-300'
                         }`}
                       >
-                        <span className="truncate">{tag.label}</span>
+                        <span className="flex items-center gap-2 min-w-0">
+                          <TagIcon className={`w-4 h-4 shrink-0 ${isSelected ? 'text-cyan-300' : 'text-sky-700'}`} />
+                          <span className="truncate">{tag.label}</span>
+                        </span>
                         {isSelected && <CheckCircle2 className="w-4 h-4 shrink-0 text-white" />}
                       </button>
                     );
@@ -611,7 +621,7 @@ export const ContactCustomerView: React.FC = () => {
             </div>
 
             {/* Cột Phải (7/12): Form liên hệ 3 trường tinh gọn */}
-            <div className="lg:col-span-7 bg-white rounded-3xl border-2 border-slate-300 p-6 sm:p-8 shadow-2xs">
+            <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-2xs">
               {isSubmitted ? (
                 <div className="py-4 text-center space-y-5 max-w-lg mx-auto">
                   <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center mx-auto">
@@ -785,7 +795,7 @@ export const ContactCustomerView: React.FC = () => {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
             {/* Cột Trái (5/12): Thông tin trạm đang chọn */}
-            <div className="lg:col-span-5 bg-white rounded-3xl border-2 border-slate-300 p-6 sm:p-8 shadow-2xs flex flex-col justify-between space-y-6">
+            <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-2xs flex flex-col justify-between space-y-6">
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                   <div className="flex items-center gap-3">
@@ -853,7 +863,7 @@ export const ContactCustomerView: React.FC = () => {
             </div>
 
             {/* Cột Phải (7/12): Khung bản đồ Google Maps trực quan */}
-            <div className="lg:col-span-7 bg-white rounded-3xl border-2 border-slate-300 overflow-hidden shadow-2xs flex flex-col min-h-[380px] sm:min-h-[440px]">
+            <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200/90 overflow-hidden shadow-2xs flex flex-col min-h-[380px] sm:min-h-[440px]">
               <div className="px-5 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <MapPin className="w-4 h-4 text-sky-800 shrink-0" />

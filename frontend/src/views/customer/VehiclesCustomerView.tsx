@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import { Vehicle } from '../../types';
 import { VehicleDetailModal } from '../../components/customer/VehicleDetailModal';
@@ -26,7 +27,9 @@ import {
   Info,
   Calendar,
   AlertCircle,
-  RefreshCw
+  RefreshCw,
+  Scale,
+  Check
 } from 'lucide-react';
 
 // Component hiển thị ảnh xe với hiệu ứng khung xương (Skeleton loader) và dự phòng khi lỗi mạng
@@ -109,6 +112,22 @@ export const VehiclesCustomerView: React.FC = () => {
 
   // State quản lý hiển thị Modal chi tiết xe chuẩn Mioto
   const [selectedVehicleForModal, setSelectedVehicleForModal] = useState<Vehicle | null>(null);
+
+  // State So sánh nhanh 2–3 xe (Quick Compare)
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [isCompareModalOpen, setIsCompareModalOpen] = useState(false);
+
+  const toggleCompareVehicle = (vehicleId: string) => {
+    setCompareIds((prev) => {
+      if (prev.includes(vehicleId)) {
+        return prev.filter((id) => id !== vehicleId);
+      }
+      if (prev.length >= 3) {
+        return [...prev.slice(1), vehicleId];
+      }
+      return [...prev, vehicleId];
+    });
+  };
 
   // Rental duration tabs: 'day' | 'month'
   const [durationTab, setDurationTab] = useState<'day' | 'month'>('day');
@@ -633,20 +652,20 @@ export const VehiclesCustomerView: React.FC = () => {
       </aside>
 
       {/* Main Container */}
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 pt-8 space-y-6 sm:space-y-8">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 pt-4 sm:pt-6 space-y-5">
         
-        {/* Top Booking Widget */}
-        <div className="space-y-3">
+        {/* Top Booking Widget (Tinh gọn để lưới xe lộ ra sớm hơn) */}
+        <div className="space-y-2.5">
           
           {/* Hàng chọn thời gian thuê */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex items-center p-1.5 bg-white rounded-2xl border-2 border-slate-300 shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="inline-flex items-center p-1 bg-white rounded-xl border border-slate-200/90 shadow-2xs">
               <button
                 type="button"
                 onClick={() => handleDurationTabChange('day')}
-                className={`px-6 py-2.5 rounded-xl font-bold text-sm sm:text-base transition-all cursor-pointer ${
+                className={`px-4 sm:px-5 py-2 rounded-lg font-bold text-xs sm:text-sm transition-all cursor-pointer ${
                   durationTab === 'day'
-                    ? 'bg-sky-700 text-white shadow-sm'
+                    ? 'bg-sky-700 text-white shadow-xs'
                     : 'text-slate-700 hover:text-slate-950 hover:bg-slate-50'
                 }`}
               >
@@ -655,9 +674,9 @@ export const VehiclesCustomerView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleDurationTabChange('month')}
-                className={`px-6 py-2.5 rounded-xl font-bold text-sm sm:text-base transition-all cursor-pointer ${
+                className={`px-4 sm:px-5 py-2 rounded-lg font-bold text-xs sm:text-sm transition-all cursor-pointer ${
                   durationTab === 'month'
-                    ? 'bg-sky-700 text-white shadow-sm'
+                    ? 'bg-sky-700 text-white shadow-xs'
                     : 'text-slate-700 hover:text-slate-950 hover:bg-slate-50'
                 }`}
               >
@@ -666,15 +685,15 @@ export const VehiclesCustomerView: React.FC = () => {
             </div>
 
             {durationTab === 'month' && (
-              <div className="text-xs font-bold text-sky-800 bg-sky-50 px-3.5 py-2 rounded-2xl border-2 border-sky-300 animate-in fade-in flex items-center gap-2">
-                <span>🎉</span>
+              <div className="text-xs font-bold text-sky-800 bg-sky-50 px-3 py-1.5 rounded-full border border-sky-200 flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                 <span>{t('duration.month_badge')}</span>
               </div>
             )}
           </div>
 
           {/* Search Card Container */}
-          <div className="bg-white rounded-3xl border-2 border-slate-300 shadow-[0_8px_30px_rgba(0,0,0,0.06)] p-4 sm:p-5 lg:p-6">
+          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_6px_24px_-8px_rgba(15,23,42,0.08)] p-3.5 sm:p-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 items-end">
               
               {/* Field 1: Tỉnh/Thành phố (Col span 3) */}
@@ -683,7 +702,7 @@ export const VehiclesCustomerView: React.FC = () => {
                   {t('search.city')}
                 </label>
                 <div className="relative">
-                  <div className="flex items-center gap-2 px-3.5 py-2.5 bg-white border-2 border-slate-300 rounded-xl focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 transition-all">
+                  <div className="flex items-center gap-2 px-3.5 py-2 bg-white border border-slate-200/90 rounded-xl focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 transition-all">
                     <Building2 className="w-4 h-4 text-slate-400 shrink-0" />
                     <select
                       value={selectedCity}
@@ -706,7 +725,7 @@ export const VehiclesCustomerView: React.FC = () => {
                 <label className="text-xs font-semibold text-slate-700 block">
                   {t('search.pickup_date')}
                 </label>
-                <div className="grid grid-cols-12 gap-1.5 bg-white border-2 border-slate-300 rounded-xl px-2.5 py-1.5 focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 transition-all">
+                <div className="grid grid-cols-12 gap-1.5 bg-white border border-slate-200/90 rounded-xl px-2.5 py-1.5 focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 transition-all">
                   <div className="col-span-7 flex items-center gap-1.5">
                     <input
                       type="date"
@@ -772,19 +791,12 @@ export const VehiclesCustomerView: React.FC = () => {
           </div>
         </div>
 
-        {/* Bộ lọc xe thông minh theo Động cơ & Khoảng giá */}
-        <section className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-sm p-3.5 sm:p-5 space-y-4">
+        {/* Bộ lọc xe tinh gọn 2 hàng (lộ lưới xe sớm hơn) */}
+        <section className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_4px_18px_-6px_rgba(15,23,42,0.06)] p-3.5 sm:p-4 space-y-3">
           
-          {/* Hàng 1: Loại động cơ & Dòng xe */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                <SlidersHorizontal className="w-3.5 h-3.5 text-sky-600" />
-                <span>Loại động cơ & Dòng xe</span>
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 touch-pan-x">
+          {/* Hàng 1: Dòng xe + Khoảng giá gọn gàng */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 touch-pan-x">
               {[
                 { id: 'all', label: t('category.all'), icon: Layers },
                 { id: 'electric', label: t('category.electric'), icon: Zap, isElectric: true },
@@ -800,30 +812,20 @@ export const VehiclesCustomerView: React.FC = () => {
                     role="button"
                     aria-pressed={isActive}
                     onClick={() => setSelectedCategory(tab.id as any)}
-                    className={`min-h-[42px] px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer select-none active:scale-[0.98] ${
+                    className={`min-h-[38px] px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer select-none active:scale-[0.98] ${
                       isActive
-                        ? 'bg-sky-700 text-white shadow-sm shadow-sky-800/25 ring-2 ring-sky-700/20'
-                        : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200/90 hover:text-slate-900 border border-slate-200/60'
+                        ? 'bg-sky-700 text-white shadow-xs'
+                        : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200/80 hover:text-slate-900 border border-slate-200/60'
                     }`}
                   >
-                    <IconComponent className={`w-4 h-4 ${tab.isElectric && isActive ? 'text-amber-300' : ''}`} />
+                    <IconComponent className={`w-3.5 h-3.5 ${tab.isElectric && isActive ? 'text-amber-300' : ''}`} />
                     <span>{tab.label}</span>
                   </button>
                 );
               })}
             </div>
-          </div>
 
-          {/* Hàng 3: Bộ lọc Khoảng giá nhanh */}
-          <div className="space-y-2 pt-2.5 border-t border-slate-100">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                <CircleDollarSign className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Khoảng giá ({durationTab === 'day' ? 'theo ngày' : 'gói tháng'})</span>
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 touch-pan-x">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 touch-pan-x">
               {priceTierOptions.map((tier) => {
                 const isActive = priceRange === tier.id;
                 return (
@@ -833,10 +835,10 @@ export const VehiclesCustomerView: React.FC = () => {
                     role="button"
                     aria-pressed={isActive}
                     onClick={() => setPriceRange(tier.id)}
-                    className={`min-h-[42px] px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer select-none active:scale-[0.98] ${
+                    className={`min-h-[36px] px-3 py-1 rounded-xl text-xs font-semibold transition-all shrink-0 cursor-pointer select-none active:scale-[0.98] ${
                       isActive
-                        ? 'bg-sky-700 text-white shadow-sm'
-                        : 'bg-slate-50 hover:bg-white text-slate-700 hover:text-sky-900 border border-slate-200/90 hover:border-sky-300'
+                        ? 'bg-slate-900 text-white shadow-xs font-bold'
+                        : 'bg-slate-50 hover:bg-sky-50 text-slate-700 hover:text-sky-900 border border-slate-200/80'
                     }`}
                   >
                     <span>{tier.label}</span>
@@ -846,8 +848,8 @@ export const VehiclesCustomerView: React.FC = () => {
             </div>
           </div>
 
-          {/* Hàng 4: Tìm kiếm nhanh & Sắp xếp giá */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-3 border-t border-slate-100">
+          {/* Hàng 2: Tìm kiếm nhanh & Sắp xếp giá */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-2.5 border-t border-slate-100">
             {/* Input tìm kiếm */}
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1004,37 +1006,54 @@ export const VehiclesCustomerView: React.FC = () => {
           {displayVehicles.map((v) => {
             const priceInfo = getVehiclePrice(v);
             const transV = translateVehicle(v);
+            const isCompared = compareIds.includes(v.id);
 
             return (
               <div
                 key={v.id}
                 onClick={() => setSelectedVehicleForModal(v)}
-                className="bg-white rounded-2xl border-2 border-sky-300 hover:border-sky-500 shadow-[0_4px_16px_rgba(2,132,199,0.08)] hover:shadow-[0_16px_32px_-10px_rgba(2,132,199,0.2)] hover:-translate-y-1 transition-all duration-200 overflow-hidden flex flex-col justify-between group cursor-pointer relative min-w-0"
+                className={`bg-white rounded-2xl border shadow-[0_6px_20px_-8px_rgba(15,23,42,0.08)] hover:shadow-[0_18px_36px_-12px_rgba(2,132,199,0.2)] hover:-translate-y-1 transition-all duration-200 overflow-hidden flex flex-col justify-between group cursor-pointer relative min-w-0 ${
+                  isCompared ? 'border-sky-500 ring-2 ring-sky-500/20' : 'border-slate-200/85 hover:border-sky-300'
+                }`}
               >
                 <div className="min-w-0">
-                  {/* Photo area with skeleton loader & error fallback */}
+                  {/* Photo area tinh gọn: tối đa 1 nhãn góc trái + nút chọn So sánh góc phải */}
                   <div
                     onClick={() => setSelectedVehicleForModal(v)}
-                    className="relative h-40 sm:h-44 bg-gradient-to-b from-sky-50/50 via-slate-50/80 to-slate-50 overflow-hidden flex items-center justify-center p-2.5 sm:p-3 cursor-pointer"
+                    className="relative h-40 sm:h-44 bg-gradient-to-b from-sky-50/40 via-slate-50/70 to-slate-50 overflow-hidden flex items-center justify-center p-2.5 sm:p-3 cursor-pointer"
                   >
-                    {/* Top Left Badge: Sẵn sàng giao ngay trong 15p (Emerald) */}
-                    <div className="absolute top-2.5 left-2.5 z-10 max-w-[55%] truncate">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-black bg-emerald-600 text-white shadow-xs flex items-center gap-1 backdrop-blur-xs">
-                        <span className="relative flex h-1.5 w-1.5 shrink-0">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75" />
-                          <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-white" />
+                    {/* 1 Badge gọn góc trên trái */}
+                    <div className="absolute top-2.5 left-2.5 z-10 max-w-[56%] truncate">
+                      {priceInfo.discountBadge ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-600 text-white shadow-xs">
+                          <Sparkles className="w-3 h-3 text-amber-200 shrink-0" />
+                          <span className="truncate">{priceInfo.discountBadge}</span>
                         </span>
-                        <span className="truncate">Giao ngay 15p</span>
-                      </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-900/85 text-white backdrop-blur-xs">
+                          <span className="truncate">{transV.category}</span>
+                        </span>
+                      )}
                     </div>
 
-                    {/* Top Right Badge: Bảo hiểm thân vỏ 100% (Sky-600) */}
-                    <div className="absolute top-2.5 right-2.5 z-10 max-w-[45%] truncate">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-white/95 text-sky-700 border border-sky-300 shadow-2xs backdrop-blur-xs flex items-center gap-1">
-                        <ShieldCheck className="w-3 h-3 text-sky-600 shrink-0" />
-                        <span className="truncate">Bảo hiểm 100%</span>
-                      </span>
-                    </div>
+                    {/* Nút chọn so sánh nhanh 2–3 xe góc trên phải */}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleCompareVehicle(v.id);
+                      }}
+                      aria-pressed={isCompared}
+                      title={isCompared ? 'Bỏ khỏi danh sách so sánh' : 'Thêm vào so sánh nhanh (tối đa 3 xe)'}
+                      className={`absolute top-2.5 right-2.5 z-10 px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1 transition-all cursor-pointer border backdrop-blur-xs ${
+                        isCompared
+                          ? 'bg-sky-700 text-white border-sky-700 shadow-xs'
+                          : 'bg-white/90 text-slate-700 border-slate-200/90 hover:border-sky-400 hover:text-sky-800'
+                      }`}
+                    >
+                      {isCompared ? <Check className="w-3 h-3 stroke-[3]" /> : <Scale className="w-3 h-3" />}
+                      <span>{isCompared ? 'Đã chọn' : 'So sánh'}</span>
+                    </button>
 
                     {/* Car Image with Skeleton & fallback */}
                     <VehicleImageWithSkeleton
@@ -1043,16 +1062,6 @@ export const VehiclesCustomerView: React.FC = () => {
                       type={v.type}
                       className="w-full h-full object-contain filter drop-shadow-[0_8px_16px_rgba(0,0,0,0.12)] group-hover:scale-105 transition-transform duration-300"
                     />
-
-                    {/* Discount Badge if month duration */}
-                    {priceInfo.discountBadge && (
-                      <div className="absolute bottom-2 left-2.5 z-10">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white shadow-xs">
-                          <Sparkles className="w-3 h-3 text-amber-300 shrink-0" />
-                          <span>{priceInfo.discountBadge}</span>
-                        </span>
-                      </div>
-                    )}
                   </div>
 
                   {/* Vehicle Name & Category */}
@@ -1184,6 +1193,174 @@ export const VehiclesCustomerView: React.FC = () => {
         </div>
 
       </div>
+
+      {/* Khay so sánh nhanh 2–3 xe nổi ở đáy màn hình */}
+      <AnimatePresence>
+        {compareIds.length > 0 && (
+          <motion.div
+            key="quick-compare-bar"
+            initial={{ opacity: 0, y: 28 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 28 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+            className="fixed bottom-20 sm:bottom-5 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-2xl bg-slate-900/95 backdrop-blur-xl text-white rounded-2xl border border-slate-700/80 shadow-[0_18px_48px_rgba(15,23,42,0.45)] p-3 sm:px-4 flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar min-w-0 flex-1">
+              {compareIds.map((id) => {
+                const item = vehicles.find((x) => x.id === id);
+                if (!item) return null;
+                return (
+                  <div
+                    key={id}
+                    className="flex items-center gap-1.5 bg-white/10 border border-white/15 rounded-xl pl-1.5 pr-2 py-1 shrink-0"
+                  >
+                    <img src={item.image} alt={item.name} className="w-8 h-6 object-contain rounded bg-white/90 p-0.5" />
+                    <span className="text-[11px] font-bold max-w-[96px] truncate">{item.name}</span>
+                    <button
+                      type="button"
+                      onClick={() => toggleCompareVehicle(id)}
+                      aria-label={`Bỏ ${item.name}`}
+                      className="text-slate-300 hover:text-white cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setCompareIds([])}
+                className="px-2.5 py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                Xóa
+              </button>
+              <button
+                type="button"
+                disabled={compareIds.length < 2}
+                onClick={() => setIsCompareModalOpen(true)}
+                className="btn-sheen px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:bg-slate-700 disabled:text-slate-400 text-white text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer disabled:cursor-not-allowed"
+              >
+                <Scale className="w-3.5 h-3.5" />
+                <span>{compareIds.length < 2 ? 'Chọn thêm 1 xe' : `So sánh (${compareIds.length})`}</span>
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Modal So sánh nhanh 2–3 xe cạnh nhau */}
+      <AnimatePresence>
+        {isCompareModalOpen && compareIds.length >= 2 && (
+          <motion.div
+            key="compare-vehicles-modal"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setIsCompareModalOpen(false)}
+            className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 18 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 10 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden"
+            >
+              <div className="px-5 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center border border-sky-200">
+                    <Scale className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-black text-slate-900">So sánh nhanh các dòng xe</h3>
+                    <p className="text-xs text-slate-500">Đối chiếu giá niêm yết, thông số và chọn đặt ngay</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsCompareModalOpen(false)}
+                  aria-label="Đóng bảng so sánh"
+                  className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-4 sm:p-6 overflow-auto flex-1">
+                <div className={`grid gap-4 ${compareIds.length === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-3'}`}>
+                  {compareIds.map((id) => {
+                    const item = vehicles.find((x) => x.id === id);
+                    if (!item) return null;
+                    const pInfo = getVehiclePrice(item);
+                    const tInfo = translateVehicle(item);
+                    const deposit = item.type === 'motorbike' ? 500000 : 1000000;
+                    return (
+                      <div key={id} className="rounded-2xl border border-slate-200/90 bg-slate-50/50 p-4 flex flex-col justify-between gap-4">
+                        <div className="space-y-3">
+                          <div className="h-32 bg-white rounded-xl border border-slate-100 p-2 flex items-center justify-center">
+                            <img src={item.image} alt={item.name} className="max-h-full max-w-full object-contain" />
+                          </div>
+                          <div>
+                            <h4 className="font-black text-base text-slate-900 truncate">{item.name}</h4>
+                            <p className="text-xs text-slate-500 font-medium">{tInfo.category}</p>
+                          </div>
+                          <div className="pt-2 border-t border-slate-200/80">
+                            <span className="text-[11px] font-semibold text-slate-500 block">Giá niêm yết</span>
+                            <span className="text-xl font-black text-sky-700 font-mono tabular-nums">
+                              {pInfo.formatted} <span className="text-xs font-bold">{pInfo.unit}</span>
+                            </span>
+                          </div>
+                          <dl className="divide-y divide-slate-200/70 text-xs">
+                            <div className="py-2 flex justify-between gap-2">
+                              <dt className="text-slate-500">Cọc giữ chỗ</dt>
+                              <dd className="font-bold text-slate-900 font-mono tabular-nums">{deposit.toLocaleString('vi-VN')} đ</dd>
+                            </div>
+                            <div className="py-2 flex justify-between gap-2">
+                              <dt className="text-slate-500">Số chỗ</dt>
+                              <dd className="font-bold text-slate-900">{item.type === 'motorbike' ? '2 chỗ' : `${item.seats || 5} chỗ`}</dd>
+                            </div>
+                            <div className="py-2 flex justify-between gap-2">
+                              <dt className="text-slate-500">Hộp số</dt>
+                              <dd className="font-bold text-slate-900">{tInfo.transmission}</dd>
+                            </div>
+                            <div className="py-2 flex justify-between gap-2">
+                              <dt className="text-slate-500">Nhiên liệu</dt>
+                              <dd className="font-bold text-slate-900">
+                                {isElectricVehicle(item) ? 'Xe điện' : ((item.fuelType as string) === 'diesel' ? 'Dầu' : 'Xăng')}
+                              </dd>
+                            </div>
+                            <div className="py-2 flex justify-between gap-2">
+                              <dt className="text-slate-500">Đời xe</dt>
+                              <dd className="font-bold text-slate-900">{item.year || 2024}</dd>
+                            </div>
+                          </dl>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsCompareModalOpen(false);
+                            handleBookNowFromModal(item);
+                          }}
+                          className="btn-sheen w-full py-2.5 px-4 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+                        >
+                          <span>Đặt xe này</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Mioto-style Vehicle Detail Popup */}
       <VehicleDetailModal

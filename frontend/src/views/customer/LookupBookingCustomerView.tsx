@@ -31,7 +31,9 @@ import {
   Train,
   Check,
   HelpCircle,
-  Car
+  Car,
+  Zap,
+  UserCheck
 } from 'lucide-react';
 import { formatVND, formatDateTime } from '../../utils/formatters';
 import { fetchBookingsFromApi } from '../../services/api';
@@ -315,7 +317,7 @@ export const LookupBookingCustomerView: React.FC = () => {
       {/* ========================================================================= */}
       {/* 1. KHUNG TÌM KIẾM ĐƠN ĐẶT XE SANG TRỌNG & TIỆN ÍCH DEMO 1-CHẠM */}
       {/* ========================================================================= */}
-      <div id="lookup-search-card" className="bg-white rounded-3xl border-2 border-sky-300 shadow-md overflow-hidden print:hidden">
+      <div id="lookup-search-card" className="bg-white rounded-3xl border border-slate-200/90 shadow-[0_8px_30px_-10px_rgba(15,23,42,0.1)] overflow-hidden print:hidden">
         <div className="p-6 sm:p-8 bg-gradient-to-r from-sky-100/90 via-sky-50 to-cyan-50/80 border-b-2 border-sky-200 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-sky-700 text-white uppercase tracking-wider shadow-2xs">
@@ -389,8 +391,9 @@ export const LookupBookingCustomerView: React.FC = () => {
               })}
             </div>
 
-            <span className="text-slate-600 text-xs font-medium hidden lg:inline">
-              ⚡ Tự động lọc theo số điện thoại tài khoản của bạn
+            <span className="text-slate-600 text-xs font-medium hidden lg:inline-flex items-center gap-1.5">
+              <Zap className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+              <span>Tự động lọc theo số điện thoại tài khoản của bạn</span>
             </span>
           </div>
         ) : isLoggedIn && currentUser.role !== 'customer' && onlineBookings.length > 0 ? (
@@ -424,8 +427,9 @@ export const LookupBookingCustomerView: React.FC = () => {
               })}
             </div>
 
-            <span className="text-slate-600 text-xs font-medium hidden lg:inline">
-              ⚡ Hệ thống lưu trữ bảo mật &bull; Cập nhật trạng thái tự động
+            <span className="text-slate-600 text-xs font-medium hidden lg:inline-flex items-center gap-1.5">
+              <Zap className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+              <span>Hệ thống lưu trữ bảo mật &bull; Cập nhật trạng thái tự động</span>
             </span>
           </div>
         ) : null}
@@ -597,13 +601,13 @@ export const LookupBookingCustomerView: React.FC = () => {
             {/* ===================================================================== */}
             <div className="lg:col-span-6 space-y-6">
               
-              <div id="printable-voucher" className="bg-white rounded-3xl border-2 border-sky-300 shadow-xl shadow-sky-950/5 overflow-hidden relative">
+              <div id="printable-voucher" className="bg-white rounded-3xl border border-slate-200/90 shadow-[0_12px_36px_-12px_rgba(15,23,42,0.12)] overflow-hidden relative">
                 
                 {/* Thông tin in pháp lý A4 (ẩn trên web, chỉ hiện khi in) */}
                 <div className="hidden print:flex items-center justify-between p-6 border-b-2 border-sky-700 bg-white text-slate-800">
                   <div className="flex items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-xl bg-sky-700 text-white flex items-center justify-center font-black text-2xl shadow-sm">
-                      🚗
+                    <div className="w-12 h-12 rounded-xl bg-sky-700 text-white flex items-center justify-center shadow-sm">
+                      <Car className="w-6 h-6" />
                     </div>
                     <div>
                       <h2 className="text-sm font-black text-sky-950 uppercase tracking-tight">
@@ -1024,8 +1028,9 @@ export const LookupBookingCustomerView: React.FC = () => {
                       <h4 className="font-black text-sm text-slate-900">
                         {pickupGuide.title}
                       </h4>
-                      <p className="text-xs text-slate-700 font-semibold leading-relaxed">
-                        📍 {selectedBooking.pickupLocation}
+                      <p className="text-xs text-slate-700 font-semibold leading-relaxed flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                        <span>{selectedBooking.pickupLocation}</span>
                       </p>
                     </div>
                   </div>
@@ -1072,8 +1077,8 @@ export const LookupBookingCustomerView: React.FC = () => {
 
                 <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-gradient-to-r from-sky-50 via-cyan-50/60 to-sky-50 border border-sky-200/80">
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-2xl bg-sky-700 text-white flex items-center justify-center font-bold text-lg shadow-xs shrink-0">
-                      👨‍✈️
+                    <div className="w-12 h-12 rounded-2xl bg-sky-700 text-white flex items-center justify-center shadow-xs shrink-0">
+                      <UserCheck className="w-6 h-6" />
                     </div>
                     <div>
                       <span className="text-xs font-bold text-slate-500 block">Điều phối viên phụ trách:</span>
@@ -1124,7 +1129,7 @@ export const LookupBookingCustomerView: React.FC = () => {
 
                 <div className="space-y-3 text-xs text-slate-300 leading-relaxed">
                   <div className="flex items-start gap-2.5">
-                    <span className="text-base shrink-0">✈️</span>
+                    <Plane className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
                     <div>
                       <strong className="text-white block font-bold">Delay chuyến bay? Hoàn toàn miễn phí</strong>
                       <span>Chúng tôi tự động theo dõi số hiệu chuyến bay, giữ xe sạch đẹp và chờ quý khách hạ cánh mà không tính phụ phí trễ giờ.</span>
@@ -1132,7 +1137,7 @@ export const LookupBookingCustomerView: React.FC = () => {
                   </div>
 
                   <div className="flex items-start gap-2.5">
-                    <span className="text-base shrink-0">🔄</span>
+                    <RotateCcw className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
                     <div>
                       <strong className="text-white block font-bold">Đổi ngày giữ cọc 100%</strong>
                       <span>Nếu lịch trình thay đổi do thời tiết hoặc kế hoạch cá nhân, quý khách được dời lịch và bảo lưu nguyên vẹn số tiền cọc đã đóng.</span>
@@ -1140,7 +1145,7 @@ export const LookupBookingCustomerView: React.FC = () => {
                   </div>
 
                   <div className="flex items-start gap-2.5">
-                    <span className="text-base shrink-0">📋</span>
+                    <FileText className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
                     <div>
                       <strong className="text-white block font-bold">Thủ tục nhận xe chỉ 5 phút</strong>
                       <span>Chỉ cần xuất trình CCCD gắn chip / VNeID (hoặc Hộ chiếu + Bằng lái quốc tế IDP đối với du khách nước ngoài).</span>

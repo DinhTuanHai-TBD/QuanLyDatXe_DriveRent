@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import logoIcon from '../../assets/images/logo_icon.png';
-import { Phone, Mail, MapPin, Clock, ShieldCheck } from 'lucide-react';
+import { Phone, Mail, MapPin, Clock, ShieldCheck, Car, Fuel, Wind } from 'lucide-react';
 
 export const CustomerFooter: React.FC = () => {
   const { settings, setCustomerTab, t } = useApp();
@@ -58,7 +58,7 @@ export const CustomerFooter: React.FC = () => {
                 isDriving ? 'opacity-0' : 'opacity-0 group-hover:opacity-100'
               }`}
             >
-              <span>🚗</span>
+              <span><Car className="w-3 h-3" /></span>
               <span>{t('footer.drive_hint') || 'Rê chuột để lướt xe!'}</span>
             </div>
 
@@ -282,22 +282,22 @@ export const CustomerFooter: React.FC = () => {
           {/* Policy & Rental Notice */}
           <div className="space-y-3">
             <h4 className="font-black text-white uppercase tracking-wider text-xs">{t('footer.policies')}</h4>
-            <ul className="space-y-2 text-slate-400 text-xs">
-              <li className="flex items-start gap-1.5 leading-relaxed">
-                <span className="text-sky-400 mt-0.5">•</span>
-                <span><strong className="text-slate-300 font-semibold">{t('modal.term_fuel_title')}</strong> {t('modal.term_fuel_desc')}</span>
+            <ul className="space-y-2.5 text-slate-400 text-xs">
+              <li className="flex items-start gap-2 leading-relaxed">
+                <Fuel className="w-3.5 h-3.5 text-sky-400 shrink-0 mt-0.5" />
+                <span><strong className="text-slate-200 font-semibold">{t('modal.term_fuel_title')}</strong> {t('modal.term_fuel_desc')}</span>
               </li>
-              <li className="flex items-start gap-1.5 leading-relaxed">
-                <span className="text-sky-400 mt-0.5">•</span>
-                <span><strong className="text-slate-300 font-semibold">{t('modal.term_smoke_title')}</strong> {t('modal.term_smoke_desc')}</span>
+              <li className="flex items-start gap-2 leading-relaxed">
+                <Wind className="w-3.5 h-3.5 text-sky-400 shrink-0 mt-0.5" />
+                <span><strong className="text-slate-200 font-semibold">{t('modal.term_smoke_title')}</strong> {t('modal.term_smoke_desc')}</span>
               </li>
-              <li className="flex items-start gap-1.5 leading-relaxed">
-                <span className="text-sky-400 mt-0.5">•</span>
-                <span><strong className="text-slate-300 font-semibold">{t('modal.term_hours_title')}</strong> {t('modal.term_hours_desc')}</span>
+              <li className="flex items-start gap-2 leading-relaxed">
+                <Clock className="w-3.5 h-3.5 text-sky-400 shrink-0 mt-0.5" />
+                <span><strong className="text-slate-200 font-semibold">{t('modal.term_hours_title')}</strong> {t('modal.term_hours_desc')}</span>
               </li>
-              <li className="flex items-start gap-1.5 leading-relaxed">
-                <span className="text-sky-400 mt-0.5">•</span>
-                <span><strong className="text-slate-300 font-semibold">{t('modal.location_free_delivery_title')}</strong> {t('modal.location_free_delivery_desc')}</span>
+              <li className="flex items-start gap-2 leading-relaxed">
+                <MapPin className="w-3.5 h-3.5 text-sky-400 shrink-0 mt-0.5" />
+                <span><strong className="text-slate-200 font-semibold">{t('modal.location_free_delivery_title')}</strong> {t('modal.location_free_delivery_desc')}</span>
               </li>
             </ul>
           </div>
