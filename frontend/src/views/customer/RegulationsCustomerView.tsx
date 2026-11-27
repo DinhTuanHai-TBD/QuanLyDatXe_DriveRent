@@ -712,20 +712,20 @@ export const RegulationsCustomerView: React.FC = () => {
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             className="bg-white rounded-2xl sm:rounded-3xl border-2 border-slate-300 p-4 sm:p-7 shadow-2xs space-y-5 sm:space-y-6"
           >
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
-              {/* Bước 1: Chọn loại xe */}
-              <div className="lg:col-span-5 space-y-2 sm:space-y-3">
-                <div className="text-xs font-black uppercase text-slate-700 tracking-wider flex items-center gap-2">
-                  <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-sky-800 text-white text-[11px] sm:text-xs flex items-center justify-center font-mono">
+            <div className="space-y-5">
+              {/* Hàng 1 — Bước 1: Chọn loại xe (tách hàng độc lập, đồng bộ chiều cao h-11) */}
+              <div className="space-y-2.5">
+                <div className="min-h-[32px] flex items-center gap-2 text-xs font-black uppercase text-slate-700 tracking-wider">
+                  <span className="w-6 h-6 rounded-full bg-sky-800 text-white text-xs flex items-center justify-center font-mono shrink-0">
                     1
                   </span>
                   <span>Chọn loại xe</span>
                 </div>
-                <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+                <div className="grid grid-cols-3 sm:max-w-lg gap-2.5">
                   <button
                     type="button"
                     onClick={() => setSelectedVehicleType('car')}
-                    className={`min-h-[44px] sm:min-h-[48px] px-1 sm:px-2.5 py-1.5 sm:py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 text-center ${
+                    className={`h-11 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 text-center ${
                       selectedVehicleType === 'car'
                         ? 'bg-sky-800 text-white shadow-xs'
                         : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200'
@@ -737,7 +737,7 @@ export const RegulationsCustomerView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedVehicleType('scooter')}
-                    className={`min-h-[44px] sm:min-h-[48px] px-1 sm:px-2.5 py-1.5 sm:py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 text-center ${
+                    className={`h-11 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 text-center ${
                       selectedVehicleType === 'scooter'
                         ? 'bg-sky-800 text-white shadow-xs'
                         : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200'
@@ -749,7 +749,7 @@ export const RegulationsCustomerView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedVehicleType('ev_bike')}
-                    className={`min-h-[44px] sm:min-h-[48px] px-1 sm:px-2.5 py-1.5 sm:py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 text-center ${
+                    className={`h-11 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 text-center ${
                       selectedVehicleType === 'ev_bike'
                         ? 'bg-emerald-800 text-white shadow-xs'
                         : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200'
@@ -761,11 +761,11 @@ export const RegulationsCustomerView: React.FC = () => {
                 </div>
               </div>
 
-              {/* Bước 2: Chọn quốc tịch */}
-              <div className="lg:col-span-7 space-y-2 sm:space-y-3">
-                <div className="flex items-center justify-between gap-2">
+              {/* Hàng 2 — Bước 2: Chọn quốc tịch (xuống dòng riêng, đồng bộ chiều cao h-11 & khoảng cách đều) */}
+              <div className="space-y-2.5 pt-4 border-t border-slate-100">
+                <div className="min-h-[32px] flex items-center justify-between gap-2">
                   <div className="text-xs font-black uppercase text-slate-700 tracking-wider flex items-center gap-2">
-                    <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-sky-800 text-white text-[11px] sm:text-xs flex items-center justify-center font-mono">
+                    <span className="w-6 h-6 rounded-full bg-sky-800 text-white text-xs flex items-center justify-center font-mono shrink-0">
                       2
                     </span>
                     <span>Chọn quốc tịch</span>
@@ -773,13 +773,13 @@ export const RegulationsCustomerView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowCountryModal(true)}
-                    className="min-h-[36px] px-2 text-xs font-bold text-sky-800 hover:underline cursor-pointer"
+                    className="h-8 px-2.5 rounded-lg text-xs font-bold text-sky-800 hover:bg-sky-50 hover:underline cursor-pointer inline-flex items-center"
                   >
                     Tất cả ({COUNTRY_DATABASE.length} nước) &rarr;
                   </button>
                 </div>
 
-                <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-1 touch-pan-x">
+                <div className="flex flex-wrap items-center gap-2.5">
                   {POPULAR_QUICK_PILLS.map((pill) => {
                     const target = COUNTRY_DATABASE.find((c) => c.id === pill.id);
                     const isSelected = selectedCountry.id === pill.id;
@@ -788,7 +788,7 @@ export const RegulationsCustomerView: React.FC = () => {
                         key={pill.id}
                         type="button"
                         onClick={() => target && setSelectedCountry(target)}
-                        className={`min-h-[40px] sm:min-h-[44px] px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                        className={`h-11 px-4 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer inline-flex items-center justify-center ${
                           isSelected
                             ? 'bg-slate-900 text-white shadow-xs'
                             : 'bg-slate-50 hover:bg-sky-50 text-slate-700 border border-slate-200'

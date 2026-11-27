@@ -24,6 +24,13 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { formatVND } from '../../utils/formatters';
+import nhaTrangCoastalBay from '../../assets/images/nha_trang_coastal_bay.jpg';
+import nhatrangCoastalRoad from '../../assets/images/nhatrang_coastal_road.jpg';
+import nhatrangCurveBg from '../../assets/images/nhatrang_curve_bg.jpg';
+import carInteriorClean from '../../assets/images/car_interior_clean.jpg';
+import carRearTrunk from '../../assets/images/car_rear_trunk.jpg';
+import carViosShadow from '../../assets/images/car_vios_realistic_shadow.png';
+import scooterAirBladeShadow from '../../assets/images/scooter_airblade_realistic_shadow.png';
 
 export const HomeCustomerView: React.FC = () => {
   const {
@@ -397,127 +404,195 @@ export const HomeCustomerView: React.FC = () => {
         )}
       </section>
 
-      {/* 4. MỤC GIỚI THIỆU & 4 TIÊU CHUẨN (BOLDER COASTAL DESIGN) */}
-      <section className="bg-gradient-to-b from-sky-50/70 via-white to-sky-50/40 py-20 px-4 sm:px-8 border-y-2 border-sky-300">
-        <div className="max-w-[1440px] mx-auto space-y-16">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+      {/* 4A. MỤC GIỚI THIỆU & 2 DÒNG XE CHỦ LỰC (EDITORIAL SPLIT + ẢNH THỰC TẾ) */}
+      <section className="max-w-[1440px] mx-auto px-4 sm:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          {/* Cột trái (5/12): Giới thiệu thoáng + 3 cột chỉ số mở không đóng khung */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-5 space-y-5"
+          >
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight leading-tight">
+              {t('home.about_title')}
+            </h2>
+            <p className="text-slate-700 text-sm leading-relaxed font-medium">
+              {t('home.about_desc1')}
+            </p>
+            <p className="text-slate-600 text-sm leading-relaxed font-medium">
+              {t('home.about_desc2')}
+            </p>
+
+            {/* 3 Chỉ số mở ngăn cách bằng vạch mảnh (phá vỡ kiểu đóng hộp lặp lại) */}
+            <div className="grid grid-cols-3 divide-x divide-sky-200 pt-4 border-t border-sky-200/80">
+              <div className="pr-3 sm:pr-4">
+                <span className="text-2xl sm:text-3xl font-black text-sky-700 font-mono tracking-tight block">100%</span>
+                <p className="text-xs font-black text-slate-900 mt-1">{t('home.stat_new_cars')}</p>
+                <p className="text-[11px] text-slate-500 font-semibold mt-0.5">2023 - 2025</p>
+              </div>
+              <div className="px-3 sm:px-4">
+                <span className="text-2xl sm:text-3xl font-black text-sky-700 font-mono tracking-tight block">24/7</span>
+                <p className="text-xs font-black text-slate-900 mt-1">{t('home.stat_rescue')}</p>
+                <p className="text-[11px] text-slate-500 font-semibold mt-0.5">{t('home.stat_rescue_sub')}</p>
+              </div>
+              <div className="pl-3 sm:pl-4">
+                <span className="text-2xl sm:text-3xl font-black text-sky-700 font-mono tracking-tight block">0 đ</span>
+                <p className="text-xs font-black text-slate-900 mt-1">{t('home.stat_no_hidden')}</p>
+                <p className="text-[11px] text-slate-500 font-semibold mt-0.5">{t('home.stat_no_hidden_sub')}</p>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Cột phải (7/12): 2 Thẻ Visual Showcase có ảnh biển Nha Trang & hình xe thực tế */}
+          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6">
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-              className="space-y-5"
+              transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+              onClick={() => {
+                setCustomerSearchCriteria({ ...customerSearchCriteria, vehicleType: 'car' });
+                setCustomerTab('vehicles');
+              }}
+              className="group relative rounded-3xl overflow-hidden shadow-[0_16px_40px_-12px_rgba(2,132,199,0.28)] cursor-pointer min-h-[320px] flex flex-col justify-between p-6 text-white"
             >
-              <h2 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight leading-tight">
-                {t('home.about_title')}
-              </h2>
-              <p className="text-slate-700 text-sm leading-relaxed font-medium max-w-lg">
-                {t('home.about_desc1')}
-              </p>
-              <p className="text-slate-700 text-sm leading-relaxed font-medium max-w-lg">
-                {t('home.about_desc2')}
-              </p>
+              <img
+                src={nhaTrangCoastalBay}
+                alt={t('home.fleet_car_title')}
+                loading="lazy"
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-b from-slate-950/75 via-sky-950/65 to-slate-950/90" />
 
-              {/* 3 Thẻ thống kê BOLDER với độ sâu nổi bật */}
-              <div className="grid grid-cols-3 gap-4 pt-3">
-                <div className="p-4 sm:p-5 rounded-2xl bg-white border-2 border-sky-300 text-center shadow-[0_6px_20px_rgba(2,132,199,0.1)] hover:-translate-y-1 hover:border-sky-500 transition-all duration-200">
-                  <span className="text-2xl sm:text-3xl font-black text-sky-700 font-mono tracking-tight block drop-shadow-2xs">100%</span>
-                  <p className="text-xs font-black text-slate-900 mt-1">{t('home.stat_new_cars')}</p>
-                  <p className="text-xs text-slate-600 font-semibold mt-0.5">2023 - 2025</p>
+              <div className="relative z-10 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="w-8 h-8 rounded-xl bg-sky-500/25 backdrop-blur-md border border-sky-300/40 flex items-center justify-center">
+                    <Car className="w-4 h-4 text-cyan-300" />
+                  </span>
+                  <span className="text-xs font-black uppercase tracking-wider text-white">
+                    {t('home.fleet_car_title')}
+                  </span>
                 </div>
-                <div className="p-4 sm:p-5 rounded-2xl bg-white border-2 border-sky-300 text-center shadow-[0_6px_20px_rgba(2,132,199,0.1)] hover:-translate-y-1 hover:border-sky-500 transition-all duration-200">
-                  <span className="text-2xl sm:text-3xl font-black text-sky-700 font-mono tracking-tight block drop-shadow-2xs">24/7</span>
-                  <p className="text-xs font-black text-slate-900 mt-1">{t('home.stat_rescue')}</p>
-                  <p className="text-xs text-slate-600 font-semibold mt-0.5">{t('home.stat_rescue_sub')}</p>
-                </div>
-                <div className="p-4 sm:p-5 rounded-2xl bg-white border-2 border-sky-300 text-center shadow-[0_6px_20px_rgba(2,132,199,0.1)] hover:-translate-y-1 hover:border-sky-500 transition-all duration-200">
-                  <span className="text-2xl sm:text-3xl font-black text-sky-700 font-mono tracking-tight block drop-shadow-2xs">0 đ</span>
-                  <p className="text-xs font-black text-slate-900 mt-1">{t('home.stat_no_hidden')}</p>
-                  <p className="text-xs text-slate-600 font-semibold mt-0.5">{t('home.stat_no_hidden_sub')}</p>
+                <span className="text-[11px] font-black bg-white/95 text-sky-950 px-2.5 py-1 rounded-full shadow-xs">
+                  {t('home.fleet_car_badge')}
+                </span>
+              </div>
+
+              <div className="relative z-10 my-3 flex items-center justify-center h-32">
+                <img
+                  src={carViosShadow}
+                  alt="Ô tô tự lái Nha Trang"
+                  loading="lazy"
+                  className="max-h-full w-auto object-contain filter drop-shadow-[0_12px_20px_rgba(0,0,0,0.45)] transition-transform duration-300 group-hover:scale-105 group-hover:-translate-y-1"
+                />
+              </div>
+
+              <div className="relative z-10 space-y-3">
+                <p className="text-xs text-sky-100/90 leading-relaxed font-medium">
+                  {t('home.fleet_car_desc')}
+                </p>
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/15">
+                  <span className="text-xs font-black text-cyan-300 font-mono">
+                    {t('home.fleet_car_price')}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-white group-hover:text-cyan-300 transition-colors">
+                    <span>Xem xe</span>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                  </span>
                 </div>
               </div>
             </motion.div>
 
-            {/* 2 Thẻ Đội xe Ô tô & Xe máy BOLDER */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <motion.div
-                initial={{ opacity: 0, y: 22 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.48, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-                className="bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.1)] overflow-hidden hover:border-sky-500 hover:shadow-xl transition-all duration-200"
-              >
-                <div className="bg-sky-700 px-5 py-3.5 text-white flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Car className="w-4 h-4 text-sky-200" />
-                    <span className="text-xs font-black uppercase tracking-wider">
-                      {t('home.fleet_car_title')}
-                    </span>
-                  </div>
-                  <span className="text-xs font-black bg-white text-sky-900 px-2.5 py-1 rounded-full shadow-2xs">
-                    {t('home.fleet_car_badge')}
-                  </span>
-                </div>
-                <div className="p-6 space-y-4">
-                  <p className="text-xs text-slate-700 leading-relaxed font-medium">
-                    {t('home.fleet_car_desc')}
-                  </p>
-                  <div>
-                    <span className="inline-block text-xs font-black text-sky-900 bg-sky-100/90 px-4 py-1.5 rounded-full border-2 border-sky-300 shadow-2xs">
-                      {t('home.fleet_car_price')}
-                    </span>
-                  </div>
-                </div>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, y: 22 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.48, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.1)] overflow-hidden hover:border-sky-500 hover:shadow-xl transition-all duration-200"
-              >
-                <div className="bg-gradient-to-r from-slate-900 via-sky-950 to-sky-900 px-5 py-3.5 text-white flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Bike className="w-4 h-4 text-sky-300" />
-                    <span className="text-xs font-black uppercase tracking-wider">
-                      {t('home.fleet_bike_title')}
-                    </span>
-                  </div>
-                  <span className="text-xs font-black bg-white text-slate-900 px-2.5 py-1 rounded-full shadow-2xs">
-                    {t('home.fleet_bike_badge')}
-                  </span>
-                </div>
-                <div className="p-6 space-y-4">
-                  <p className="text-xs text-slate-700 leading-relaxed font-medium">
-                    {t('home.fleet_bike_desc')}
-                  </p>
-                  <div>
-                    <span className="inline-block text-xs font-black text-sky-900 bg-sky-100/90 px-4 py-1.5 rounded-full border-2 border-sky-300 shadow-2xs">
-                      {t('home.fleet_bike_price')}
-                    </span>
-                  </div>
-                </div>
-              </motion.div>
-            </div>
-          </div>
-
-          {/* 4 Tiêu chuẩn bàn giao - BOLDER CARD GRID */}
-          <div className="pt-8 border-t-2 border-sky-300">
             <motion.div
-              initial={{ opacity: 0, y: 16 }}
+              initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              className="text-center max-w-2xl mx-auto space-y-2 mb-10"
+              transition={{ duration: 0.5, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              onClick={() => {
+                setCustomerSearchCriteria({ ...customerSearchCriteria, vehicleType: 'scooter' });
+                setCustomerTab('vehicles');
+              }}
+              className="group relative rounded-3xl overflow-hidden shadow-[0_16px_40px_-12px_rgba(15,23,42,0.3)] cursor-pointer min-h-[320px] flex flex-col justify-between p-6 text-white"
             >
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight text-balance">
-                {t('home.std_title')}
-              </h2>
-            </motion.div>
+              <img
+                src={nhatrangCurveBg}
+                alt={t('home.fleet_bike_title')}
+                loading="lazy"
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-b from-slate-950/75 via-slate-900/65 to-slate-950/92" />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {qualityStandards.map((std, idx) => (
+              <div className="relative z-10 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="w-8 h-8 rounded-xl bg-cyan-500/25 backdrop-blur-md border border-cyan-300/40 flex items-center justify-center">
+                    <Bike className="w-4 h-4 text-cyan-300" />
+                  </span>
+                  <span className="text-xs font-black uppercase tracking-wider text-white">
+                    {t('home.fleet_bike_title')}
+                  </span>
+                </div>
+                <span className="text-[11px] font-black bg-white/95 text-slate-900 px-2.5 py-1 rounded-full shadow-xs">
+                  {t('home.fleet_bike_badge')}
+                </span>
+              </div>
+
+              <div className="relative z-10 my-3 flex items-center justify-center h-32">
+                <img
+                  src={scooterAirBladeShadow}
+                  alt="Xe máy tiết kiệm Nha Trang"
+                  loading="lazy"
+                  className="max-h-full w-auto object-contain filter drop-shadow-[0_12px_20px_rgba(0,0,0,0.45)] transition-transform duration-300 group-hover:scale-105 group-hover:-translate-y-1"
+                />
+              </div>
+
+              <div className="relative z-10 space-y-3">
+                <p className="text-xs text-slate-200 leading-relaxed font-medium">
+                  {t('home.fleet_bike_desc')}
+                </p>
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/15">
+                  <span className="text-xs font-black text-cyan-300 font-mono">
+                    {t('home.fleet_bike_price')}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-white group-hover:text-cyan-300 transition-colors">
+                    <span>Xem xe</span>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                  </span>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4B. 4 TIÊU CHUẨN BÀN GIAO — DẢI NỀN TỐI BIỂN ĐÊM + ẢNH MINH HỌA THỰC TẾ */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-sky-950 to-slate-900 py-20 px-4 sm:px-8 text-white">
+        <div
+          className="absolute inset-0 opacity-15 bg-cover bg-center pointer-events-none mix-blend-luminosity"
+          style={{ backgroundImage: `url(${nhatrangCoastalRoad})` }}
+        />
+        <div className="relative z-10 max-w-[1440px] mx-auto space-y-12">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="text-center max-w-2xl mx-auto space-y-2.5"
+          >
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-cyan-300 text-xs font-black uppercase tracking-wider">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>{t('home.std_badge')}</span>
+            </span>
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight text-balance">
+              {t('home.std_title')}
+            </h2>
+          </motion.div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {qualityStandards.map((std, idx) => {
+              const stdImages = [nhatrangCoastalRoad, carInteriorClean, carRearTrunk, nhaTrangCoastalBay];
+              return (
                 <motion.div
                   key={std.step}
                   initial={{ opacity: 0, y: 24 }}
@@ -526,25 +601,36 @@ export const HomeCustomerView: React.FC = () => {
                   transition={{ duration: 0.46, delay: idx * 0.08, ease: [0.22, 1, 0.36, 1] }}
                   className="flex"
                 >
-                  <div className="w-full bg-white rounded-2xl border-2 border-sky-300 hover:border-sky-500 shadow-[0_4px_16px_rgba(2,132,199,0.08)] hover:shadow-lg hover:-translate-y-1 transition-all duration-200 overflow-hidden flex flex-col justify-between">
-                    <div className="bg-sky-50/80 px-4 py-3 min-h-[56px] border-b-2 border-sky-300 flex items-center justify-between gap-2.5">
-                      <h3 className="text-sm font-black text-sky-950 tracking-tight leading-snug">{std.title}</h3>
-                      <span className="w-8 h-8 rounded-xl bg-sky-700 text-white font-mono font-black text-xs flex items-center justify-center shadow-md shadow-sky-700/25 shrink-0">
+                  <div className="w-full rounded-3xl bg-white/[0.06] backdrop-blur-md border border-white/15 hover:border-cyan-400/60 hover:bg-white/[0.1] shadow-[0_12px_32px_rgba(0,0,0,0.28)] hover:-translate-y-1.5 transition-all duration-300 overflow-hidden flex flex-col group">
+                    {/* Ảnh minh họa thực tế phía trên */}
+                    <div className="relative aspect-[16/10] overflow-hidden bg-slate-900">
+                      <img
+                        src={stdImages[idx]}
+                        alt={std.title}
+                        loading="lazy"
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent" />
+                      <span className="absolute top-3 right-3 w-8 h-8 rounded-xl bg-sky-500/90 text-white font-mono font-black text-xs flex items-center justify-center shadow-lg backdrop-blur-xs">
                         {std.step}
                       </span>
+                      <h3 className="absolute bottom-3 left-4 right-4 text-sm sm:text-[15px] font-black text-white tracking-tight leading-snug drop-shadow-sm">
+                        {std.title}
+                      </h3>
                     </div>
+
                     <div className="p-5 flex-1">
-                      <p className="text-[13px] text-slate-700 leading-relaxed font-medium">{std.desc}</p>
+                      <p className="text-[13px] text-sky-100/85 leading-relaxed font-medium">{std.desc}</p>
                     </div>
                   </div>
                 </motion.div>
-              ))}
-            </div>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* 5. LỘ TRÌNH THUÊ XE 4 BƯỚC (BENTO GRID TIMELINE) */}
+      {/* 5. LỘ TRÌNH THUÊ XE 4 BƯỚC (EDITORIAL OPEN TIMELINE — THOÁNG, KHÔNG ĐÓNG HỘP VIỀN DÀY) */}
       <section className="max-w-[1440px] mx-auto px-4 sm:px-8 space-y-10">
         <motion.div
           initial={{ opacity: 0, y: 18 }}
@@ -556,14 +642,14 @@ export const HomeCustomerView: React.FC = () => {
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight text-balance">
             {t('home.steps_title')}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed text-pretty">
+          <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed text-pretty">
             {t('home.steps_desc')}
           </p>
         </motion.div>
 
         {/* Thanh tiến trình Timeline kết nối trên Desktop */}
-        <div className="hidden lg:block relative max-w-4xl mx-auto px-8 pb-3">
-          <div className="absolute top-5 left-14 right-14 h-1 bg-sky-200 rounded-full z-0 opacity-70" />
+        <div className="hidden lg:block relative max-w-4xl mx-auto px-8 pb-2">
+          <div className="absolute top-5 left-14 right-14 h-0.5 bg-gradient-to-r from-sky-200 via-sky-400 to-cyan-300 rounded-full z-0" />
           <div className="relative z-10 grid grid-cols-4 gap-4 text-center">
             {[
               { num: '01', title: t('home.step_1_title') },
@@ -572,7 +658,7 @@ export const HomeCustomerView: React.FC = () => {
               { num: '04', title: t('home.step_4_title') }
             ].map((s) => (
               <div key={s.num} className="flex flex-col items-center gap-1.5 group cursor-default">
-                <span className="w-10 h-10 rounded-full bg-white border-2 border-sky-700 text-sky-800 font-mono font-black text-xs flex items-center justify-center shadow-md shadow-sky-800/20 group-hover:scale-110 group-hover:bg-sky-700 group-hover:text-white transition-all duration-200">
+                <span className="w-10 h-10 rounded-full bg-white border-2 border-sky-600 text-sky-800 font-mono font-black text-xs flex items-center justify-center shadow-sm group-hover:scale-110 group-hover:bg-sky-700 group-hover:text-white transition-all duration-200">
                   {s.num}
                 </span>
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-700 truncate max-w-[160px]">
@@ -583,9 +669,9 @@ export const HomeCustomerView: React.FC = () => {
           </div>
         </div>
 
-        {/* Lưới Bento Box Grid 4 bước - Tối ưu 375px đến 1440px */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {/* Card Bước 1: Chọn xe */}
+        {/* 4 Cột lộ trình mở thanh thoát (chỉ phân tách nền dịu + số bước lớn mờ) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+          {/* Bước 1 */}
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -593,44 +679,42 @@ export const HomeCustomerView: React.FC = () => {
             transition={{ duration: 0.46, delay: 0, ease: [0.22, 1, 0.36, 1] }}
             className="flex"
           >
-          <div className="w-full bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.1)] hover:shadow-[0_16px_36px_rgba(2,132,199,0.2)] hover:border-sky-500 transition-all duration-300 p-6 flex flex-col group hover:-translate-y-1.5 relative overflow-hidden">
-            <div className="space-y-4 flex-1">
-              <div className="flex items-center justify-between">
-                <div className="w-12 h-12 rounded-2xl bg-sky-700 text-white flex items-center justify-center shadow-md shadow-sky-800/30 group-hover:scale-105 transition-transform duration-200">
-                  <Car className="w-6 h-6 stroke-[2.2]" />
+            <div className="w-full rounded-3xl bg-gradient-to-b from-sky-50/80 to-white hover:bg-white border border-sky-200/70 hover:shadow-[0_14px_34px_-12px_rgba(2,132,199,0.2)] transition-all duration-300 p-6 flex flex-col justify-between group hover:-translate-y-1 relative overflow-hidden">
+              <span className="pointer-events-none select-none absolute -top-3 right-3 text-7xl font-black font-mono text-sky-900/[0.06] leading-none">
+                01
+              </span>
+              <div className="space-y-4 relative z-10">
+                <div className="w-11 h-11 rounded-2xl bg-sky-700 text-white flex items-center justify-center shadow-md shadow-sky-800/25 group-hover:scale-105 transition-transform duration-200">
+                  <Car className="w-5 h-5 stroke-[2.2]" />
                 </div>
-                <span className="text-xs font-black font-mono px-3 py-1 rounded-full bg-sky-50 text-sky-800 border-2 border-sky-300">
-                  {t('home.step_prefix')} 01
-                </span>
+                <div className="space-y-2">
+                  <h3 className="font-black text-lg text-slate-900 tracking-tight group-hover:text-sky-700 transition-colors">
+                    {t('home.step_1_title')}
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed font-medium text-pretty">
+                    {t('home.step_1_desc')}
+                  </p>
+                </div>
               </div>
-              <div className="space-y-2">
-                <h3 className="font-black text-lg text-slate-900 tracking-tight group-hover:text-sky-700 transition-colors">
-                  {t('home.step_1_title')}
-                </h3>
-                <p className="text-xs text-slate-700 leading-relaxed font-medium text-pretty">
-                  {t('home.step_1_desc')}
-                </p>
-              </div>
-            </div>
 
-            <div className="pt-4 mt-5 border-t-2 border-sky-200 space-y-2.5">
-              <div className="flex items-center gap-1.5 text-xs text-sky-950 font-bold">
-                <CheckCircle2 className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-                <span>50+ dòng xe đời mới sẵn sàng</span>
+              <div className="pt-4 mt-6 border-t border-sky-100 space-y-2.5 relative z-10">
+                <div className="flex items-center gap-1.5 text-xs text-sky-900 font-bold">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                  <span>50+ dòng xe đời mới sẵn sàng</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCustomerTab('vehicles')}
+                  className="inline-flex items-center gap-1.5 text-xs font-black text-sky-700 hover:text-sky-900 cursor-pointer group/link"
+                >
+                  <span>Xem xe trực tuyến</span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/link:translate-x-1" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setCustomerTab('vehicles')}
-                className="w-full py-2 px-3 min-h-[40px] bg-sky-50 hover:bg-sky-100 text-sky-900 font-black text-xs rounded-xl border-2 border-sky-300 transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 group/link"
-              >
-                <span>Xem xe trực tuyến</span>
-                <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/link:translate-x-1" />
-              </button>
             </div>
-          </div>
           </motion.div>
 
-          {/* Card Bước 2: Đặt cọc 20% */}
+          {/* Bước 2 */}
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -638,40 +722,38 @@ export const HomeCustomerView: React.FC = () => {
             transition={{ duration: 0.46, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
             className="flex"
           >
-          <div className="w-full bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.1)] hover:shadow-[0_16px_36px_rgba(2,132,199,0.2)] hover:border-sky-500 transition-all duration-300 p-6 flex flex-col group hover:-translate-y-1.5 relative overflow-hidden">
-            <div className="space-y-4 flex-1">
-              <div className="flex items-center justify-between">
-                <div className="w-12 h-12 rounded-2xl bg-sky-700 text-white flex items-center justify-center shadow-md shadow-sky-800/30 group-hover:scale-105 transition-transform duration-200">
-                  <QrCode className="w-6 h-6 stroke-[2.2]" />
+            <div className="w-full rounded-3xl bg-gradient-to-b from-sky-50/80 to-white hover:bg-white border border-sky-200/70 hover:shadow-[0_14px_34px_-12px_rgba(2,132,199,0.2)] transition-all duration-300 p-6 flex flex-col justify-between group hover:-translate-y-1 relative overflow-hidden">
+              <span className="pointer-events-none select-none absolute -top-3 right-3 text-7xl font-black font-mono text-sky-900/[0.06] leading-none">
+                02
+              </span>
+              <div className="space-y-4 relative z-10">
+                <div className="w-11 h-11 rounded-2xl bg-sky-700 text-white flex items-center justify-center shadow-md shadow-sky-800/25 group-hover:scale-105 transition-transform duration-200">
+                  <QrCode className="w-5 h-5 stroke-[2.2]" />
                 </div>
-                <span className="text-xs font-black font-mono px-3 py-1 rounded-full bg-sky-50 text-sky-800 border-2 border-sky-300">
-                  {t('home.step_prefix')} 02
-                </span>
+                <div className="space-y-2">
+                  <h3 className="font-black text-lg text-slate-900 tracking-tight group-hover:text-sky-700 transition-colors">
+                    {t('home.step_2_title')}
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed font-medium text-pretty">
+                    {t('home.step_2_desc')}
+                  </p>
+                </div>
               </div>
-              <div className="space-y-2">
-                <h3 className="font-black text-lg text-slate-900 tracking-tight group-hover:text-sky-700 transition-colors">
-                  {t('home.step_2_title')}
-                </h3>
-                <p className="text-xs text-slate-700 leading-relaxed font-medium text-pretty">
-                  {t('home.step_2_desc')}
-                </p>
-              </div>
-            </div>
 
-            <div className="pt-4 mt-5 border-t-2 border-sky-200 space-y-2.5">
-              <div className="flex items-center gap-1.5 text-xs text-slate-700 font-bold">
-                <CheckCircle2 className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-                <span>Mã VietQR tự động khớp lệnh</span>
-              </div>
-              <div className="flex items-center gap-1.5 text-xs text-sky-950 font-bold bg-sky-50 px-3 py-2 min-h-[40px] rounded-xl border-2 border-sky-300">
-                <ShieldCheck className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-                <span>Khóa lịch xe tức thì trong 10 phút</span>
+              <div className="pt-4 mt-6 border-t border-sky-100 space-y-1.5 relative z-10">
+                <div className="flex items-center gap-1.5 text-xs text-slate-700 font-bold">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                  <span>Mã VietQR tự động khớp lệnh</span>
+                </div>
+                <div className="flex items-center gap-1.5 text-xs text-sky-800 font-semibold">
+                  <ShieldCheck className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                  <span>Khóa lịch xe tức thì trong 10 phút</span>
+                </div>
               </div>
             </div>
-          </div>
           </motion.div>
 
-          {/* Card Bước 3: Nhận xe & Ký hợp đồng */}
+          {/* Bước 3 */}
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -679,40 +761,38 @@ export const HomeCustomerView: React.FC = () => {
             transition={{ duration: 0.46, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
             className="flex"
           >
-          <div className="w-full bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.1)] hover:shadow-[0_16px_36px_rgba(2,132,199,0.2)] hover:border-sky-500 transition-all duration-300 p-6 flex flex-col group hover:-translate-y-1.5 relative overflow-hidden">
-            <div className="space-y-4 flex-1">
-              <div className="flex items-center justify-between">
-                <div className="w-12 h-12 rounded-2xl bg-sky-700 text-white flex items-center justify-center shadow-md shadow-sky-800/30 group-hover:scale-105 transition-transform duration-200">
-                  <Key className="w-6 h-6 stroke-[2.2]" />
+            <div className="w-full rounded-3xl bg-gradient-to-b from-sky-50/80 to-white hover:bg-white border border-sky-200/70 hover:shadow-[0_14px_34px_-12px_rgba(2,132,199,0.2)] transition-all duration-300 p-6 flex flex-col justify-between group hover:-translate-y-1 relative overflow-hidden">
+              <span className="pointer-events-none select-none absolute -top-3 right-3 text-7xl font-black font-mono text-sky-900/[0.06] leading-none">
+                03
+              </span>
+              <div className="space-y-4 relative z-10">
+                <div className="w-11 h-11 rounded-2xl bg-sky-700 text-white flex items-center justify-center shadow-md shadow-sky-800/25 group-hover:scale-105 transition-transform duration-200">
+                  <Key className="w-5 h-5 stroke-[2.2]" />
                 </div>
-                <span className="text-xs font-black font-mono px-3 py-1 rounded-full bg-sky-50 text-sky-800 border-2 border-sky-300">
-                  {t('home.step_prefix')} 03
-                </span>
+                <div className="space-y-2">
+                  <h3 className="font-black text-lg text-slate-900 tracking-tight group-hover:text-sky-700 transition-colors">
+                    {t('home.step_3_title')}
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed font-medium text-pretty">
+                    {t('home.step_3_desc')}
+                  </p>
+                </div>
               </div>
-              <div className="space-y-2">
-                <h3 className="font-black text-lg text-slate-900 tracking-tight group-hover:text-sky-700 transition-colors">
-                  {t('home.step_3_title')}
-                </h3>
-                <p className="text-xs text-slate-700 leading-relaxed font-medium text-pretty">
-                  {t('home.step_3_desc')}
-                </p>
-              </div>
-            </div>
 
-            <div className="pt-4 mt-5 border-t-2 border-sky-200 space-y-2.5">
-              <div className="flex items-center gap-1.5 text-xs text-slate-700 font-bold">
-                <CheckCircle2 className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-                <span>Giao tận nơi hoặc 25 Lê Lợi</span>
-              </div>
-              <div className="flex items-center gap-1.5 text-xs text-sky-950 font-bold bg-sky-50 px-3 py-2 min-h-[40px] rounded-xl border-2 border-sky-300">
-                <ShieldCheck className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-                <span>Không giữ bản gốc CCCD/GPLX</span>
+              <div className="pt-4 mt-6 border-t border-sky-100 space-y-1.5 relative z-10">
+                <div className="flex items-center gap-1.5 text-xs text-slate-700 font-bold">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                  <span>Giao tận nơi hoặc 25 Lê Lợi</span>
+                </div>
+                <div className="flex items-center gap-1.5 text-xs text-sky-800 font-semibold">
+                  <ShieldCheck className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                  <span>Không giữ bản gốc CCCD/GPLX</span>
+                </div>
               </div>
             </div>
-          </div>
           </motion.div>
 
-          {/* Card Bước 4: Hoàn trả xe & Nhận cọc 100% */}
+          {/* Bước 4 */}
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -720,37 +800,35 @@ export const HomeCustomerView: React.FC = () => {
             transition={{ duration: 0.46, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
             className="flex"
           >
-          <div className="w-full bg-white rounded-3xl border-2 border-sky-300 shadow-[0_8px_24px_rgba(2,132,199,0.1)] hover:shadow-[0_16px_36px_rgba(2,132,199,0.2)] hover:border-sky-500 transition-all duration-300 p-6 flex flex-col group hover:-translate-y-1.5 relative overflow-hidden">
-            <div className="space-y-4 flex-1">
-              <div className="flex items-center justify-between">
-                <div className="w-12 h-12 rounded-2xl bg-sky-700 text-white flex items-center justify-center shadow-md shadow-sky-800/30 group-hover:scale-105 transition-transform duration-200">
-                  <Sparkles className="w-6 h-6 stroke-[2.2]" />
+            <div className="w-full rounded-3xl bg-gradient-to-b from-sky-50/80 to-white hover:bg-white border border-sky-200/70 hover:shadow-[0_14px_34px_-12px_rgba(2,132,199,0.2)] transition-all duration-300 p-6 flex flex-col justify-between group hover:-translate-y-1 relative overflow-hidden">
+              <span className="pointer-events-none select-none absolute -top-3 right-3 text-7xl font-black font-mono text-sky-900/[0.06] leading-none">
+                04
+              </span>
+              <div className="space-y-4 relative z-10">
+                <div className="w-11 h-11 rounded-2xl bg-sky-700 text-white flex items-center justify-center shadow-md shadow-sky-800/25 group-hover:scale-105 transition-transform duration-200">
+                  <Sparkles className="w-5 h-5 stroke-[2.2]" />
                 </div>
-                <span className="text-xs font-black font-mono px-3 py-1 rounded-full bg-sky-50 text-sky-800 border-2 border-sky-300">
-                  {t('home.step_prefix')} 04
-                </span>
+                <div className="space-y-2">
+                  <h3 className="font-black text-lg text-slate-900 tracking-tight group-hover:text-sky-700 transition-colors">
+                    {t('home.step_4_title')}
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed font-medium text-pretty">
+                    {t('home.step_4_desc')}
+                  </p>
+                </div>
               </div>
-              <div className="space-y-2">
-                <h3 className="font-black text-lg text-slate-900 tracking-tight group-hover:text-sky-700 transition-colors">
-                  {t('home.step_4_title')}
-                </h3>
-                <p className="text-xs text-slate-700 leading-relaxed font-medium text-pretty">
-                  {t('home.step_4_desc')}
-                </p>
-              </div>
-            </div>
 
-            <div className="pt-4 mt-5 border-t-2 border-sky-200 space-y-2.5">
-              <div className="flex items-center gap-1.5 text-xs text-slate-700 font-bold">
-                <CheckCircle2 className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-                <span>Nghiệm thu 5 phút tại chỗ</span>
-              </div>
-              <div className="flex items-center gap-1.5 text-xs text-sky-950 font-bold bg-sky-50 px-3 py-2 min-h-[40px] rounded-xl border-2 border-sky-300">
-                <ShieldCheck className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-                <span>Hoàn 100% tiền cọc tức thì</span>
+              <div className="pt-4 mt-6 border-t border-sky-100 space-y-1.5 relative z-10">
+                <div className="flex items-center gap-1.5 text-xs text-slate-700 font-bold">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                  <span>Nghiệm thu nhanh gọn tại chỗ</span>
+                </div>
+                <div className="flex items-center gap-1.5 text-xs text-sky-800 font-semibold">
+                  <ShieldCheck className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                  <span>Hoàn 100% tiền cọc tức thì</span>
+                </div>
               </div>
             </div>
-          </div>
           </motion.div>
         </div>
       </section>

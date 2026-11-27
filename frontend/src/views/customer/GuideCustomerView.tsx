@@ -332,8 +332,10 @@ export const GuideCustomerView: React.FC = () => {
             />
             <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6">
               <div className="max-w-[65ch] space-y-2 sm:space-y-2.5">
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight leading-tight text-white text-balance">
-                  Hướng Dẫn Thuê Xe Tự Lái Nha Trang Tinh Gọn
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight leading-tight text-white">
+                  <span className="inline-block whitespace-nowrap">Hướng dẫn</span>{' '}
+                  <span className="inline-block whitespace-nowrap">Thuê xe tự lái</span>{' '}
+                  <span className="inline-block whitespace-nowrap">Tại Nha Trang</span>
                 </h1>
                 <p className="text-xs sm:text-sm lg:text-base text-sky-100 leading-relaxed text-pretty">
                   Đặt online nhanh chóng. Hỗ trợ giao nhận tận nơi linh hoạt. Kiểm tra minh bạch và hoàn cọc nhanh gọn qua VietQR.
@@ -622,30 +624,30 @@ export const GuideCustomerView: React.FC = () => {
         {/* ========================================================================= */}
         {/* 4. QUY CHUẨN KIỂM TRA 360° & CỨU HỘ 24/7 (2 KHỐI TRỰC QUAN + MODAL SÂU)  */}
         {/* ========================================================================= */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
           
           {/* Cột Trái (7/12): 4 Điểm kiểm tra 360° siêu gọn + Nút xem chi tiết Modal */}
-          <div className="lg:col-span-7 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200 pb-4">
-              <div className="space-y-1">
-                <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight text-balance">
-                  4 Điểm Kiểm Tra Bàn Giao 360°
+          <div className="lg:col-span-7 flex flex-col gap-5">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200 pb-4 lg:min-h-[76px]">
+              <div className="space-y-1 min-w-0">
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight whitespace-nowrap">
+                  4 Điểm Kiểm Tra 360°
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-600 leading-[1.6] text-pretty">
-                  Bảo vệ quyền lợi khách hàng — không tranh cãi trầy xước khi trả xe.
+                <p className="text-xs sm:text-sm text-slate-600 leading-snug lg:truncate">
+                  Bảo vệ quyền lợi khách hàng — minh bạch hiện trạng khi bàn giao.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveModal('inspection')}
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-white hover:bg-sky-50 text-sky-900 font-bold text-xs border border-sky-300 flex items-center gap-1.5 transition-all cursor-pointer shrink-0 self-start sm:self-auto"
+                className="h-10 px-3.5 rounded-xl bg-white hover:bg-sky-50 text-sky-900 font-bold text-xs border border-sky-300 flex items-center gap-1.5 transition-all cursor-pointer shrink-0 self-start sm:self-auto whitespace-nowrap"
               >
                 <Eye className="w-4 h-4 text-sky-800" />
-                <span>Xem checklist chi tiết</span>
+                <span>Xem checklist</span>
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
               {inspectionCards.map((item, idx) => {
                 const IconComp = item.icon;
                 return (
@@ -677,28 +679,28 @@ export const GuideCustomerView: React.FC = () => {
             </div>
           </div>
 
-          {/* Cột Phải (5/12): 3 Bước xử lý sự cố & cứu hộ 24/7 */}
-          <div className="lg:col-span-5 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200 pb-4">
-              <div className="space-y-1">
-                <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight text-balance">
-                  Xử Lý Sự Cố &amp; Cứu Hộ 24/7
+          {/* Cột Phải (5/12): 3 Bước xử lý sự cố & cứu hộ */}
+          <div className="lg:col-span-5 flex flex-col gap-5">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200 pb-4 lg:min-h-[76px]">
+              <div className="space-y-1 min-w-0">
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight whitespace-nowrap">
+                  Xử Lý Sự Cố &amp; Cứu Hộ
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-600 leading-[1.6] text-pretty">
-                  Đội kỹ thuật lưu động hỗ trợ kịp thời trên toàn tỉnh Khánh Hòa.
+                <p className="text-xs sm:text-sm text-slate-600 leading-snug lg:truncate">
+                  Hỗ trợ kỹ thuật lưu động toàn Khánh Hòa.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveModal('incident')}
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-800 font-bold text-xs border border-rose-200 flex items-center gap-1.5 transition-all cursor-pointer shrink-0 self-start sm:self-auto"
+                className="h-10 px-3.5 rounded-xl bg-white hover:bg-rose-50 text-rose-800 font-bold text-xs border border-rose-200 flex items-center gap-1.5 transition-all cursor-pointer shrink-0 self-start sm:self-auto whitespace-nowrap"
               >
                 <AlertTriangle className="w-4 h-4 text-rose-700" />
-                <span>Xem mẹo an toàn</span>
+                <span>Mẹo an toàn</span>
               </button>
             </div>
 
-            <div className="bg-white rounded-3xl border border-slate-200/90 p-6 shadow-2xs space-y-5">
+            <div className="bg-white rounded-3xl border border-slate-200/90 p-6 shadow-2xs flex-1 flex flex-col justify-between gap-5">
               <div className="divide-y divide-slate-100">
                 {incidentSteps.map((inc) => (
                   <div key={inc.num} className="py-4 first:pt-0 last:pb-0 flex items-start gap-3.5">

@@ -512,155 +512,7 @@ export const ContactCustomerView: React.FC = () => {
         </section>
 
         {/* ========================================================================= */}
-        {/* 3. PROGRESSIVE DISCLOSURE: TABS 3 TRẠM BÀN GIAO + BẢN ĐỒ GOOGLE MAPS     */}
-        {/* ========================================================================= */}
-        <section className="space-y-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 pb-4">
-            <div className="space-y-1 max-w-[62ch]">
-              <h2 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight text-balance">
-                3 Trạm Bàn Giao &amp; Bản Đồ Trực Quan
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-600 leading-[1.6] text-pretty">
-                Chọn điểm gần bạn nhất để xem địa chỉ, giờ phục vụ và mở chỉ đường Google Maps.
-              </p>
-            </div>
-
-            {/* Segmented Tabs 3 trạm >= 44px */}
-            <div
-              role="tablist"
-              aria-label="Chọn trạm bàn giao xe"
-              className="flex items-center gap-1.5 bg-slate-200/70 p-1.5 rounded-2xl overflow-x-auto no-scrollbar touch-pan-x"
-            >
-              {stations.map((st) => {
-                const IconComp = st.icon;
-                const isActive = selectedStation === st.id;
-                return (
-                  <button
-                    key={st.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => setSelectedStation(st.id)}
-                    className={`relative min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer select-none ${
-                      isActive
-                        ? 'text-white'
-                        : 'text-slate-700 hover:text-slate-900 hover:bg-white/70'
-                    }`}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId="contact-station-tab-pill"
-                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-xl bg-sky-800 shadow-xs"
-                      />
-                    )}
-                    <IconComp className="w-4 h-4 shrink-0 relative z-10" />
-                    <span className="relative z-10">{st.tabLabel}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            {/* Cột Trái (5/12): Thông tin trạm đang chọn */}
-            <div className="lg:col-span-5 bg-white rounded-3xl border-2 border-slate-300 p-6 sm:p-8 shadow-2xs flex flex-col justify-between space-y-6">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between gap-3 flex-wrap">
-                  <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-sky-800 text-white flex items-center justify-center shrink-0">
-                      <activeStationData.icon className="w-5 h-5" />
-                    </div>
-                    <h3 className="text-lg font-black text-slate-900 leading-snug text-balance">
-                      {activeStationData.name}
-                    </h3>
-                  </div>
-                  <span className="text-xs font-extrabold text-sky-900 bg-sky-100 px-3 py-1 rounded-full border border-sky-200">
-                    {activeStationData.badge}
-                  </span>
-                </div>
-
-                {/* Kim tự tháp ngược: Lợi ích cốt lõi */}
-                <p className="text-sm font-bold text-sky-900 leading-[1.6] text-pretty">
-                  {activeStationData.benefit}
-                </p>
-
-                <div className="divide-y divide-slate-100 text-xs sm:text-sm pt-2 border-t border-slate-100">
-                  <div className="py-3 flex items-start gap-2.5">
-                    <MapPin className="w-4 h-4 text-sky-700 shrink-0 mt-0.5" />
-                    <span className="text-slate-800 font-semibold text-pretty">{activeStationData.address}</span>
-                  </div>
-                  <div className="py-3 flex items-center gap-2.5">
-                    <Clock className="w-4 h-4 text-sky-700 shrink-0" />
-                    <span className="text-slate-800 font-semibold">{activeStationData.hours}</span>
-                  </div>
-                </div>
-
-                <ul className="space-y-2.5 pt-2 border-t border-slate-100 text-xs sm:text-sm text-slate-600 leading-[1.55]">
-                  {activeStationData.bullets.map((b, idx) => (
-                    <li key={idx} className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-sky-700 shrink-0 mt-0.5" />
-                      <span className="text-pretty">
-                        <strong className="text-slate-900">{b.lead}</strong> {b.text}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="flex items-center gap-2.5 pt-2">
-                <a
-                  href={activeStationData.directionsUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn-sheen flex-1 min-h-[48px] px-4 py-2.5 rounded-xl bg-sky-800 hover:bg-sky-900 text-white text-xs sm:text-sm font-black flex items-center justify-center gap-2 transition-all shadow-xs"
-                >
-                  <Navigation className="w-4 h-4" />
-                  <span>Chỉ đường Google Maps</span>
-                </a>
-                <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${activeStationData.mapQuery}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="Mở bản đồ toàn màn hình"
-                  title="Mở bản đồ toàn màn hình"
-                  className="min-h-[48px] min-w-[48px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center border border-slate-200 transition-all"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                </a>
-              </div>
-            </div>
-
-            {/* Cột Phải (7/12): Khung bản đồ Google Maps trực quan */}
-            <div className="lg:col-span-7 bg-white rounded-3xl border-2 border-slate-300 overflow-hidden shadow-2xs flex flex-col min-h-[380px] sm:min-h-[440px]">
-              <div className="px-5 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <MapPin className="w-4 h-4 text-sky-800 shrink-0" />
-                  <span className="text-xs sm:text-sm font-black text-slate-900 truncate">
-                    {activeStationData.name}
-                  </span>
-                </div>
-                <span className="text-xs font-mono font-bold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-lg border border-slate-200 shrink-0 hidden sm:inline-block">
-                  {activeStationData.coords}
-                </span>
-              </div>
-
-              <div className="flex-1 w-full relative">
-                <iframe
-                  title={`Bản đồ ${activeStationData.name}`}
-                  src={`https://maps.google.com/maps?q=${activeStationData.mapQuery}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
-                  className="w-full h-full min-h-[340px] border-0"
-                  loading="lazy"
-                  allowFullScreen
-                  referrerPolicy="no-referrer-when-downgrade"
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ========================================================================= */}
-        {/* 4. GỬI YÊU CẦU NHANH & ĐỊNH VỊ CỨU HỘ GPS 1-CHẠM (2 CỘT THOÁNG MẮT)     */}
+        {/* 3. GỬI YÊU CẦU NHANH & ĐỊNH VỊ CỨU HỘ GPS 1-CHẠM (ƯU TIÊN LÊN TRÊN SHOWROOM)     */}
         {/* ========================================================================= */}
         <section className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-200 pb-4">
@@ -876,6 +728,154 @@ export const ContactCustomerView: React.FC = () => {
                   </button>
                 </form>
               )}
+            </div>
+          </div>
+        </section>
+
+        {/* ========================================================================= */}
+        {/* 4. PROGRESSIVE DISCLOSURE: TABS 3 TRẠM BÀN GIAO + BẢN ĐỒ GOOGLE MAPS     */}
+        {/* ========================================================================= */}
+        <section className="space-y-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 pb-4">
+            <div className="space-y-1 max-w-[62ch]">
+              <h2 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight text-balance">
+                3 Trạm Bàn Giao &amp; Bản Đồ Trực Quan
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 leading-[1.6] text-pretty">
+                Chọn điểm gần bạn nhất để xem địa chỉ, giờ phục vụ và mở chỉ đường Google Maps.
+              </p>
+            </div>
+
+            {/* Segmented Tabs 3 trạm >= 44px */}
+            <div
+              role="tablist"
+              aria-label="Chọn trạm bàn giao xe"
+              className="flex items-center gap-1.5 bg-slate-200/70 p-1.5 rounded-2xl overflow-x-auto no-scrollbar touch-pan-x"
+            >
+              {stations.map((st) => {
+                const IconComp = st.icon;
+                const isActive = selectedStation === st.id;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setSelectedStation(st.id)}
+                    className={`relative min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer select-none ${
+                      isActive
+                        ? 'text-white'
+                        : 'text-slate-700 hover:text-slate-900 hover:bg-white/70'
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="contact-station-tab-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-xl bg-sky-800 shadow-xs"
+                      />
+                    )}
+                    <IconComp className="w-4 h-4 shrink-0 relative z-10" />
+                    <span className="relative z-10">{st.tabLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            {/* Cột Trái (5/12): Thông tin trạm đang chọn */}
+            <div className="lg:col-span-5 bg-white rounded-3xl border-2 border-slate-300 p-6 sm:p-8 shadow-2xs flex flex-col justify-between space-y-6">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-2xl bg-sky-800 text-white flex items-center justify-center shrink-0">
+                      <activeStationData.icon className="w-5 h-5" />
+                    </div>
+                    <h3 className="text-lg font-black text-slate-900 leading-snug text-balance">
+                      {activeStationData.name}
+                    </h3>
+                  </div>
+                  <span className="text-xs font-extrabold text-sky-900 bg-sky-100 px-3 py-1 rounded-full border border-sky-200">
+                    {activeStationData.badge}
+                  </span>
+                </div>
+
+                {/* Kim tự tháp ngược: Lợi ích cốt lõi */}
+                <p className="text-sm font-bold text-sky-900 leading-[1.6] text-pretty">
+                  {activeStationData.benefit}
+                </p>
+
+                <div className="divide-y divide-slate-100 text-xs sm:text-sm pt-2 border-t border-slate-100">
+                  <div className="py-3 flex items-start gap-2.5">
+                    <MapPin className="w-4 h-4 text-sky-700 shrink-0 mt-0.5" />
+                    <span className="text-slate-800 font-semibold text-pretty">{activeStationData.address}</span>
+                  </div>
+                  <div className="py-3 flex items-center gap-2.5">
+                    <Clock className="w-4 h-4 text-sky-700 shrink-0" />
+                    <span className="text-slate-800 font-semibold">{activeStationData.hours}</span>
+                  </div>
+                </div>
+
+                <ul className="space-y-2.5 pt-2 border-t border-slate-100 text-xs sm:text-sm text-slate-600 leading-[1.55]">
+                  {activeStationData.bullets.map((b, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-sky-700 shrink-0 mt-0.5" />
+                      <span className="text-pretty">
+                        <strong className="text-slate-900">{b.lead}</strong> {b.text}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="flex items-center gap-2.5 pt-2">
+                <a
+                  href={activeStationData.directionsUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-sheen flex-1 min-h-[48px] px-4 py-2.5 rounded-xl bg-sky-800 hover:bg-sky-900 text-white text-xs sm:text-sm font-black flex items-center justify-center gap-2 transition-all shadow-xs"
+                >
+                  <Navigation className="w-4 h-4" />
+                  <span>Chỉ đường Google Maps</span>
+                </a>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${activeStationData.mapQuery}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Mở bản đồ toàn màn hình"
+                  title="Mở bản đồ toàn màn hình"
+                  className="min-h-[48px] min-w-[48px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center border border-slate-200 transition-all"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                </a>
+              </div>
+            </div>
+
+            {/* Cột Phải (7/12): Khung bản đồ Google Maps trực quan */}
+            <div className="lg:col-span-7 bg-white rounded-3xl border-2 border-slate-300 overflow-hidden shadow-2xs flex flex-col min-h-[380px] sm:min-h-[440px]">
+              <div className="px-5 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <MapPin className="w-4 h-4 text-sky-800 shrink-0" />
+                  <span className="text-xs sm:text-sm font-black text-slate-900 truncate">
+                    {activeStationData.name}
+                  </span>
+                </div>
+                <span className="text-xs font-mono font-bold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-lg border border-slate-200 shrink-0 hidden sm:inline-block">
+                  {activeStationData.coords}
+                </span>
+              </div>
+
+              <div className="flex-1 w-full relative">
+                <iframe
+                  title={`Bản đồ ${activeStationData.name}`}
+                  src={`https://maps.google.com/maps?q=${activeStationData.mapQuery}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
+                  className="w-full h-full min-h-[340px] border-0"
+                  loading="lazy"
+                  allowFullScreen
+                  referrerPolicy="no-referrer-when-downgrade"
+                />
+              </div>
             </div>
           </div>
         </section>

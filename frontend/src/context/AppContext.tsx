@@ -202,45 +202,122 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [appMode, setAppModeState] = useState<AppMode>('customer');
-  const [customerTab, setCustomerTabState] = useState<CustomerTab>(() => {
+
+  // Ánh xạ đường dẫn dạng postname (slug thân thiện chuẩn WordPress)
+  const TAB_TO_SLUG: Record<CustomerTab, string> = {
+    home: '',
+    vehicles: 'xe-cho-thue',
+    vehicle_detail: 'xe-cho-thue',
+    regulations: 'quy-dinh-thue-xe',
+    guide: 'huong-dan-thue-xe',
+    lookup: 'tra-cuu-dat-xe',
+    contact: 'lien-he',
+    about: 'gioi-thieu'
+  };
+
+  const SLUG_TO_TAB: Record<string, CustomerTab> = {
+    '': 'home',
+    'trang-chu': 'home',
+    home: 'home',
+    'xe-cho-thue': 'vehicles',
+    vehicles: 'vehicles',
+    'quy-dinh-thue-xe': 'regulations',
+    regulations: 'regulations',
+    'huong-dan-thue-xe': 'guide',
+    guide: 'guide',
+    'tra-cuu-dat-xe': 'lookup',
+    lookup: 'lookup',
+    'lien-he': 'contact',
+    contact: 'contact',
+    'gioi-thieu': 'about',
+    about: 'about'
+  };
+
+  const getBasePath = (): string => {
     try {
-      const hash = window.location.hash.replace('#', '');
-      const validTabs: CustomerTab[] = ['home', 'vehicles', 'regulations', 'guide', 'lookup', 'contact'];
-      if (validTabs.includes(hash as CustomerTab)) {
-        return hash as CustomerTab;
+      const injected = (window as unknown as { __DRIVERENT_BASE_PATH__?: string }).__DRIVERENT_BASE_PATH__;
+      if (injected && typeof injected === 'string') {
+        return injected.endsWith('/') ? injected : `${injected}/`;
+      }
+      const pathname = window.location.pathname || '/';
+      const segments = pathname.split('/').filter(Boolean);
+      if (segments.length > 0 && SLUG_TO_TAB[segments[segments.length - 1].toLowerCase()]) {
+        const prefix = segments.slice(0, -1).join('/');
+        return prefix ? `/${prefix}/` : '/';
+      }
+      if (pathname.endsWith('.html')) {
+        return pathname.slice(0, pathname.lastIndexOf('/') + 1) || '/';
+      }
+      return pathname.endsWith('/') ? pathname : `${pathname}/`;
+    } catch {
+      return '/';
+    }
+  };
+
+  const resolveTabFromLocation = (): CustomerTab => {
+    try {
+      const basePath = getBasePath();
+      const pathname = window.location.pathname || '/';
+      if (window.location.protocol !== 'file:') {
+        const normalizedPath = pathname.endsWith('/') ? pathname : `${pathname}/`;
+        const relative = normalizedPath.startsWith(basePath)
+          ? normalizedPath.slice(basePath.length)
+          : pathname.replace(/^\/+/, '');
+        const firstSeg = relative.split('/').filter(Boolean)[0]?.toLowerCase() || '';
+        if (firstSeg && SLUG_TO_TAB[firstSeg]) {
+          return SLUG_TO_TAB[firstSeg];
+        }
+      }
+
+      // Tương thích ngược với đường dẫn #hash hoặc ?tab= cũ
+      const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
+      if (hash && SLUG_TO_TAB[hash]) {
+        return SLUG_TO_TAB[hash];
       }
       const params = new URLSearchParams(window.location.search);
-      const tabParam = params.get('tab');
-      if (tabParam && validTabs.includes(tabParam as CustomerTab)) {
-        return tabParam as CustomerTab;
+      const tabParam = (params.get('tab') || '').toLowerCase();
+      if (tabParam && SLUG_TO_TAB[tabParam]) {
+        return SLUG_TO_TAB[tabParam];
       }
-    } catch (e) {
+    } catch {
       // ignore
     }
     return 'home';
-  });
+  };
+
+  const [customerTab, setCustomerTabState] = useState<CustomerTab>(() => resolveTabFromLocation());
 
   const setCustomerTab = (tab: CustomerTab) => {
     setCustomerTabState(tab);
     try {
-      if (window.location.hash !== `#${tab}`) {
-        window.history.pushState(null, '', `#${tab}`);
+      const slug = TAB_TO_SLUG[tab] ?? '';
+      if (window.location.protocol === 'file:') {
+        const nextHash = slug ? `#${slug}` : '';
+        if (window.location.hash !== nextHash) {
+          window.history.pushState(null, '', nextHash || '#');
+        }
+        return;
       }
-    } catch (e) {
+      const basePath = getBasePath();
+      const targetUrl = slug ? `${basePath}${slug}/` : basePath;
+      if (window.location.pathname !== targetUrl || window.location.hash) {
+        window.history.pushState({ tab }, '', targetUrl);
+      }
+    } catch {
       // ignore
     }
   };
 
   useEffect(() => {
-    const onHashChange = () => {
-      const hash = window.location.hash.replace('#', '');
-      const validTabs: CustomerTab[] = ['home', 'vehicles', 'regulations', 'guide', 'lookup', 'contact'];
-      if (validTabs.includes(hash as CustomerTab)) {
-        setCustomerTabState(hash as CustomerTab);
-      }
+    const syncFromUrl = () => {
+      setCustomerTabState(resolveTabFromLocation());
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', syncFromUrl);
+    window.addEventListener('hashchange', syncFromUrl);
+    return () => {
+      window.removeEventListener('popstate', syncFromUrl);
+      window.removeEventListener('hashchange', syncFromUrl);
+    };
   }, []);
 
   const getDynamicDate = (daysAhead: number, hour: number) => {

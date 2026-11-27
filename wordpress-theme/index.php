@@ -45,6 +45,9 @@ if (!empty($css_files)) {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+      window.__DRIVERENT_BASE_PATH__ = <?php echo wp_json_encode(trailingslashit(wp_parse_url(home_url('/'), PHP_URL_PATH) ?: '/')); ?>;
+    </script>
     
     <?php if ($js_url): ?>
     <script defer src="<?php echo esc_url($js_url); ?>"></script>
