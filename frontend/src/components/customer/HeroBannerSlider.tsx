@@ -235,18 +235,18 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
       <div
         key={`headline-${animKey}`}
         style={{ paddingTop: 'calc(var(--customer-header-height, 108px) + 1rem)' }}
-        className="relative z-20 text-center space-y-1 px-4 animate-topTitle shrink-0"
+        className="relative z-20 text-center space-y-1.5 px-4 mt-auto mb-[min(12vh,96px)] lg:mt-0 lg:mb-0 animate-topTitle shrink-0"
       >
-        <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight uppercase drop-shadow-[0_2px_12px_rgba(255,255,255,0.7)] leading-tight">
+        <h1 className="text-[32px] sm:text-4xl md:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight uppercase drop-shadow-[0_2px_12px_rgba(255,255,255,0.7)] leading-[1.12]">
           {currentSlide.headlineMain}
         </h1>
-        <p className="text-sm sm:text-base md:text-lg lg:text-xl font-extrabold text-sky-800 tracking-wide uppercase drop-shadow-[0_2px_8px_rgba(255,255,255,0.6)]">
+        <p className="text-base sm:text-lg md:text-lg lg:text-xl font-extrabold text-sky-800 tracking-wide uppercase drop-shadow-[0_2px_8px_rgba(255,255,255,0.6)]">
           {currentSlide.headlineSub}
         </p>
       </div>
 
       {/* 3. KHU VỰC TRUNG TÂM: XE CHẠY VÀO TRÊN ĐƯỜNG & 2 Ô GIỚI THIỆU XẾP CHỒNG BÊN PHẢI */}
-      <div className="relative z-20 my-auto py-1 w-full px-6 sm:px-10 md:px-12 lg:px-14 xl:px-20 flex flex-col lg:flex-row items-center lg:items-center justify-between gap-3 lg:gap-6 mb-3 sm:mb-5 lg:mb-6">
+      <div className="relative z-20 mt-0 lg:my-auto py-1 w-full px-6 sm:px-10 md:px-12 lg:px-14 xl:px-20 flex flex-col lg:flex-row items-center lg:items-center justify-between gap-3 lg:gap-6 mb-3 sm:mb-5 lg:mb-6">
         
         {/* KHU VỰC XE BÊN TRÁI / TRUNG TÂM: XE ĐỖ VỮNG VÀNG TRÊN LÀN ĐƯỜNG BIỂN VỚI BÓNG ĐỔ CHÂN THẬT */}
         <div className="relative flex-1 w-full flex items-center justify-center lg:justify-start lg:pl-4 xl:pl-8">
@@ -387,7 +387,7 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
         type="button"
         onClick={handlePrev}
         aria-label={t('action.back')}
-        className="absolute left-3 sm:left-6 md:left-8 top-1/2 -translate-y-1/2 z-30 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/60 hover:bg-white/90 text-slate-800 flex items-center justify-center shadow-lg backdrop-blur-md border border-white/80 transition-all cursor-pointer hover:scale-105 active:scale-95 focus:outline-hidden"
+        className="absolute left-3 sm:left-6 md:left-8 top-[54%] lg:top-1/2 -translate-y-1/2 z-30 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/60 hover:bg-white/90 text-slate-800 flex items-center justify-center shadow-lg backdrop-blur-md border border-white/80 transition-all cursor-pointer hover:scale-105 active:scale-95 focus:outline-hidden"
         title={t('action.back')}
       >
         <ChevronLeft className="w-5 h-5 stroke-[2.5]" />
@@ -397,7 +397,7 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
         type="button"
         onClick={handleNext}
         aria-label={t('action.confirm')}
-        className="absolute right-3 sm:right-6 md:right-8 top-1/2 -translate-y-1/2 z-30 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/60 hover:bg-white/90 text-slate-800 flex items-center justify-center shadow-lg backdrop-blur-md border border-white/80 transition-all cursor-pointer hover:scale-105 active:scale-95 focus:outline-hidden"
+        className="absolute right-3 sm:right-6 md:right-8 top-[54%] lg:top-1/2 -translate-y-1/2 z-30 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/60 hover:bg-white/90 text-slate-800 flex items-center justify-center shadow-lg backdrop-blur-md border border-white/80 transition-all cursor-pointer hover:scale-105 active:scale-95 focus:outline-hidden"
         title={t('action.confirm')}
       >
         <ChevronRight className="w-5 h-5 stroke-[2.5]" />
