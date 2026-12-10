@@ -234,7 +234,8 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
       {/* 2. TIÊU ĐỀ LỚN TRÊN ĐẦU (RỘNG RÃI, DƯỚI THANH HEADER TRONG SUỐT) */}
       <div
         key={`headline-${animKey}`}
-        className="relative z-20 text-center space-y-1 pt-22 sm:pt-24 md:pt-26 px-4 animate-topTitle shrink-0"
+        style={{ paddingTop: 'calc(var(--customer-header-height, 108px) + 1rem)' }}
+        className="relative z-20 text-center space-y-1 px-4 animate-topTitle shrink-0"
       >
         <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight uppercase drop-shadow-[0_2px_12px_rgba(255,255,255,0.7)] leading-tight">
           {currentSlide.headlineMain}

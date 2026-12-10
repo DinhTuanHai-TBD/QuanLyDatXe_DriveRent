@@ -35,6 +35,35 @@ export const CustomerHeader: React.FC = () => {
   const [scrollProgress, setScrollProgress] = useState(0);
   const [isLangDropdownOpen, setIsLangDropdownOpen] = useState(false);
   const langDropdownRef = useRef<HTMLDivElement>(null);
+  const headerBarRef = useRef<HTMLDivElement>(null);
+
+  // Đồng bộ chiều cao thực tế của thanh header (không tính mobile drawer) vào biến CSS để nội dung không bị đè chữ
+  useEffect(() => {
+    const el = headerBarRef.current;
+    if (!el) return;
+
+    const updateHeaderHeight = () => {
+      const height = Math.ceil(el.getBoundingClientRect().height);
+      if (height > 0) {
+        document.documentElement.style.setProperty('--customer-header-height', `${height}px`);
+      }
+    };
+
+    updateHeaderHeight();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(updateHeaderHeight);
+      observer.observe(el);
+      window.addEventListener('resize', updateHeaderHeight, { passive: true });
+      return () => {
+        observer.disconnect();
+        window.removeEventListener('resize', updateHeaderHeight);
+      };
+    }
+
+    window.addEventListener('resize', updateHeaderHeight, { passive: true });
+    return () => window.removeEventListener('resize', updateHeaderHeight);
+  }, []);
 
   // Theo dõi vị trí cuộn trang: chuyển màu header và tính tiến độ cuộn trang cho nút Lên đầu trang
   useEffect(() => {
@@ -98,6 +127,7 @@ export const CustomerHeader: React.FC = () => {
           : 'bg-transparent border-b border-white/20'
       }`}
     >
+      <div ref={headerBarRef}>
       {/* Thanh thông tin trên cùng (Trong suốt ở đầu trang -> Mờ khi kéo xuống) */}
       <div
         className={`relative z-30 text-xs py-1.5 px-4 sm:px-8 transition-colors duration-300 ${
@@ -106,25 +136,28 @@ export const CustomerHeader: React.FC = () => {
             : 'bg-transparent border-b border-white/10 text-slate-800'
         }`}
       >
-        <div className="max-w-[1520px] mx-auto flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-            <span className="flex items-center gap-1.5 text-slate-800 font-semibold">
-              <MapPin className="w-3.5 h-3.5 text-sky-600" />
-              <span>{settings.address || '25 Lê Lợi, TP. Nha Trang'}</span>
+        <div className="max-w-[1520px] mx-auto flex items-center justify-between gap-2">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
+            <span
+              className="flex items-center gap-1.5 text-slate-800 font-semibold min-w-0"
+              title={settings.address || '25 Lê Lợi, TP. Nha Trang'}
+            >
+              <MapPin className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+              <span className="truncate">{settings.address || '25 Lê Lợi, TP. Nha Trang'}</span>
             </span>
-            <span className="hidden sm:flex items-center gap-1.5 text-slate-700 font-medium text-xs">
-              <Clock className="w-3.5 h-3.5 text-sky-600" />
+            <span className="hidden md:flex items-center gap-1.5 text-slate-700 font-medium text-xs shrink-0">
+              <Clock className="w-3.5 h-3.5 text-sky-600 shrink-0" />
               <span>{t('nav.open_hours')}</span>
             </span>
           </div>
 
           {/* Cụm công cụ bên phải dòng trên: Ngôn ngữ & Đăng nhập */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* 1. Nút chọn ngôn ngữ (Được đưa lên dòng trên) */}
             <div className="relative z-50" ref={langDropdownRef}>
               <button
                 onClick={() => setIsLangDropdownOpen(!isLangDropdownOpen)}
-                className={`px-2.5 py-1 text-xs font-bold rounded-full transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-2 sm:px-2.5 py-1 text-xs font-bold rounded-full transition-all flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap ${
                   isScrolled
                     ? 'text-slate-700 hover:text-sky-700 bg-slate-100/90 hover:bg-sky-50 border border-slate-200/80 shadow-2xs'
                     : 'bg-white/50 hover:bg-white/80 backdrop-blur-xl border border-white/70 shadow-2xs text-slate-800 hover:text-sky-700'
@@ -133,7 +166,8 @@ export const CustomerHeader: React.FC = () => {
                 aria-label={t('action.language')}
               >
                 <span className="text-sm leading-none drop-shadow-2xs">{activeLang.flag}</span>
-                <span className="font-bold">{activeLang.name}</span>
+                <span className="hidden sm:inline font-bold">{activeLang.name}</span>
+                <span className="sm:hidden font-bold uppercase">{activeLang.code}</span>
                 <ChevronDown
                   className={`w-3 h-3 text-slate-500 transition-transform duration-200 ${
                     isLangDropdownOpen ? 'rotate-180' : ''
@@ -181,14 +215,14 @@ export const CustomerHeader: React.FC = () => {
                 logout();
                 setAppMode('admin');
               }}
-              className={`px-3 py-1 text-xs font-bold rounded-full transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`px-2.5 sm:px-3 py-1 text-xs font-bold rounded-full transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                 isScrolled
                   ? 'text-slate-700 hover:text-sky-700 bg-slate-100/90 hover:bg-sky-50 border border-slate-200/80 shadow-2xs'
                   : 'bg-white/50 hover:bg-white/80 backdrop-blur-xl border border-white/70 shadow-2xs text-slate-800 hover:text-sky-700'
               }`}
               title={t('nav.admin_tooltip')}
             >
-              <User className="w-3.5 h-3.5 text-sky-700" />
+              <User className="w-3.5 h-3.5 text-sky-700 shrink-0" />
               <span>{t('action.login')}</span>
             </button>
           </div>
@@ -199,18 +233,18 @@ export const CustomerHeader: React.FC = () => {
       <div className="relative z-10 max-w-[1520px] mx-auto px-4 sm:px-8 lg:px-12 h-16 flex items-center justify-between gap-4">
         <div
           onClick={() => handleSelectTab('home')}
-          className="flex items-center gap-2.5 cursor-pointer group select-none"
+          className="flex items-center gap-2.5 cursor-pointer group select-none min-w-0"
         >
           <img
             src={logoIcon}
             alt="Nha Trang Car"
-            className="w-10 h-10 object-contain drop-shadow-sm transition-transform duration-300 group-hover:scale-105"
+            className="w-10 h-10 object-contain drop-shadow-sm transition-transform duration-300 group-hover:scale-105 shrink-0"
           />
-          <div>
-            <span className="font-extrabold text-xl tracking-tight text-slate-900 group-hover:text-sky-700 transition-colors block leading-tight">
+          <div className="min-w-0">
+            <span className="font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 group-hover:text-sky-700 transition-colors block leading-tight truncate">
               Nha Trang Car
             </span>
-            <p className="text-xs text-slate-700 font-medium">{t('nav.tagline')}</p>
+            <p className="text-[11px] sm:text-xs text-slate-700 font-medium truncate">{t('nav.tagline')}</p>
           </div>
         </div>
 
@@ -240,7 +274,7 @@ export const CustomerHeader: React.FC = () => {
         </nav>
 
         {/* Nút hành động chính: Xem xe & Đặt cọc (Độc lập, nổi bật và thoáng đãng) */}
-        <div className="hidden sm:flex items-center">
+        <div className="hidden sm:flex items-center shrink-0">
           <button
             onClick={() => handleSelectTab('vehicles')}
             className={`px-5 py-2.5 text-xs font-black text-white rounded-full shadow-md transition-all flex items-center gap-2 border hover:scale-105 active:scale-95 cursor-pointer min-h-[44px] ${
@@ -257,11 +291,12 @@ export const CustomerHeader: React.FC = () => {
         {/* Toggle Mobile */}
         <button
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          className="lg:hidden p-2 text-slate-700 hover:text-slate-900 rounded-xl hover:bg-white/50"
+          className="lg:hidden p-2 text-slate-700 hover:text-slate-900 rounded-xl hover:bg-white/50 shrink-0"
           aria-label="Toggle menu"
         >
           {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </button>
+      </div>
       </div>
 
       {/* Drawer Mobile */}

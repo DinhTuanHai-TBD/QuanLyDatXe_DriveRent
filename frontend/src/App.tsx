@@ -61,7 +61,10 @@ const MainLayout: React.FC = () => {
 
         <CustomerHeader />
 
-        <main className={`flex-1 relative z-10 ${customerTab !== 'home' ? 'pt-24' : ''}`}>
+        <main
+          className="flex-1 relative z-10"
+          style={customerTab !== 'home' ? { paddingTop: 'var(--customer-header-height, 104px)' } : undefined}
+        >
           {customerTab === 'home' && <HomeCustomerView />}
           {customerTab === 'about' && <AboutCustomerView />}
           {customerTab === 'vehicles' && <VehiclesCustomerView />}
