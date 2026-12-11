@@ -185,7 +185,7 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
 
   return (
     <div
-      className="relative w-full h-screen min-h-[660px] max-h-[1080px] overflow-hidden select-none flex flex-col justify-between pb-16 sm:pb-20 lg:pb-24"
+      className="relative w-full h-auto lg:h-screen lg:min-h-[660px] lg:max-h-[1080px] overflow-hidden select-none flex flex-col justify-between pb-10 sm:pb-12 lg:pb-24"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
@@ -234,8 +234,8 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
       {/* 2. TIÊU ĐỀ LỚN TRÊN ĐẦU (RỘNG RÃI, DƯỚI THANH HEADER TRONG SUỐT) */}
       <div
         key={`headline-${animKey}`}
-        style={{ paddingTop: 'calc(var(--customer-header-height, 108px) + 1rem)' }}
-        className="relative z-20 text-center space-y-1.5 px-4 mt-auto mb-[min(12vh,96px)] lg:mt-0 lg:mb-0 animate-topTitle shrink-0"
+        style={{ paddingTop: 'calc(var(--customer-header-height, 108px) + 0.75rem)' }}
+        className="relative z-20 text-center space-y-1 px-4 mb-4 sm:mb-6 lg:mb-0 animate-topTitle shrink-0"
       >
         <h1 className="text-[32px] sm:text-4xl md:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight uppercase drop-shadow-[0_2px_12px_rgba(255,255,255,0.7)] leading-[1.12]">
           {currentSlide.headlineMain}
@@ -246,27 +246,27 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
       </div>
 
       {/* 3. KHU VỰC TRUNG TÂM: XE CHẠY VÀO TRÊN ĐƯỜNG & 2 Ô GIỚI THIỆU XẾP CHỒNG BÊN PHẢI */}
-      <div className="relative z-20 mt-0 lg:my-auto py-1 w-full px-6 sm:px-10 md:px-12 lg:px-14 xl:px-20 flex flex-col lg:flex-row items-center lg:items-center justify-between gap-3 lg:gap-6 mb-3 sm:mb-5 lg:mb-6">
+      <div className="relative z-20 mt-0 lg:my-auto py-1 w-full px-6 sm:px-10 md:px-12 lg:px-14 xl:px-20 flex flex-col lg:flex-row items-center lg:items-center justify-between gap-3 lg:gap-6 mb-2 sm:mb-4 lg:mb-6">
         
         {/* KHU VỰC XE BÊN TRÁI / TRUNG TÂM: XE ĐỖ VỮNG VÀNG TRÊN LÀN ĐƯỜNG BIỂN VỚI BÓNG ĐỔ CHÂN THẬT */}
         <div className="relative flex-1 w-full flex items-center justify-center lg:justify-start lg:pl-4 xl:pl-8">
           <div
             key={`car-viewport-${animKey}`}
-            className="relative z-20 animate-carDriveIn flex flex-col items-center justify-center"
+            className="relative z-20 w-full animate-carDriveIn flex flex-col items-center justify-center"
           >
             {/* Ảnh chiếc xe đã được căn chỉnh bóng đổ tiếp xúc bánh xe & gầm xe chuẩn quang học */}
             <img
               src={currentSlide.carImage}
               alt={currentSlide.name}
-              className="relative z-10 w-auto max-w-full h-36 sm:h-44 md:h-52 lg:h-[220px] xl:h-[260px] object-contain filter drop-shadow-[0_12px_24px_rgba(0,0,0,0.25)] transition-transform duration-300 hover:scale-[1.02]"
+              className="relative z-10 w-auto max-w-full h-40 sm:h-48 md:h-52 lg:h-[220px] xl:h-[260px] object-contain filter drop-shadow-[0_12px_24px_rgba(0,0,0,0.25)] transition-transform duration-300 hover:scale-[1.02]"
             />
 
             {/* Nhãn xe & nút đặt nhanh trên thiết bị di động */}
-            <div className="lg:hidden mt-2 text-center flex flex-col items-center gap-2">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 backdrop-blur-2xl text-xs font-black text-slate-900 shadow-md border border-white/80">
-                <span>{currentSlide.name}</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
-                <span className="text-sky-700 font-extrabold">{formatVND(currentSlide.pricePerDay)}{t('home.per_day')}</span>
+            <div className="lg:hidden mt-2.5 w-full text-center flex flex-col items-center gap-2">
+              <div className="inline-flex items-center gap-2 max-w-full px-3.5 py-1.5 rounded-full bg-white/90 backdrop-blur-2xl text-xs font-black text-slate-900 shadow-md border border-white/80">
+                <span className="truncate">{currentSlide.name}</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0" />
+                <span className="text-sky-700 font-extrabold whitespace-nowrap shrink-0">{formatVND(currentSlide.pricePerDay)}{t('home.per_day')}</span>
               </div>
               <button
                 type="button"
@@ -387,7 +387,7 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
         type="button"
         onClick={handlePrev}
         aria-label={t('action.back')}
-        className="absolute left-3 sm:left-6 md:left-8 top-[54%] lg:top-1/2 -translate-y-1/2 z-30 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/60 hover:bg-white/90 text-slate-800 flex items-center justify-center shadow-lg backdrop-blur-md border border-white/80 transition-all cursor-pointer hover:scale-105 active:scale-95 focus:outline-hidden"
+        className="absolute left-2 sm:left-6 md:left-8 top-[48%] lg:top-1/2 -translate-y-1/2 z-30 w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-white/65 hover:bg-white/90 text-slate-800 flex items-center justify-center shadow-lg backdrop-blur-md border border-white/80 transition-all cursor-pointer hover:scale-105 active:scale-95 focus:outline-hidden"
         title={t('action.back')}
       >
         <ChevronLeft className="w-5 h-5 stroke-[2.5]" />
@@ -397,7 +397,7 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
         type="button"
         onClick={handleNext}
         aria-label={t('action.confirm')}
-        className="absolute right-3 sm:right-6 md:right-8 top-[54%] lg:top-1/2 -translate-y-1/2 z-30 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/60 hover:bg-white/90 text-slate-800 flex items-center justify-center shadow-lg backdrop-blur-md border border-white/80 transition-all cursor-pointer hover:scale-105 active:scale-95 focus:outline-hidden"
+        className="absolute right-2 sm:right-6 md:right-8 top-[48%] lg:top-1/2 -translate-y-1/2 z-30 w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-white/65 hover:bg-white/90 text-slate-800 flex items-center justify-center shadow-lg backdrop-blur-md border border-white/80 transition-all cursor-pointer hover:scale-105 active:scale-95 focus:outline-hidden"
         title={t('action.confirm')}
       >
         <ChevronRight className="w-5 h-5 stroke-[2.5]" />

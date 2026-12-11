@@ -122,10 +122,10 @@ export const HomeCustomerView: React.FC = () => {
       {/* 2. KHUNG TÌM KIẾM NẰM TIẾP GIÁP CHÂN TRANG BÌA (FLOATING ISLAND / GLASSMORPHISM BIỂN NHA TRANG) */}
       <div
         id="home-search-layer"
-        className={`max-w-[1440px] mx-auto px-4 sm:px-8 relative z-30 -mt-10 sm:-mt-14 lg:-mt-16 transition-all duration-500 ease-out transform ${
+        className={`max-w-[1440px] mx-auto px-4 sm:px-8 relative z-30 -mt-6 sm:-mt-10 lg:-mt-16 transition-all duration-500 ease-out transform ${
           isSearchVisible
             ? 'opacity-100 translate-y-0 pointer-events-auto scale-100'
-            : 'opacity-0 translate-y-8 pointer-events-none scale-[0.98]'
+            : 'opacity-100 translate-y-0 pointer-events-auto scale-100 lg:opacity-0 lg:translate-y-8 lg:pointer-events-none lg:scale-[0.98]'
         }`}
       >
         <div className="relative bg-white/95 backdrop-blur-xl rounded-3xl p-5 sm:p-7 text-slate-900 shadow-[0_24px_60px_-15px_rgba(2,132,199,0.18),0_4px_16px_rgba(0,0,0,0.06)] border border-sky-100/90 transition-all overflow-hidden">
