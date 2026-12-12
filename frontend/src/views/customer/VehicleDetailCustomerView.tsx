@@ -119,9 +119,9 @@ export const VehicleDetailCustomerView: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Left Column: Photos, Specs, Policies (2 cols) */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Main Photo Gallery - Liquid Glass */}
-          <div className="bg-white/75 backdrop-blur-2xl rounded-3xl overflow-hidden border border-white/80 shadow-[0_8px_30px_rgba(0,0,0,0.04),inset_0_1px_2px_rgba(255,255,255,0.9)] space-y-2">
-            <div className="aspect-16/10 bg-gradient-to-b from-slate-100/40 via-slate-100/70 to-slate-200/50 overflow-hidden relative flex items-center justify-center p-8">
+          {/* Main Photo Gallery - Liquid Glass (Ngoại thất, Nội thất, Cốp xe của cùng 1 loại xe) */}
+          <div className="bg-white/75 backdrop-blur-2xl rounded-3xl overflow-hidden border border-white/80 shadow-[0_8px_30px_rgba(0,0,0,0.04),inset_0_1px_2px_rgba(255,255,255,0.9)] space-y-3 p-3">
+            <div className="aspect-16/10 bg-gradient-to-b from-slate-100/40 via-slate-100/70 to-slate-200/50 rounded-2xl overflow-hidden relative flex items-center justify-center p-8">
               <img
                 src={vehicle.image}
                 alt={vehicle.name}
@@ -131,6 +131,28 @@ export const VehicleDetailCustomerView: React.FC = () => {
               <div className="absolute top-4 left-4">
                 <span className="px-3.5 py-1.5 rounded-xl text-xs font-black bg-sky-600/90 text-white backdrop-blur-md border border-sky-400/30 shadow-sm">
                   {vehicle.category}
+                </span>
+              </div>
+            </div>
+
+            {/* Bộ ảnh chi tiết: Ngoại thất - Nội thất - Cốp xe */}
+            <div className="grid grid-cols-3 gap-3">
+              <div className="relative aspect-16/10 rounded-xl bg-slate-100 border border-slate-200/80 overflow-hidden flex items-center justify-center p-2">
+                <img src={vehicle.image} alt={`${vehicle.name} - Ngoại thất`} className="w-full h-full object-contain" />
+                <span className="absolute bottom-1.5 left-2 text-[10px] font-bold text-white bg-slate-900/75 px-2 py-0.5 rounded">
+                  Ngoại thất
+                </span>
+              </div>
+              <div className="relative aspect-16/10 rounded-xl bg-slate-900 border border-slate-200/80 overflow-hidden">
+                <img src={vehicle.interiorImage || vehicle.image} alt={`${vehicle.name} - Nội thất`} className="w-full h-full object-cover" />
+                <span className="absolute bottom-1.5 left-2 text-[10px] font-bold text-white bg-slate-900/75 px-2 py-0.5 rounded">
+                  {vehicle.type === 'motorbike' ? 'Đồng hồ & Cụm lái' : 'Khoang lái & Nội thất'}
+                </span>
+              </div>
+              <div className="relative aspect-16/10 rounded-xl bg-slate-900 border border-slate-200/80 overflow-hidden">
+                <img src={vehicle.trunkImage || vehicle.image} alt={`${vehicle.name} - Cốp xe`} className="w-full h-full object-cover" />
+                <span className="absolute bottom-1.5 left-2 text-[10px] font-bold text-white bg-slate-900/75 px-2 py-0.5 rounded">
+                  {vehicle.type === 'motorbike' ? 'Cốp xe dưới yên' : 'Cốp xe & Hành lý'}
                 </span>
               </div>
             </div>

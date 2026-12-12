@@ -3,14 +3,22 @@ using DriveRent.Domain.Enums;
 
 namespace DriveRent.Infrastructure.Data;
 
+/// <summary>
+/// Lớp khởi tạo và gieo mầm dữ liệu mẫu ban đầu (Database Seeder)
+/// Tự động chạy khi cơ sở dữ liệu còn hoàn toàn trống
+/// </summary>
 public static class DbInitializer
 {
+    /// <summary>
+    /// Phương thức gieo dữ liệu mẫu ban đầu: Xe, Khách hàng, Bảo dưỡng, Tài khoản
+    /// </summary>
     public static async Task SeedAsync(ApplicationDbContext context)
     {
+        // Nếu đã có dữ liệu xe thì bỏ qua, không nạp lại
         if (context.Vehicles.Any())
-            return; // Already seeded
+            return;
 
-        // 1. Seed Vehicles
+        // 1. Gieo dữ liệu phương tiện (Xe ô tô và xe máy)
         var vehicles = new List<Vehicle>
         {
             new Vehicle

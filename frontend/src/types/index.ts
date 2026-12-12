@@ -12,7 +12,7 @@ export type ContractStatus =
 
 export type PricingType = 'hourly' | 'daily';
 
-export type UserRole = 'admin' | 'staff' | 'technician';
+export type UserRole = 'admin' | 'staff' | 'technician' | 'customer';
 
 export interface User {
   id: string;
@@ -21,6 +21,7 @@ export interface User {
   role: UserRole;
   roleTitle: string;
   phone: string;
+  customerId?: string;
   avatar?: string;
 }
 
@@ -36,6 +37,8 @@ export interface Vehicle {
   currentOdometer: number; // km
   fuelLevel: number; // out of 8 (e.g. 8/8)
   image: string;
+  interiorImage?: string;
+  trunkImage?: string;
   year: number;
   color: string;
   transmission: string;

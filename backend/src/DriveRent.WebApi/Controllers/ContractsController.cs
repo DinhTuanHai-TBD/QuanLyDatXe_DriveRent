@@ -1,43 +1,124 @@
 using DriveRent.Application.DTOs;
+using DriveRent.Application.Interfaces;
 using DriveRent.Application.Services;
 using DriveRent.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace DriveRent.WebApi.Controllers;
 
+/// <summary>
+/// Controller điều khiển toàn bộ quy trình vòng đời của Hợp đồng thuê xe:
+/// Tạo hợp đồng -> Gia hạn / Hủy -> Bàn giao xe (Handover) -> Nhận trả xe (Return) -> Quyết toán thanh lý (Settle)
+/// Tất cả endpoint đều yêu cầu xác thực JWT và phân quyền theo vai trò (RBAC).
+/// Tuyến đường: /api/contracts
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class ContractsController : ControllerBase
 {
     private readonly IContractService _contractService;
+    private readonly IApplicationDbContext _context;
 
-    public ContractsController(IContractService contractService)
+    // Khởi tạo Controller với dịch vụ quản lý hợp đồng và DbContext để tra cứu hợp đồng cá nhân
+    public ContractsController(IContractService contractService, IApplicationDbContext context)
     {
         _contractService = contractService;
+        _context = context;
     }
 
+    /// <summary>
+    /// Lấy danh sách hợp đồng thuê xe (Chỉ nội bộ: Admin, Staff, Technician)
+    /// Phương thức: GET /api/contracts?status=Rented
+    /// </summary>
     [HttpGet]
+    [Authorize(Roles = "Admin,Staff,Technician")]
     public async Task<IActionResult> GetAll([FromQuery] ContractStatus? status)
     {
         var contracts = await _contractService.GetAllAsync(status);
         return Ok(contracts);
     }
 
+    /// <summary>
+    /// Lấy danh sách hợp đồng thuê xe của chính khách hàng đang đăng nhập (dựa theo customer_id hoặc SĐT trong JWT).
+    /// Phương thức: GET /api/contracts/my
+    /// </summary>
+    [HttpGet("my")]
+    [Authorize]
+    public async Task<IActionResult> GetMyContracts()
+    {
+        var customerId = User.FindFirst("customer_id")?.Value;
+
+        // Nếu token chưa gắn customer_id, đối chiếu theo số điện thoại trong claim
+        if (string.IsNullOrWhiteSpace(customerId))
+        {
+            var phoneDigits = NormalizePhone(User.FindFirst("phone")?.Value);
+            if (!string.IsNullOrEmpty(phoneDigits))
+            {
+                var customers = await _context.Customers.ToListAsync();
+                customerId = customers.FirstOrDefault(c => NormalizePhone(c.Phone) == phoneDigits)?.Id;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(customerId))
+        {
+            return Ok(Array.Empty<object>());
+        }
+
+        var myContracts = await _context.RentalContracts
+            .Where(c => c.CustomerId == customerId)
+            .OrderByDescending(c => c.CreatedAt)
+            .ToListAsync();
+
+        return Ok(myContracts);
+    }
+
+    /// <summary>
+    /// Lấy chi tiết thông tin một hợp đồng theo mã hợp đồng (Nội bộ xem mọi hợp đồng; Khách hàng chỉ xem hợp đồng của mình)
+    /// Phương thức: GET /api/contracts/{id}
+    /// </summary>
     [HttpGet("{id}")]
+    [Authorize]
     public async Task<IActionResult> GetById(string id)
     {
         var contract = await _contractService.GetByIdAsync(id);
         if (contract == null) return NotFound(new { message = "Không tìm thấy hợp đồng" });
+
+        // Nếu là khách hàng, chỉ cho phép xem hợp đồng gắn với chính mã khách hàng của họ
+        if (User.IsInRole(nameof(UserRole.Customer)))
+        {
+            var customerId = User.FindFirst("customer_id")?.Value;
+            if (string.IsNullOrWhiteSpace(customerId) || !string.Equals(contract.CustomerId, customerId, StringComparison.OrdinalIgnoreCase))
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new
+                {
+                    message = "Bạn chỉ có quyền xem hợp đồng thuê xe của chính mình."
+                });
+            }
+        }
+
         return Ok(contract);
     }
 
+    /// <summary>
+    /// Tạo hợp đồng thuê xe mới (Chỉ Admin hoặc Nhân viên Staff)
+    /// Phương thức: POST /api/contracts
+    /// </summary>
     [HttpPost]
+    [Authorize(Roles = "Admin,Staff")]
     public async Task<IActionResult> Create([FromBody] CreateContractRequest request)
     {
         try
         {
-            var contract = await _contractService.CreateAsync(request);
+            var actor = GetCurrentActorName();
+            var contract = await _contractService.CreateAsync(request, actor);
             return CreatedAtAction(nameof(GetById), new { id = contract.Id }, contract);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
         }
         catch (Exception ex)
         {
@@ -45,7 +126,66 @@ public class ContractsController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Gia hạn thời gian thuê của một hợp đồng đang hiệu lực (Confirmed hoặc Rented), có kiểm tra trùng lịch và tính lại cước phí.
+    /// Chỉ Admin hoặc Nhân viên Staff được phép thực hiện.
+    /// Phương thức: POST /api/contracts/{id}/extend
+    /// </summary>
+    [HttpPost("{id}/extend")]
+    [Authorize(Roles = "Admin,Staff")]
+    public async Task<IActionResult> Extend(string id, [FromBody] ExtendContractRequest request)
+    {
+        try
+        {
+            var actor = GetCurrentActorName();
+            var contract = await _contractService.ExtendAsync(id, request, actor);
+            return Ok(contract);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Hủy hợp đồng thuê xe chưa bàn giao (Draft hoặc Confirmed) và giải phóng lịch xe (Chỉ Admin hoặc Nhân viên Staff).
+    /// Phương thức: POST /api/contracts/{id}/cancel
+    /// </summary>
+    [HttpPost("{id}/cancel")]
+    [Authorize(Roles = "Admin,Staff")]
+    public async Task<IActionResult> Cancel(string id, [FromBody] CancelContractRequest? request)
+    {
+        try
+        {
+            var actor = GetCurrentActorName();
+            var contract = await _contractService.CancelAsync(id, request ?? new CancelContractRequest(), actor);
+            return Ok(contract);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Nghiệp vụ Bàn giao xe cho khách hàng (Chỉ Admin, Staff hoặc Kỹ thuật viên)
+    /// Chuyển trạng thái hợp đồng sang: Rented (Đang thuê)
+    /// Phương thức: POST /api/contracts/{id}/handover
+    /// </summary>
     [HttpPost("{id}/handover")]
+    [Authorize(Roles = "Admin,Staff,Technician")]
     public async Task<IActionResult> Handover(string id, [FromBody] HandoverRequest request)
     {
         try
@@ -59,7 +199,13 @@ public class ContractsController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Nghiệp vụ Nhận trả xe từ khách hàng (Chỉ Admin, Staff hoặc Kỹ thuật viên)
+    /// Chuyển trạng thái hợp đồng sang: PendingSettlement (Chờ quyết toán)
+    /// Phương thức: POST /api/contracts/{id}/return
+    /// </summary>
     [HttpPost("{id}/return")]
+    [Authorize(Roles = "Admin,Staff,Technician")]
     public async Task<IActionResult> Return(string id, [FromBody] ReturnRequest request)
     {
         try
@@ -73,7 +219,13 @@ public class ContractsController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Nghiệp vụ Quyết toán & Thanh lý hợp đồng (Chỉ Admin hoặc Nhân viên Staff)
+    /// Chuyển trạng thái hợp đồng sang: Completed (Đã hoàn tất)
+    /// Phương thức: POST /api/contracts/{id}/settle
+    /// </summary>
     [HttpPost("{id}/settle")]
+    [Authorize(Roles = "Admin,Staff")]
     public async Task<IActionResult> Settle(string id, [FromBody] SettlementRequest request)
     {
         try
@@ -85,5 +237,19 @@ public class ContractsController : ControllerBase
         {
             return BadRequest(new { message = ex.Message });
         }
+    }
+
+    // Lấy tên hiển thị của người dùng hiện tại từ JWT Claim để ghi vết thao tác
+    private string GetCurrentActorName()
+    {
+        var fullName = User.FindFirst("full_name")?.Value;
+        return !string.IsNullOrWhiteSpace(fullName) ? fullName : (User.Identity?.Name ?? "Nhân viên");
+    }
+
+    // Chuẩn hóa số điện thoại chỉ giữ lại các chữ số
+    private static string NormalizePhone(string? phone)
+    {
+        if (string.IsNullOrWhiteSpace(phone)) return string.Empty;
+        return new string(phone.Where(char.IsDigit).ToArray());
     }
 }

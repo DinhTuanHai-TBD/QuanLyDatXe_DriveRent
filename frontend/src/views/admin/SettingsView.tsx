@@ -376,6 +376,8 @@ export const SettingsView: React.FC = () => {
                         ? 'Toàn quyền (Quản trị, xem tài chính, xóa sửa, xem CCCD)'
                         : u.role === 'staff'
                         ? 'Tạo hợp đồng, giao nhận xe, quyết toán, xem CCCD'
+                        : u.role === 'customer'
+                        ? 'Đặt xe trực tuyến và tra cứu lịch sử thuê cá nhân'
                         : 'Bảo trì, sửa chữa, xem hiện trạng kỹ thuật xe'}
                     </p>
                   </div>

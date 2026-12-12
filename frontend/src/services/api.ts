@@ -27,6 +27,11 @@ export function resolveVehicleImage(rawPath?: string): string {
   if (rawPath.startsWith('http://') || rawPath.startsWith('https://') || rawPath.startsWith('data:')) {
     return rawPath;
   }
+  // Nếu là đường dẫn từ kho lưu trữ ảnh riêng (/storage/...) của Backend thì ghép với domain Backend
+  if (rawPath.startsWith('/storage/')) {
+    const backendOrigin = API_BASE_URL.replace(/\/api\/?$/, '');
+    return `${backendOrigin}${rawPath}`;
+  }
   const clean = rawPath.replace(/\\/g, '/');
   const fileName = clean.split('/').pop() || '';
   if (!fileName) return rawPath;
@@ -88,6 +93,8 @@ export function mapBackendVehicle(bv: any): Vehicle {
     currentOdometer: Number(bv.currentOdometer || 0),
     fuelLevel: Number(bv.fuelLevel || 8),
     image: resolveVehicleImage(bv.image),
+    interiorImage: resolveVehicleImage(bv.interiorImage),
+    trunkImage: resolveVehicleImage(bv.trunkImage),
     year: Number(bv.year || 2023),
     color: bv.color || '',
     transmission: bv.transmission || (type === 'motorbike' ? 'Tay ga' : 'Tự động'),
@@ -125,6 +132,8 @@ export async function createVehicleApi(v: Partial<Vehicle>): Promise<Vehicle> {
     currentOdometer: v.currentOdometer,
     fuelLevel: v.fuelLevel,
     image: v.image,
+    interiorImage: v.interiorImage || '',
+    trunkImage: v.trunkImage || '',
     year: v.year,
     color: v.color,
     transmission: v.transmission,
@@ -153,6 +162,37 @@ export async function updateVehicleStatusApi(id: string, status: VehicleStatus):
     body: JSON.stringify(backendStatus)
   });
   return res.ok;
+}
+
+export async function uploadImageToStorageApi(
+  file: File,
+  folder: 'vehicles' | 'handover' | 'general' = 'vehicles'
+): Promise<{ fileName: string; relativePath: string; url: string; size: number }> {
+  const formData = new FormData();
+  formData.append('file', file);
+  const res = await fetch(`${API_BASE_URL}/storage/upload?folder=${encodeURIComponent(folder)}`, {
+    method: 'POST',
+    body: formData
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || 'Không thể tải ảnh lên Storage');
+  }
+  return res.json();
+}
+
+export async function updateVehicleImagesApi(
+  id: string,
+  images: { image?: string; interiorImage?: string; trunkImage?: string }
+): Promise<Vehicle> {
+  const res = await fetch(`${API_BASE_URL}/vehicles/${id}/images`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(images)
+  });
+  if (!res.ok) throw new Error('Không thể cập nhật ảnh xe');
+  const updated = await res.json();
+  return mapBackendVehicle(updated);
 }
 
 // ---------------- CONTRACTS ----------------
@@ -426,19 +466,32 @@ export async function createCustomerApi(customer: Partial<Customer>): Promise<Cu
   return res.json();
 }
 
-// ---------------- USERS ----------------
+// ---------------- USERS & AUTH ----------------
+function mapUserRole(rawRole: any): UserRole {
+  const r = (rawRole || '').toString().toLowerCase();
+  if (r === 'admin') return 'admin';
+  if (r === 'technician') return 'technician';
+  if (r === 'customer') return 'customer';
+  return 'staff';
+}
+
+function mapBackendUser(u: any): User {
+  return {
+    id: u.id,
+    username: u.username || '',
+    name: u.name || '',
+    role: mapUserRole(u.role),
+    roleTitle: u.roleTitle || 'Nhân viên',
+    phone: u.phone || '',
+    customerId: u.customerId || undefined
+  };
+}
+
 export async function fetchUsersFromApi(): Promise<User[]> {
   const res = await fetch(`${API_BASE_URL}/users`);
   if (!res.ok) throw new Error('Failed to fetch users');
   const data = await res.json();
-  return data.map((u: any) => ({
-    id: u.id,
-    username: u.username || '',
-    name: u.name || '',
-    role: (u.role?.toString().toLowerCase() === 'admin' ? 'admin' : u.role?.toString().toLowerCase() === 'technician' ? 'technician' : 'staff') as UserRole,
-    roleTitle: u.roleTitle || 'Nhân viên',
-    phone: u.phone || ''
-  }));
+  return data.map(mapBackendUser);
 }
 
 export async function loginUserApi(username: string, pass: string): Promise<User> {
@@ -451,13 +504,35 @@ export async function loginUserApi(username: string, pass: string): Promise<User
     const errorData = await res.json().catch(() => ({}));
     throw new Error(errorData.message || 'Tài khoản hoặc mật khẩu không chính xác');
   }
-  const u = await res.json();
-  return {
-    id: u.id,
-    username: u.username || '',
-    name: u.name || '',
-    role: (u.role?.toString().toLowerCase() === 'admin' ? 'admin' : u.role?.toString().toLowerCase() === 'technician' ? 'technician' : 'staff') as UserRole,
-    roleTitle: u.roleTitle || 'Nhân viên',
-    phone: u.phone || ''
-  };
+  return mapBackendUser(await res.json());
+}
+
+export interface RegisterUserPayload {
+  username: string;
+  password: string;
+  confirmPassword?: string;
+  name: string;
+  phone: string;
+  address?: string;
+  city?: string;
+}
+
+export async function registerUserApi(payload: RegisterUserPayload): Promise<User> {
+  const res = await fetch(`${API_BASE_URL}/users/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || 'Đăng ký tài khoản thất bại, vui lòng thử lại');
+  }
+  return mapBackendUser(await res.json());
+}
+
+export async function checkUsernameAvailableApi(username: string): Promise<boolean> {
+  const res = await fetch(`${API_BASE_URL}/users/check-username?username=${encodeURIComponent(username)}`);
+  if (!res.ok) return false;
+  const data = await res.json();
+  return Boolean(data.available);
 }
