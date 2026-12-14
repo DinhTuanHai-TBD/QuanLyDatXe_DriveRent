@@ -41,12 +41,24 @@ function offlineAndWpPlugin() {
 }
 
 export default defineConfig(() => {
+  const isCloudOrNonWindows = Boolean(
+    process.env.VERCEL ||
+    process.env.CF_PAGES ||
+    process.env.NETLIFY ||
+    process.env.CI ||
+    process.platform !== 'win32'
+  );
+
   return {
-    base: './',
-    plugins: [react(), tailwindcss(), offlineAndWpPlugin()],
+    base: isCloudOrNonWindows ? '/' : './',
+    plugins: isCloudOrNonWindows
+      ? [react(), tailwindcss()]
+      : [react(), tailwindcss(), offlineAndWpPlugin()],
     build: {
-      outDir: 'C:/xampp/htdocs/WP/wp-content/themes/driverent-theme',
-      emptyOutDir: false,
+      outDir: isCloudOrNonWindows
+        ? 'dist'
+        : 'C:/xampp/htdocs/WP/wp-content/themes/driverent-theme',
+      emptyOutDir: isCloudOrNonWindows,
     },
     resolve: {
       alias: {
