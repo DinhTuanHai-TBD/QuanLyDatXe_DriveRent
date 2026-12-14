@@ -14,7 +14,7 @@ export const MobileBottomNav: React.FC = () => {
   const items: Array<{ id: CustomerTab; label: string; icon: typeof Home }> = [
     { id: 'home', label: t('nav.home', 'Trang chủ'), icon: Home },
     { id: 'vehicles', label: t('nav.vehicles', 'Xem xe'), icon: Car },
-    { id: 'lookup', label: t('nav.lookup', 'Tra cứu'), icon: Search },
+    { id: 'lookup', label: t('nav.lookup_short', 'Tra cứu'), icon: Search },
     { id: 'contact', label: t('nav.contact', 'Liên hệ'), icon: PhoneCall }
   ];
 
