@@ -14,7 +14,11 @@ import {
   PricingType
 } from '../types';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5075/api';
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD
+    ? 'https://quanlydatxe-driverent.onrender.com/api'
+    : 'http://localhost:5075/api');
 
 // Bảng ánh xạ asset cục bộ sau khi Vite đóng gói để giải quyết các đường dẫn ảnh từ Backend
 const bundledImages: Record<string, string> = import.meta.glob(
