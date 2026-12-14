@@ -565,7 +565,10 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
                 </p>
                 <div className="flex items-center gap-2 text-[11px] text-purple-700 bg-purple-50/60 p-2 rounded-xl border border-purple-100/60">
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-purple-600" />
-                  <span>Đã kiểm tra thực tế, sàn cốp lót da 5D sạch sẽ tinh tươm</span>
+                  <span>
+                    <span className="hidden lg:inline">Đã kiểm tra thực tế, sàn</span>
+                    <span className="lg:hidden">Sàn</span> cốp lót da 5D sạch sẽ tinh tươm
+                  </span>
                 </div>
               </div>
 
@@ -661,10 +664,10 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
                 {amenitiesList.map((item, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100/80 border border-slate-100 text-xs font-semibold text-slate-800 transition-colors"
+                    className="flex items-center gap-2 lg:gap-2.5 p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100/80 border border-slate-100 text-xs font-semibold text-slate-800 transition-colors"
                   >
-                    {item.icon}
-                    <span className="truncate">{item.label}</span>
+                    <span className="shrink-0">{item.icon}</span>
+                    <span className="leading-snug lg:truncate">{item.label}</span>
                   </div>
                 ))}
               </div>
