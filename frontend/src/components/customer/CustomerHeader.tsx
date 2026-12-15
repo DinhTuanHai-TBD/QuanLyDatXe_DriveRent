@@ -21,7 +21,7 @@ import {
   ShieldCheck
 } from 'lucide-react';
 
-export const CustomerHeader: React.FC = () => {
+export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVisible }) => {
   const {
     customerTab,
     setCustomerTab,
@@ -104,7 +104,9 @@ export const CustomerHeader: React.FC = () => {
   return (
     <>
       <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        footerVisible && isScrolled && !isMobileMenuOpen ? 'max-sm:-translate-y-full max-sm:invisible' : ''
+      } ${
         isScrolled
           ? 'bg-white/80 backdrop-blur-xl border-b border-slate-200/70 shadow-[0_8px_30px_rgba(0,0,0,0.06)]'
           : 'bg-transparent border-b border-white/20'

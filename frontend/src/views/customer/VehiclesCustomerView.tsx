@@ -94,7 +94,7 @@ const VehicleCardSkeleton: React.FC = () => (
   </div>
 );
 
-export const VehiclesCustomerView: React.FC = () => {
+export const VehiclesCustomerView: React.FC<{ footerVisible: boolean }> = ({ footerVisible }) => {
   const {
     vehicles,
     setCustomerTab,
@@ -211,18 +211,23 @@ export const VehiclesCustomerView: React.FC = () => {
   const [priceSort, setPriceSort] = useState<'default' | 'asc' | 'desc'>('default');
 
   // Sticky Filter Bar & Mobile Drawer States
-  const [isStickyFilterVisible, setIsStickyFilterVisible] = useState(false);
+  const [pastFilterThreshold, setPastFilterThreshold] = useState(false);
+  const isStickyFilterVisible = pastFilterThreshold && !footerVisible;
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
       const scrollY = window.scrollY || document.documentElement.scrollTop;
-      setIsStickyFilterVisible(scrollY > 340);
+      setPastFilterThreshold(scrollY > 340);
     };
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  useEffect(() => {
+    if (!isStickyFilterVisible) setIsFilterDrawerOpen(false);
+  }, [isStickyFilterVisible]);
 
   // Đồng bộ tiêu chí tìm kiếm từ trang chủ (HomeCustomerView) khi người dùng tra cứu & chuyển trang
   useEffect(() => {
@@ -471,6 +476,7 @@ export const VehiclesCustomerView: React.FC = () => {
       {/* Thanh lọc dính (Sticky Filter Bar) trên Mobile / Desktop khi cuộn xuống */}
       <aside
         aria-label="Thanh lọc dính"
+        inert={!isStickyFilterVisible}
         className={`fixed top-[74px] sm:top-[88px] left-0 right-0 z-40 px-3 sm:px-6 transition-all duration-300 pointer-events-none ${
           isStickyFilterVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'
         }`}

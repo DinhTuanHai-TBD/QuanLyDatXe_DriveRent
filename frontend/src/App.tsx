@@ -50,8 +50,20 @@ const MainLayout: React.FC = () => {
   const { appMode, customerTab, isLoggedIn, currentUser, activeTab } = useApp();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
+  const footerRef = React.useRef<HTMLDivElement>(null);
+  const [footerVisible, setFooterVisible] = useState(false);
+  const isCustomerPortal = appMode === 'customer' || (isLoggedIn && currentUser.role === 'customer');
+
+  React.useEffect(() => {
+    const footer = footerRef.current;
+    if (!footer) return;
+    const observer = new IntersectionObserver(([entry]) => setFooterVisible(entry.isIntersecting));
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, [isCustomerPortal]);
+
   // 1. Customer Website Portal (also enforce customer role never enters admin view)
-  if (appMode === 'customer' || (isLoggedIn && currentUser.role === 'customer')) {
+  if (isCustomerPortal) {
     return (
       <div className="relative min-h-screen bg-slate-50/80 text-slate-900 flex flex-col font-sans overflow-x-hidden selection:bg-sky-500 selection:text-white">
         {/* Subtle Ambient Liquid Glass Background Glows */}
@@ -62,7 +74,7 @@ const MainLayout: React.FC = () => {
           <div className="absolute -bottom-40 right-1/4 w-[600px] h-[600px] rounded-full bg-sky-200/20 blur-3xl" />
         </div>
 
-        <CustomerHeader />
+        <CustomerHeader footerVisible={footerVisible} />
 
         <main className={`flex-1 relative z-10 ${customerTab !== 'home' ? 'pt-24' : ''}`}>
           <AnimatePresence mode="wait" initial={false}>
@@ -75,7 +87,7 @@ const MainLayout: React.FC = () => {
             >
               {customerTab === 'home' && <HomeCustomerView />}
               {customerTab === 'about' && <AboutCustomerView />}
-              {customerTab === 'vehicles' && <VehiclesCustomerView />}
+              {customerTab === 'vehicles' && <VehiclesCustomerView footerVisible={footerVisible} />}
               {customerTab === 'vehicle_detail' && <VehicleDetailCustomerView />}
               {customerTab === 'guide' && <GuideCustomerView />}
               {customerTab === 'regulations' && <RegulationsCustomerView />}
@@ -85,7 +97,7 @@ const MainLayout: React.FC = () => {
           </AnimatePresence>
         </main>
 
-        <div className="relative z-[5] pb-16 sm:pb-0">
+        <div ref={footerRef} className="relative z-[5] pb-16 sm:pb-0">
           <CustomerFooter />
         </div>
 
