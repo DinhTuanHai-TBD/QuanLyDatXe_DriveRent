@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import { Vehicle } from '../../types';
@@ -94,7 +94,10 @@ const VehicleCardSkeleton: React.FC = () => (
   </div>
 );
 
-export const VehiclesCustomerView: React.FC<{ footerVisible: boolean }> = ({ footerVisible }) => {
+export const VehiclesCustomerView: React.FC<{
+  footerVisible?: boolean;
+  onStickyFilterActiveChange?: (active: boolean) => void;
+}> = ({ onStickyFilterActiveChange }) => {
   const {
     vehicles,
     setCustomerTab,
@@ -210,24 +213,180 @@ export const VehiclesCustomerView: React.FC<{ footerVisible: boolean }> = ({ foo
   const [searchTerm, setSearchTerm] = useState('');
   const [priceSort, setPriceSort] = useState<'default' | 'asc' | 'desc'>('default');
 
-  // Sticky Filter Bar & Mobile Drawer States
+  // Trạng thái thanh lọc dính & bảng bộ lọc nhanh (tách biệt ý định người dùng với tự động thu gọn khi chạm xe chân trang)
   const [pastFilterThreshold, setPastFilterThreshold] = useState(false);
-  const isStickyFilterVisible = pastFilterThreshold && !footerVisible;
-  const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
+  // Chỉ thay đổi sang false khi có tác động trực tiếp từ người dùng (Thu gọn / X / Xem X xe khả dụng)
+  const [isFilterDrawerRequestedOpen, setIsFilterDrawerRequestedOpen] = useState(false);
+  const [isDrawerAutoCollapsed, setIsDrawerAutoCollapsed] = useState(false);
+  const [isStickyBarBlockedByCar, setIsStickyBarBlockedByCar] = useState(false);
 
+  const stickyAsideRef = useRef<HTMLElement>(null);
+  const stickyBarRef = useRef<HTMLDivElement>(null);
+  const filterDrawerRef = useRef<HTMLDivElement>(null);
+  const drawerHeightRef = useRef<number>(360);
+  const manualOpenScrollYRef = useRef<number | null>(null);
+  const scrollAssistUntilRef = useRef<number>(0);
+
+  const isStickyFilterVisible = pastFilterThreshold && !isStickyBarBlockedByCar;
+  const isDrawerVisible = isStickyFilterVisible && isFilterDrawerRequestedOpen && !isDrawerAutoCollapsed;
+
+  const COLLAPSE_CAR_BUFFER = 6;
+  const REOPEN_CAR_BUFFER = 22;
+
+  // Cập nhật chiều cao thực tế của bảng bộ lọc mở rộng (kể cả khi đang thu gọn vẫn giữ nguyên offsetHeight)
   useEffect(() => {
-    const handleScroll = () => {
-      const scrollY = window.scrollY || document.documentElement.scrollTop;
-      setPastFilterThreshold(scrollY > 340);
+    const drawerEl = filterDrawerRef.current;
+    if (!drawerEl) return;
+
+    const updateDrawerHeight = () => {
+      const h = drawerEl.offsetHeight;
+      if (h > 0) drawerHeightRef.current = h;
     };
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+
+    updateDrawerHeight();
+    const observer = new ResizeObserver(updateDrawerHeight);
+    observer.observe(drawerEl);
+    return () => observer.disconnect();
   }, []);
 
+  // Đo tọa độ nóc chiếc xe ở chân trang so với mép dưới thanh dính và bảng bộ lọc mở rộng (không bị ảnh hưởng bởi transform animation)
+  const measureFooterCarGeometry = useCallback(() => {
+    const carAnchor = document.querySelector<HTMLElement>('[data-footer-car-anchor="true"]');
+    const asideEl = stickyAsideRef.current;
+    const barEl = stickyBarRef.current;
+    if (!carAnchor || !asideEl || !barEl) return null;
+
+    const carRect = carAnchor.getBoundingClientRect();
+    // Mép nóc xe nằm khoảng ~12% từ mép trên SVG viewBox 560x80
+    const carRoofTop = carRect.top + carRect.height * 0.12;
+    const stickyBarTop = parseFloat(window.getComputedStyle(asideEl).top) || 74;
+    const stickyBarBottom = stickyBarTop + barEl.offsetHeight;
+    const drawerHeight = filterDrawerRef.current?.offsetHeight || drawerHeightRef.current;
+    // Cộng 8px khoảng hở (pt-2) giữa thanh lọc dính và khung bảng bộ lọc
+    const expandedDrawerBottom = stickyBarBottom + 8 + drawerHeight;
+
+    return { carRoofTop, stickyBarBottom, expandedDrawerBottom };
+  }, []);
+
+  const evaluateScrollAndCollision = useCallback(() => {
+    const scrollY = window.scrollY || document.documentElement.scrollTop;
+    setPastFilterThreshold(scrollY > 340);
+
+    const geom = measureFooterCarGeometry();
+    if (!geom) {
+      setIsStickyBarBlockedByCar(false);
+      setIsDrawerAutoCollapsed(false);
+      return;
+    }
+
+    const { carRoofTop, stickyBarBottom, expandedDrawerBottom } = geom;
+
+    // 1. Chỉ ẩn thanh lọc dính khi chính mép dưới thanh lọc dính đụng tới nóc chiếc xe chân trang
+    setIsStickyBarBlockedByCar((prev) => {
+      if (!prev && carRoofTop <= stickyBarBottom + COLLAPSE_CAR_BUFFER) return true;
+      if (prev && carRoofTop > stickyBarBottom + REOPEN_CAR_BUFFER) return false;
+      return prev;
+    });
+
+    // Đang trong nhịp cuộn mượt hỗ trợ sau khi người dùng chủ động bấm mở bộ lọc gần chân trang
+    if (performance.now() < scrollAssistUntilRef.current) {
+      return;
+    }
+
+    // Nếu người dùng chủ động mở/chọn bộ lọc ngay gần chân trang, giữ mở cho tới khi họ cuộn xuống thêm
+    if (manualOpenScrollYRef.current !== null) {
+      if (carRoofTop > expandedDrawerBottom + REOPEN_CAR_BUFFER) {
+        manualOpenScrollYRef.current = null;
+      } else if (scrollY < manualOpenScrollYRef.current) {
+        manualOpenScrollYRef.current = scrollY;
+        return;
+      } else if (scrollY <= manualOpenScrollYRef.current + 12) {
+        return;
+      } else {
+        manualOpenScrollYRef.current = null;
+      }
+    }
+
+    // 2. Bảng bộ lọc tự động thu gọn khi mép dưới đụng tới chiếc xe chân trang và tự mở lại khi kéo lên
+    setIsDrawerAutoCollapsed((prev) => {
+      if (!prev && carRoofTop <= expandedDrawerBottom + COLLAPSE_CAR_BUFFER) return true;
+      if (prev && carRoofTop > expandedDrawerBottom + REOPEN_CAR_BUFFER) return false;
+      return prev;
+    });
+  }, [measureFooterCarGeometry]);
+
   useEffect(() => {
-    if (!isStickyFilterVisible) setIsFilterDrawerOpen(false);
-  }, [isStickyFilterVisible]);
+    let rafId: number | null = null;
+    const scheduleEvaluation = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        evaluateScrollAndCollision();
+      });
+    };
+
+    evaluateScrollAndCollision();
+    window.addEventListener('scroll', scheduleEvaluation, { passive: true });
+    window.addEventListener('resize', scheduleEvaluation, { passive: true });
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', scheduleEvaluation);
+      window.removeEventListener('resize', scheduleEvaluation);
+    };
+  }, [evaluateScrollAndCollision]);
+
+  // Đồng bộ với Mobile Header để header không ẩn sớm khi thanh lọc dính vẫn đang mở phía trên xe chân trang
+  useEffect(() => {
+    onStickyFilterActiveChange?.(isStickyFilterVisible);
+  }, [isStickyFilterVisible, onStickyFilterActiveChange]);
+
+  useEffect(() => {
+    return () => {
+      onStickyFilterActiveChange?.(false);
+    };
+  }, [onStickyFilterActiveChange]);
+
+  // Chỉ đóng/tắt bảng bộ lọc khi có tác động trực tiếp từ người dùng
+  const handleCloseFilterDrawer = () => {
+    manualOpenScrollYRef.current = null;
+    scrollAssistUntilRef.current = 0;
+    setIsFilterDrawerRequestedOpen(false);
+  };
+
+  // Khi người dùng thao tác chọn tiêu chí ngay trong bảng lọc, không đột ngột tự đóng nếu danh sách rút ngắn lại
+  const keepDrawerOpenOnFilterInteract = () => {
+    if (isDrawerVisible) {
+      manualOpenScrollYRef.current = window.scrollY || document.documentElement.scrollTop;
+    }
+  };
+
+  const handleToggleFilterDrawer = () => {
+    if (isDrawerVisible) {
+      handleCloseFilterDrawer();
+      return;
+    }
+
+    setIsFilterDrawerRequestedOpen(true);
+
+    const geom = measureFooterCarGeometry();
+    if (geom && geom.carRoofTop <= geom.expandedDrawerBottom + COLLAPSE_CAR_BUFFER) {
+      const scrollY = window.scrollY || document.documentElement.scrollTop;
+      const neededUp = geom.expandedDrawerBottom + REOPEN_CAR_BUFFER + 6 - geom.carRoofTop;
+      const targetScrollY = scrollY - neededUp;
+
+      setIsDrawerAutoCollapsed(false);
+      if (targetScrollY >= 355) {
+        scrollAssistUntilRef.current = performance.now() + 500;
+        manualOpenScrollYRef.current = null;
+        window.scrollTo({ top: targetScrollY, behavior: 'smooth' });
+      } else {
+        manualOpenScrollYRef.current = scrollY;
+      }
+    } else {
+      manualOpenScrollYRef.current = null;
+      setIsDrawerAutoCollapsed(false);
+    }
+  };
 
   // Đồng bộ tiêu chí tìm kiếm từ trang chủ (HomeCustomerView) khi người dùng tra cứu & chuyển trang
   useEffect(() => {
@@ -391,6 +550,12 @@ export const VehiclesCustomerView: React.FC<{ footerVisible: boolean }> = ({ foo
     displayVehicles.sort((a, b) => getVehiclePrice(b).amount - getVehiclePrice(a).amount);
   }
 
+  // Khi số lượng xe thay đổi làm chiều cao danh sách thay đổi, đo lại vị trí chiếc xe chân trang ở khung hình kế tiếp
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(evaluateScrollAndCollision);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [displayVehicles.length, hasActiveFilters, evaluateScrollAndCollision]);
+
   const handleApplySearch = () => {
     setCustomerSearchCriteria({
       ...customerSearchCriteria,
@@ -475,14 +640,22 @@ export const VehiclesCustomerView: React.FC<{ footerVisible: boolean }> = ({ foo
     <div className="bg-[#f8f9fb] min-h-screen pb-16 relative">
       {/* Thanh lọc dính (Sticky Filter Bar) trên Mobile / Desktop khi cuộn xuống */}
       <aside
+        ref={stickyAsideRef}
         aria-label="Thanh lọc dính"
         inert={!isStickyFilterVisible}
-        className={`fixed top-[calc(var(--customer-header-height,64px)+10px)] left-0 right-0 z-40 px-3 sm:px-6 transition-[opacity,translate] duration-300 ease-in-out motion-reduce:transition-none pointer-events-none ${
-          isStickyFilterVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'
+        className={`fixed top-[calc(var(--customer-header-height,64px)+10px)] left-0 right-0 z-40 px-3 sm:px-6 transition-[opacity,transform] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none pointer-events-none will-change-[opacity,transform] ${
+          isStickyFilterVisible
+            ? 'opacity-100 translate-y-0 scale-100'
+            : 'opacity-0 -translate-y-4 scale-[0.985]'
         }`}
       >
-        <div className="max-w-[1360px] mx-auto pointer-events-auto">
-          <div className="bg-white/95 backdrop-blur-xl border-2 border-sky-300 rounded-2xl shadow-[0_10px_30px_-5px_rgba(2,132,199,0.22),0_4px_12px_rgba(0,0,0,0.08)] p-2 sm:p-2.5 flex items-center justify-between gap-1.5 sm:gap-2.5">
+        <div className="max-w-[1360px] mx-auto pointer-events-none">
+          <div
+            ref={stickyBarRef}
+            className={`bg-white/95 backdrop-blur-xl border-2 border-sky-300 rounded-2xl shadow-[0_10px_30px_-5px_rgba(2,132,199,0.22),0_4px_12px_rgba(0,0,0,0.08)] p-2 sm:p-2.5 flex items-center justify-between gap-1.5 sm:gap-2.5 ${
+              isStickyFilterVisible ? 'pointer-events-auto' : 'pointer-events-none'
+            }`}
+          >
             
             {/* Trạng thái xe khả dụng với chấm Live Ping */}
             <div className="flex items-center gap-1.5 sm:gap-2 pl-1 sm:pl-2 min-w-0 sm:shrink-0">
@@ -509,7 +682,10 @@ export const VehiclesCustomerView: React.FC<{ footerVisible: boolean }> = ({ foo
                   <button
                     key={c.id}
                     type="button"
-                    onClick={() => setSelectedCategory(c.id as any)}
+                    onClick={() => {
+                      keepDrawerOpenOnFilterInteract();
+                      setSelectedCategory(c.id as any);
+                    }}
                     className={`text-xs px-2.5 py-1.5 rounded-xl font-bold transition-all flex items-center gap-1 shrink-0 cursor-pointer ${
                       isActive
                         ? 'bg-sky-700 text-white shadow-2xs'
@@ -528,7 +704,10 @@ export const VehiclesCustomerView: React.FC<{ footerVisible: boolean }> = ({ foo
               {hasActiveFilters && (
                 <button
                   type="button"
-                  onClick={handleResetFilters}
+                  onClick={() => {
+                    keepDrawerOpenOnFilterInteract();
+                    handleResetFilters();
+                  }}
                   className="min-h-[36px] sm:min-h-[38px] px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 transition-all flex items-center gap-1 cursor-pointer shrink-0"
                   title="Đặt lại tất cả bộ lọc"
                 >
@@ -539,9 +718,10 @@ export const VehiclesCustomerView: React.FC<{ footerVisible: boolean }> = ({ foo
 
               <button
                 type="button"
-                onClick={() => setIsFilterDrawerOpen(!isFilterDrawerOpen)}
-                className={`min-h-[36px] sm:min-h-[40px] px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-1 sm:gap-1.5 cursor-pointer shadow-sm active:scale-95 whitespace-nowrap shrink-0 ${
-                  isFilterDrawerOpen
+                onClick={handleToggleFilterDrawer}
+                aria-expanded={isDrawerVisible}
+                className={`min-h-[36px] sm:min-h-[40px] px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-black transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] flex items-center gap-1 sm:gap-1.5 cursor-pointer shadow-sm active:scale-95 whitespace-nowrap shrink-0 ${
+                  isDrawerVisible
                     ? 'bg-slate-900 text-white ring-2 ring-slate-900/20'
                     : hasActiveFilters
                     ? 'bg-sky-700 text-white shadow-sky-800/25 hover:bg-sky-800'
@@ -550,7 +730,7 @@ export const VehiclesCustomerView: React.FC<{ footerVisible: boolean }> = ({ foo
               >
                 <SlidersHorizontal className="w-3.5 h-3.5 stroke-[2.5] shrink-0" />
                 <span>
-                  {isFilterDrawerOpen ? (
+                  {isDrawerVisible ? (
                     'Thu gọn'
                   ) : (
                     <>
@@ -563,114 +743,161 @@ export const VehiclesCustomerView: React.FC<{ footerVisible: boolean }> = ({ foo
                     {activeFilterCount}
                   </span>
                 )}
-                <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${isFilterDrawerOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown
+                  className={`w-3.5 h-3.5 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    isDrawerVisible ? 'rotate-180' : ''
+                  }`}
+                />
               </button>
             </div>
 
           </div>
 
-          {/* Quick Filter Drawer / Dropdown khi bấm vào nút mở rộng trên Sticky Bar */}
-          <AnimatePresence>
-            {isFilterDrawerOpen && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10, pointerEvents: 'none' }}
-                transition={{ duration: 0.24, ease: 'easeInOut' }}
-                className="mt-2 bg-white/95 backdrop-blur-xl border-2 border-sky-300 rounded-3xl shadow-2xl p-4 sm:p-5 space-y-3.5 max-h-[70vh] overflow-y-auto"
-              >
-                {/* Header của Drawer */}
-                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                  <span className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-                    <SlidersHorizontal className="w-4 h-4 text-sky-600" />
-                    <span>Bộ lọc nhanh đang áp dụng</span>
-                  </span>
+          {/* Quick Filter Drawer — giữ mounted với clip-path + spring để đóng/mở và đảo chiều cuộn mượt mà, không mất bóng đổ */}
+          <motion.div
+            initial={false}
+            animate={isDrawerVisible ? 'open' : 'collapsed'}
+            variants={{
+              open: {
+                opacity: 1,
+                y: 0,
+                scale: 1,
+                clipPath: 'inset(0% 0% 0% 0%)',
+                visibility: 'visible' as const,
+                transition: {
+                  opacity: { duration: 0.26, ease: [0.22, 1, 0.36, 1] },
+                  y: { type: 'spring', stiffness: 280, damping: 28, mass: 0.9 },
+                  scale: { type: 'spring', stiffness: 280, damping: 28, mass: 0.9 },
+                  clipPath: { duration: 0.4, ease: [0.22, 1, 0.36, 1] }
+                }
+              },
+              collapsed: {
+                opacity: 0,
+                y: -14,
+                scale: 0.975,
+                clipPath: 'inset(0% 0% 100% 0%)',
+                transition: {
+                  opacity: { duration: 0.22, ease: [0.4, 0, 0.2, 1] },
+                  y: { duration: 0.32, ease: [0.32, 0, 0.2, 1] },
+                  scale: { duration: 0.3, ease: [0.32, 0, 0.2, 1] },
+                  clipPath: { duration: 0.32, ease: [0.32, 0, 0.2, 1] }
+                },
+                transitionEnd: {
+                  visibility: 'hidden' as const
+                }
+              }
+            }}
+            aria-hidden={!isDrawerVisible}
+            inert={!isDrawerVisible}
+            style={{ transformOrigin: 'top center', willChange: 'transform, opacity, clip-path' }}
+            className="-mx-4 px-4 pb-8 -mb-8 pt-2 pointer-events-none"
+          >
+            <div
+              ref={filterDrawerRef}
+              className={`bg-white/95 backdrop-blur-xl border-2 border-sky-300 rounded-3xl shadow-2xl p-4 sm:p-5 space-y-3.5 max-h-[70vh] overflow-y-auto ${
+                isDrawerVisible ? 'pointer-events-auto' : 'pointer-events-none select-none'
+              }`}
+            >
+              {/* Header của Drawer */}
+              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                <span className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <SlidersHorizontal className="w-4 h-4 text-sky-600" />
+                  <span>Bộ lọc nhanh đang áp dụng</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCloseFilterDrawer}
+                  className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer transition-colors"
+                  aria-label="Đóng bộ lọc"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Category selection in drawer */}
+              <div className="space-y-1.5">
+                <span className="text-xs font-bold text-slate-700">Loại động cơ &amp; Dòng xe:</span>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {[
+                    { id: 'all', label: t('category.all'), icon: Layers },
+                    { id: 'electric', label: t('category.electric'), icon: Zap },
+                    { id: 'car', label: t('category.car'), icon: Fuel },
+                    { id: 'motorbike', label: t('category.motorbike'), icon: Bike }
+                  ].map((c) => {
+                    const isActive = selectedCategory === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => {
+                          keepDrawerOpenOnFilterInteract();
+                          setSelectedCategory(c.id as any);
+                        }}
+                        className={`p-2 rounded-xl text-xs font-bold text-left flex items-center gap-1.5 border cursor-pointer transition-colors ${
+                          isActive
+                            ? 'bg-sky-700 text-white border-sky-700'
+                            : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
+                        }`}
+                      >
+                        <c.icon className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">{c.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Price range in drawer */}
+              <div className="space-y-1.5">
+                <span className="text-xs font-bold text-slate-700">Khoảng giá ({durationTab === 'day' ? 'ngày' : 'tháng'}):</span>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                  {priceTierOptions.map((tier) => {
+                    const isActive = priceRange === tier.id;
+                    return (
+                      <button
+                        key={tier.id}
+                        type="button"
+                        onClick={() => {
+                          keepDrawerOpenOnFilterInteract();
+                          setPriceRange(tier.id);
+                        }}
+                        className={`p-2 rounded-xl text-xs font-bold text-left flex items-center justify-between border cursor-pointer transition-colors ${
+                          isActive
+                            ? 'bg-sky-700 text-white border-sky-700'
+                            : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
+                        }`}
+                      >
+                        <span className="truncate">{tier.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Apply / Close button in drawer */}
+              <div className="pt-2 flex items-center gap-2">
+                {hasActiveFilters && (
                   <button
                     type="button"
-                    onClick={() => setIsFilterDrawerOpen(false)}
-                    className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer"
-                    aria-label="Đóng bộ lọc"
+                    onClick={() => {
+                      keepDrawerOpenOnFilterInteract();
+                      handleResetFilters();
+                    }}
+                    className="py-2.5 px-4 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 cursor-pointer transition-colors"
                   >
-                    <X className="w-4 h-4" />
+                    Đặt lại
                   </button>
-                </div>
-
-                {/* Category selection in drawer */}
-                <div className="space-y-1.5">
-                  <span className="text-xs font-bold text-slate-700">Loại động cơ &amp; Dòng xe:</span>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {[
-                      { id: 'all', label: t('category.all'), icon: Layers },
-                      { id: 'electric', label: t('category.electric'), icon: Zap },
-                      { id: 'car', label: t('category.car'), icon: Fuel },
-                      { id: 'motorbike', label: t('category.motorbike'), icon: Bike }
-                    ].map((c) => {
-                      const isActive = selectedCategory === c.id;
-                      return (
-                        <button
-                          key={c.id}
-                          type="button"
-                          onClick={() => setSelectedCategory(c.id as any)}
-                          className={`p-2 rounded-xl text-xs font-bold text-left flex items-center gap-1.5 border cursor-pointer ${
-                            isActive
-                              ? 'bg-sky-700 text-white border-sky-700'
-                              : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
-                          }`}
-                        >
-                          <c.icon className="w-3.5 h-3.5 shrink-0" />
-                          <span className="truncate">{c.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Price range in drawer */}
-                <div className="space-y-1.5">
-                  <span className="text-xs font-bold text-slate-700">Khoảng giá ({durationTab === 'day' ? 'ngày' : 'tháng'}):</span>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                    {priceTierOptions.map((tier) => {
-                      const isActive = priceRange === tier.id;
-                      return (
-                        <button
-                          key={tier.id}
-                          type="button"
-                          onClick={() => setPriceRange(tier.id)}
-                          className={`p-2 rounded-xl text-xs font-bold text-left flex items-center justify-between border cursor-pointer ${
-                            isActive
-                              ? 'bg-sky-700 text-white border-sky-700'
-                              : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
-                          }`}
-                        >
-                          <span className="truncate">{tier.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Apply / Close button in drawer */}
-                <div className="pt-2 flex items-center gap-2">
-                  {hasActiveFilters && (
-                    <button
-                      type="button"
-                      onClick={handleResetFilters}
-                      className="py-2.5 px-4 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 cursor-pointer"
-                    >
-                      Đặt lại
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setIsFilterDrawerOpen(false)}
-                    className="flex-1 py-2.5 px-4 rounded-xl text-xs font-black text-white bg-sky-700 hover:bg-sky-800 shadow-md shadow-sky-800/25 cursor-pointer text-center"
-                  >
-                    Xem {displayVehicles.length} xe khả dụng
-                  </button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+                )}
+                <button
+                  type="button"
+                  onClick={handleCloseFilterDrawer}
+                  className="flex-1 py-2.5 px-4 rounded-xl text-xs font-black text-white bg-sky-700 hover:bg-sky-800 shadow-md shadow-sky-800/25 cursor-pointer text-center transition-colors"
+                >
+                  Xem {displayVehicles.length} xe khả dụng
+                </button>
+              </div>
+            </div>
+          </motion.div>
         </div>
       </aside>
 

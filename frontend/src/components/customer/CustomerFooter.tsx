@@ -41,7 +41,7 @@ export const CustomerFooter: React.FC = () => {
         </div>
 
         {/* Khung căn giữa xe ô tô (Nhận sự kiện rê chuột & click để kích hoạt chạy) */}
-        <div className="relative flex justify-center w-full z-20">
+        <div data-footer-car-anchor="true" className="relative flex justify-center w-full z-20">
           
           <div
             onMouseEnter={handleTriggerDrive}

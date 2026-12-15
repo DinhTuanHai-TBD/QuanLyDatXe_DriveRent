@@ -123,7 +123,7 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
     <>
       <header
         ref={headerRef}
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        className={`fixed top-0 left-0 right-0 z-50 transition-[transform,opacity,background-color,box-shadow,visibility] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
         footerVisible && isScrolled && !isMobileMenuOpen ? 'max-sm:-translate-y-full max-sm:invisible' : ''
       } ${
         isScrolled
