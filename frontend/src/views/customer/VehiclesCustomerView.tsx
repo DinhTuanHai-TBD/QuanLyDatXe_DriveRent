@@ -476,16 +476,17 @@ export const VehiclesCustomerView: React.FC = () => {
         }`}
       >
         <div className="max-w-[1360px] mx-auto pointer-events-auto">
-          <div className="bg-white/95 backdrop-blur-xl border-2 border-sky-300 rounded-2xl shadow-[0_10px_30px_-5px_rgba(2,132,199,0.22),0_4px_12px_rgba(0,0,0,0.08)] p-2 sm:p-2.5 flex items-center justify-between gap-2.5">
+          <div className="bg-white/95 backdrop-blur-xl border-2 border-sky-300 rounded-2xl shadow-[0_10px_30px_-5px_rgba(2,132,199,0.22),0_4px_12px_rgba(0,0,0,0.08)] p-2 sm:p-2.5 flex items-center justify-between gap-1.5 sm:gap-2.5">
             
             {/* Trạng thái xe khả dụng với chấm Live Ping */}
-            <div className="flex items-center gap-2 pl-1 sm:pl-2 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 pl-1 sm:pl-2 min-w-0 sm:shrink-0">
               <span className="relative flex h-2.5 w-2.5 shrink-0">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500 shadow-xs" />
               </span>
-              <span className="text-xs sm:text-sm font-black text-slate-900">
-                Đang có <span className="text-sky-600 font-black">{displayVehicles.length}</span> xe sẵn sàng
+              <span className="text-xs sm:text-sm font-black text-slate-900 truncate">
+                <span className="hidden sm:inline">Đang có </span>
+                <span className="text-sky-600 font-black">{displayVehicles.length}</span> xe sẵn sàng
               </span>
             </div>
 
@@ -517,12 +518,12 @@ export const VehiclesCustomerView: React.FC = () => {
             </div>
 
             {/* Nút Mở rộng bộ lọc nhanh + Nút Đặt lại */}
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               {hasActiveFilters && (
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="min-h-[38px] px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 transition-all flex items-center gap-1 cursor-pointer"
+                  className="min-h-[36px] sm:min-h-[38px] px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 transition-all flex items-center gap-1 cursor-pointer shrink-0"
                   title="Đặt lại tất cả bộ lọc"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
@@ -533,7 +534,7 @@ export const VehiclesCustomerView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsFilterDrawerOpen(!isFilterDrawerOpen)}
-                className={`min-h-[40px] px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-1.5 cursor-pointer shadow-sm active:scale-95 ${
+                className={`min-h-[36px] sm:min-h-[40px] px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-1 sm:gap-1.5 cursor-pointer shadow-sm active:scale-95 whitespace-nowrap shrink-0 ${
                   isFilterDrawerOpen
                     ? 'bg-slate-900 text-white ring-2 ring-slate-900/20'
                     : hasActiveFilters
@@ -541,14 +542,22 @@ export const VehiclesCustomerView: React.FC = () => {
                     : 'bg-gradient-to-r from-sky-600 to-sky-700 hover:from-sky-700 hover:to-sky-800 text-white'
                 }`}
               >
-                <SlidersHorizontal className="w-3.5 h-3.5 stroke-[2.5]" />
-                <span>{isFilterDrawerOpen ? 'Thu gọn' : 'Bộ lọc nhanh'}</span>
+                <SlidersHorizontal className="w-3.5 h-3.5 stroke-[2.5] shrink-0" />
+                <span>
+                  {isFilterDrawerOpen ? (
+                    'Thu gọn'
+                  ) : (
+                    <>
+                      Bộ lọc<span className="hidden sm:inline"> nhanh</span>
+                    </>
+                  )}
+                </span>
                 {activeFilterCount > 0 && (
-                  <span className="w-5 h-5 rounded-full bg-white text-sky-900 text-[11px] font-black flex items-center justify-center ml-0.5">
+                  <span className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white text-sky-900 text-[10px] sm:text-[11px] font-black flex items-center justify-center ml-0.5 shrink-0">
                     {activeFilterCount}
                   </span>
                 )}
-                <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isFilterDrawerOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${isFilterDrawerOpen ? 'rotate-180' : ''}`} />
               </button>
             </div>
 
