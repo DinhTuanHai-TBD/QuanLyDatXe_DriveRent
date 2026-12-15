@@ -53,7 +53,7 @@ export const MobileBottomNav: React.FC = () => {
                 />
               )}
               <Icon className={`w-5 h-5 relative z-10 ${isActive ? 'stroke-[2.4]' : 'stroke-[2]'}`} />
-              <span className="text-[11px] leading-none relative z-10 truncate max-w-[72px]">
+              <span className="text-[11px] leading-tight py-0.5 relative z-10 truncate max-w-full px-1">
                 {item.label}
               </span>
             </button>
