@@ -85,7 +85,7 @@ const MainLayout: React.FC = () => {
           </AnimatePresence>
         </main>
 
-        <div className="pb-16 sm:pb-0">
+        <div className="relative z-[5] pb-16 sm:pb-0">
           <CustomerFooter />
         </div>
 
