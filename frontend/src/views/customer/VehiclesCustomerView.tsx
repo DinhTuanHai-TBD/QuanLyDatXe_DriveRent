@@ -477,7 +477,7 @@ export const VehiclesCustomerView: React.FC<{ footerVisible: boolean }> = ({ foo
       <aside
         aria-label="Thanh lọc dính"
         inert={!isStickyFilterVisible}
-        className={`fixed top-[74px] sm:top-[88px] left-0 right-0 z-40 px-3 sm:px-6 transition-all duration-300 pointer-events-none ${
+        className={`fixed top-[calc(var(--customer-header-height,64px)+10px)] left-0 right-0 z-40 px-3 sm:px-6 transition-[opacity,translate] duration-300 ease-in-out motion-reduce:transition-none pointer-events-none ${
           isStickyFilterVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'
         }`}
       >
@@ -570,99 +570,107 @@ export const VehiclesCustomerView: React.FC<{ footerVisible: boolean }> = ({ foo
           </div>
 
           {/* Quick Filter Drawer / Dropdown khi bấm vào nút mở rộng trên Sticky Bar */}
-          {isFilterDrawerOpen && (
-            <div className="mt-2 bg-white/95 backdrop-blur-xl border-2 border-sky-300 rounded-3xl shadow-2xl p-4 sm:p-5 space-y-3.5 animate-in slide-in-from-top-2 duration-200 max-h-[70vh] overflow-y-auto">
-              {/* Header của Drawer */}
-              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                <span className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-                  <SlidersHorizontal className="w-4 h-4 text-sky-600" />
-                  <span>Bộ lọc nhanh đang áp dụng</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setIsFilterDrawerOpen(false)}
-                  className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer"
-                  aria-label="Đóng bộ lọc"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* Category selection in drawer */}
-              <div className="space-y-1.5">
-                <span className="text-xs font-bold text-slate-700">Loại động cơ &amp; Dòng xe:</span>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {[
-                    { id: 'all', label: t('category.all'), icon: Layers },
-                    { id: 'electric', label: t('category.electric'), icon: Zap },
-                    { id: 'car', label: t('category.car'), icon: Fuel },
-                    { id: 'motorbike', label: t('category.motorbike'), icon: Bike }
-                  ].map((c) => {
-                    const isActive = selectedCategory === c.id;
-                    return (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => setSelectedCategory(c.id as any)}
-                        className={`p-2 rounded-xl text-xs font-bold text-left flex items-center gap-1.5 border cursor-pointer ${
-                          isActive
-                            ? 'bg-sky-700 text-white border-sky-700'
-                            : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
-                        }`}
-                      >
-                        <c.icon className="w-3.5 h-3.5 shrink-0" />
-                        <span className="truncate">{c.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Price range in drawer */}
-              <div className="space-y-1.5">
-                <span className="text-xs font-bold text-slate-700">Khoảng giá ({durationTab === 'day' ? 'ngày' : 'tháng'}):</span>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                  {priceTierOptions.map((tier) => {
-                    const isActive = priceRange === tier.id;
-                    return (
-                      <button
-                        key={tier.id}
-                        type="button"
-                        onClick={() => setPriceRange(tier.id)}
-                        className={`p-2 rounded-xl text-xs font-bold text-left flex items-center justify-between border cursor-pointer ${
-                          isActive
-                            ? 'bg-sky-700 text-white border-sky-700'
-                            : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
-                        }`}
-                      >
-                        <span className="truncate">{tier.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Apply / Close button in drawer */}
-              <div className="pt-2 flex items-center gap-2">
-                {hasActiveFilters && (
+          <AnimatePresence>
+            {isFilterDrawerOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10, pointerEvents: 'none' }}
+                transition={{ duration: 0.24, ease: 'easeInOut' }}
+                className="mt-2 bg-white/95 backdrop-blur-xl border-2 border-sky-300 rounded-3xl shadow-2xl p-4 sm:p-5 space-y-3.5 max-h-[70vh] overflow-y-auto"
+              >
+                {/* Header của Drawer */}
+                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                  <span className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                    <SlidersHorizontal className="w-4 h-4 text-sky-600" />
+                    <span>Bộ lọc nhanh đang áp dụng</span>
+                  </span>
                   <button
                     type="button"
-                    onClick={handleResetFilters}
-                    className="py-2.5 px-4 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 cursor-pointer"
+                    onClick={() => setIsFilterDrawerOpen(false)}
+                    className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer"
+                    aria-label="Đóng bộ lọc"
                   >
-                    Đặt lại
+                    <X className="w-4 h-4" />
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setIsFilterDrawerOpen(false)}
-                  className="flex-1 py-2.5 px-4 rounded-xl text-xs font-black text-white bg-sky-700 hover:bg-sky-800 shadow-md shadow-sky-800/25 cursor-pointer text-center"
-                >
-                  Xem {displayVehicles.length} xe khả dụng
-                </button>
-              </div>
-            </div>
-          )}
+                </div>
+
+                {/* Category selection in drawer */}
+                <div className="space-y-1.5">
+                  <span className="text-xs font-bold text-slate-700">Loại động cơ &amp; Dòng xe:</span>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {[
+                      { id: 'all', label: t('category.all'), icon: Layers },
+                      { id: 'electric', label: t('category.electric'), icon: Zap },
+                      { id: 'car', label: t('category.car'), icon: Fuel },
+                      { id: 'motorbike', label: t('category.motorbike'), icon: Bike }
+                    ].map((c) => {
+                      const isActive = selectedCategory === c.id;
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => setSelectedCategory(c.id as any)}
+                          className={`p-2 rounded-xl text-xs font-bold text-left flex items-center gap-1.5 border cursor-pointer ${
+                            isActive
+                              ? 'bg-sky-700 text-white border-sky-700'
+                              : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
+                          }`}
+                        >
+                          <c.icon className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">{c.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Price range in drawer */}
+                <div className="space-y-1.5">
+                  <span className="text-xs font-bold text-slate-700">Khoảng giá ({durationTab === 'day' ? 'ngày' : 'tháng'}):</span>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                    {priceTierOptions.map((tier) => {
+                      const isActive = priceRange === tier.id;
+                      return (
+                        <button
+                          key={tier.id}
+                          type="button"
+                          onClick={() => setPriceRange(tier.id)}
+                          className={`p-2 rounded-xl text-xs font-bold text-left flex items-center justify-between border cursor-pointer ${
+                            isActive
+                              ? 'bg-sky-700 text-white border-sky-700'
+                              : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
+                          }`}
+                        >
+                          <span className="truncate">{tier.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Apply / Close button in drawer */}
+                <div className="pt-2 flex items-center gap-2">
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={handleResetFilters}
+                      className="py-2.5 px-4 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 cursor-pointer"
+                    >
+                      Đặt lại
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setIsFilterDrawerOpen(false)}
+                    className="flex-1 py-2.5 px-4 rounded-xl text-xs font-black text-white bg-sky-700 hover:bg-sky-800 shadow-md shadow-sky-800/25 cursor-pointer text-center"
+                  >
+                    Xem {displayVehicles.length} xe khả dụng
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </aside>
 

@@ -42,6 +42,24 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
   const [scrollProgress, setScrollProgress] = useState(0);
   const [isLangDropdownOpen, setIsLangDropdownOpen] = useState(false);
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  React.useLayoutEffect(() => {
+    const header = headerRef.current;
+    const portal = header?.parentElement;
+    if (!header || !portal) return;
+
+    const updateHeight = () => {
+      portal.style.setProperty('--customer-header-height', `${header.offsetHeight}px`);
+    };
+    updateHeight();
+    const observer = new ResizeObserver(updateHeight);
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      portal.style.removeProperty('--customer-header-height');
+    };
+  }, []);
+
   const langDropdownRef = useRef<HTMLDivElement>(null);
   const userDropdownRef = useRef<HTMLDivElement>(null);
 
@@ -104,6 +122,7 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
   return (
     <>
       <header
+        ref={headerRef}
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         footerVisible && isScrolled && !isMobileMenuOpen ? 'max-sm:-translate-y-full max-sm:invisible' : ''
       } ${
