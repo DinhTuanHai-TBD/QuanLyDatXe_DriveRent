@@ -1003,11 +1003,50 @@ export const VehiclesCustomerView: React.FC = () => {
         )}
 
         {displayVehicles.length === 0 && !(isSyncing && vehicles.length === 0) && (
-          <div className="py-16 text-center">
-            <p className="text-sm font-semibold text-rose-600">
-              Không thể kết nối với máy chủ, vui lòng thử lại sau
-            </p>
-          </div>
+          !isBackendConnected && vehicles.length === 0 ? (
+            <div className="py-14 px-4 text-center bg-white rounded-3xl border border-rose-100 shadow-xs space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+                <AlertCircle className="w-6 h-6" />
+              </div>
+              <p className="text-sm font-bold text-rose-600">
+                Không thể kết nối với máy chủ, vui lòng thử lại sau
+              </p>
+              <button
+                type="button"
+                onClick={() => refreshData()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer transition-colors"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Thử kết nối lại</span>
+              </button>
+            </div>
+          ) : (
+            <div className="py-14 px-4 text-center bg-white rounded-3xl border border-slate-200/85 shadow-xs space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center mx-auto">
+                <SearchX className="w-6 h-6" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-base font-black text-slate-900">
+                  Không tìm thấy xe khả dụng phù hợp
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
+                  {hasActiveFilters
+                    ? 'Hiện chưa có mẫu xe nào khớp với bộ lọc bạn đang chọn. Hãy thử điều chỉnh tiêu chí hoặc đặt lại bộ lọc.'
+                    : 'Hiện chưa có mẫu xe khả dụng trong danh mục này.'}
+                </p>
+              </div>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs sm:text-sm font-bold cursor-pointer transition-colors shadow-xs active:scale-95"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Đặt lại bộ lọc</span>
+                </button>
+              )}
+            </div>
+          )
         )}
 
         {/* Danh sách xe khả dụng */}
