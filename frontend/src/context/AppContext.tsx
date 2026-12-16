@@ -836,7 +836,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       `Tạo yêu cầu giữ chỗ ${bookingId} cho xe ${vehicles.find((v) => v.id === bookingData.vehicleId)?.name}`,
       'contract'
     );
-    showToast(`Đã tạo đơn giữ chỗ ${bookingId}. Thời gian giữ xe tạm thời là 10 phút.`, 'info');
     return newBooking;
   };
 

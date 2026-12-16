@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import { AnimatedNumber } from '../common/AnimatedNumber';
@@ -112,6 +112,7 @@ export const BookingCheckoutModal: React.FC = () => {
   const [timeLeft, setTimeLeft] = useState(600); // 10 minutes (600 seconds)
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [confirmedBookingId, setConfirmedBookingId] = useState<string | null>(null);
+  const holdToastShownForIdRef = useRef<string | null>(null);
 
   // Sync state when active checkout booking changes (auto-fill logged-in customer info)
   useEffect(() => {
@@ -132,9 +133,9 @@ export const BookingCheckoutModal: React.FC = () => {
     }
   }, [activeCheckoutBooking?.id, isLoggedIn, currentUser?.name, currentUser?.phone, currentUser?.role]);
 
-  // Countdown timer for 10 minutes hold
+  // Chỉ bắt đầu đếm ngược 10 phút giữ chỗ khi khách bước sang bước thanh toán cọc
   useEffect(() => {
-    if (!activeCheckoutBooking || step === 'success') return;
+    if (!activeCheckoutBooking || step !== 'payment') return;
 
     const timer = setInterval(() => {
       setTimeLeft((prev) => {
@@ -192,6 +193,17 @@ export const BookingCheckoutModal: React.FC = () => {
     activeCheckoutBooking.customerEmail = customerEmail;
     activeCheckoutBooking.pickupLocation = specificAddress || activeCheckoutBooking.pickupLocation;
     activeCheckoutBooking.notes = notes;
+
+    // Chỉ hiện thông báo tạo đơn giữ chỗ & bắt đầu đếm ngược 10 phút khi chuyển sang bước thanh toán cọc
+    if (holdToastShownForIdRef.current !== activeCheckoutBooking.id) {
+      holdToastShownForIdRef.current = activeCheckoutBooking.id;
+      activeCheckoutBooking.expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+      setTimeLeft(600);
+      showToast(
+        `Đã tạo đơn giữ chỗ ${activeCheckoutBooking.id}. Thời gian giữ xe tạm thời là 10 phút.`,
+        'info'
+      );
+    }
 
     goToStep('payment');
   };
