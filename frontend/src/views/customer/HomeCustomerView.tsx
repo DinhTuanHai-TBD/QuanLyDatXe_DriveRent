@@ -215,12 +215,12 @@ export const HomeCustomerView: React.FC = () => {
               </div>
 
               {/* Tùy chọn phân loại nhanh chuẩn WCAG: Tất cả / Ô tô / Xe máy (Sliding Pill) */}
-              <div className="inline-flex p-1 rounded-2xl bg-sky-50/80 border border-sky-200/80 text-xs font-bold gap-1 self-start sm:self-auto shadow-inner">
+              <div className="inline-flex p-1 rounded-2xl bg-sky-50/80 border border-sky-200/80 text-xs font-bold gap-1 self-start sm:self-auto shadow-inner max-w-full">
                 {(
                   [
                     { id: 'all' as const, label: t('filter.all', 'Tất cả xe'), icon: Sparkles },
-                    { id: 'car' as const, label: t('filter.car', 'Ô tô tự lái'), icon: Car },
-                    { id: 'scooter' as const, label: t('filter.scooter', 'Xe máy tiết kiệm'), icon: Bike }
+                    { id: 'car' as const, label: t('filter.car', 'Ô tô'), icon: Car },
+                    { id: 'scooter' as const, label: t('filter.scooter', 'Xe máy'), icon: Bike }
                   ]
                 ).map((opt) => {
                   const Icon = opt.icon;
@@ -230,7 +230,7 @@ export const HomeCustomerView: React.FC = () => {
                       key={opt.id}
                       type="button"
                       onClick={() => setSelectedVehicleType(opt.id)}
-                      className={`relative min-h-[44px] px-3.5 py-2 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 ${
+                      className={`relative min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                         isActive
                           ? 'text-white font-black'
                           : 'text-slate-700 hover:text-sky-800 hover:bg-white/60'
@@ -243,7 +243,7 @@ export const HomeCustomerView: React.FC = () => {
                           className="absolute inset-0 rounded-xl bg-gradient-to-r from-sky-700 to-sky-600 shadow-xs"
                         />
                       )}
-                      <Icon className="w-3.5 h-3.5 relative z-10" />
+                      <Icon className="w-3.5 h-3.5 shrink-0 relative z-10" />
                       <span className="relative z-10">{opt.label}</span>
                     </button>
                   );
