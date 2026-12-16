@@ -88,6 +88,10 @@ interface AppContextType {
   setCustomerSearchCriteria: (criteria: CustomerSearchCriteria) => void;
   selectedCustomerVehicleId: string | null;
   setSelectedCustomerVehicleId: (id: string | null) => void;
+  activeDetailVehicle: Vehicle | null;
+  activeDetailDurationTab: 'day' | 'month';
+  openVehicleDetailModal: (vehicle: Vehicle, durationTab?: 'day' | 'month') => void;
+  closeVehicleDetailModal: () => void;
   activeCheckoutBooking: OnlineBooking | null;
   setActiveCheckoutBooking: (booking: OnlineBooking | null) => void;
   isAdminLoginModalOpen: boolean;
@@ -335,10 +339,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     vehicleType: 'all'
   });
   const [selectedCustomerVehicleId, setSelectedCustomerVehicleId] = useState<string | null>(null);
+  const [activeDetailVehicle, setActiveDetailVehicle] = useState<Vehicle | null>(null);
+  const [activeDetailDurationTab, setActiveDetailDurationTab] = useState<'day' | 'month'>('day');
   const [activeCheckoutBooking, setActiveCheckoutBooking] = useState<OnlineBooking | null>(null);
   const [isAdminLoginModalOpen, setIsAdminLoginModalOpen] = useState(false);
   const [isCustomerAuthModalOpen, setIsCustomerAuthModalOpen] = useState(false);
   const [customerAuthTab, setCustomerAuthTab] = useState<'login' | 'register'>('login');
+
+  const openVehicleDetailModal = (vehicle: Vehicle, durationTab: 'day' | 'month' = 'day') => {
+    setActiveDetailDurationTab(durationTab);
+    setActiveDetailVehicle(vehicle);
+  };
+
+  const closeVehicleDetailModal = () => {
+    setActiveDetailVehicle(null);
+  };
 
   const openCustomerAuthModal = (tab: 'login' | 'register' = 'login') => {
     setCustomerAuthTab(tab);
@@ -1467,6 +1482,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setCustomerSearchCriteria,
         selectedCustomerVehicleId,
         setSelectedCustomerVehicleId,
+        activeDetailVehicle,
+        activeDetailDurationTab,
+        openVehicleDetailModal,
+        closeVehicleDetailModal,
         activeCheckoutBooking,
         setActiveCheckoutBooking,
         isAdminLoginModalOpen,

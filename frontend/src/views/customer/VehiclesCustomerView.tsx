@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import { Vehicle } from '../../types';
-import { VehicleDetailModal } from '../../components/customer/VehicleDetailModal';
 import {
   Car,
   Search,
@@ -100,10 +99,9 @@ export const VehiclesCustomerView: React.FC<{
 }> = ({ onStickyFilterActiveChange }) => {
   const {
     vehicles,
-    setCustomerTab,
-    setSelectedCustomerVehicleId,
     customerSearchCriteria,
     setCustomerSearchCriteria,
+    openVehicleDetailModal,
     checkVehicleAvailability,
     createOnlineBooking,
     translateVehicle,
@@ -112,9 +110,6 @@ export const VehiclesCustomerView: React.FC<{
     isSyncing,
     refreshData
   } = useApp();
-
-  // State quản lý hiển thị Modal chi tiết xe chuẩn Mioto
-  const [selectedVehicleForModal, setSelectedVehicleForModal] = useState<Vehicle | null>(null);
 
   // State So sánh nhanh 2–3 xe (Quick Compare)
   const [compareIds, setCompareIds] = useState<string[]>([]);
@@ -566,8 +561,6 @@ export const VehiclesCustomerView: React.FC<{
   };
 
   const handleBookNowFromModal = (v: Vehicle) => {
-    setSelectedVehicleForModal(null);
-
     const startIso = fullStartIso;
     const endIso = fullEndIso;
 
@@ -625,15 +618,17 @@ export const VehiclesCustomerView: React.FC<{
     });
   };
 
-  const handleOpenDetail = (vehicleId: string) => {
-    const v = vehicles.find((x) => x.id === vehicleId);
-    if (v) {
-      setSelectedVehicleForModal(v);
-    } else {
-      setSelectedCustomerVehicleId(vehicleId);
-      setCustomerTab('vehicle_detail');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+  // Mở chung 1 popup chi tiết xe duy nhất, đồng bộ ngày/địa điểm đang chọn
+  const handleOpenVehicleDetail = (v: Vehicle) => {
+    if (startDateStr && endDateStr) {
+      setCustomerSearchCriteria({
+        ...customerSearchCriteria,
+        startDate: fullStartIso,
+        endDate: fullEndIso,
+        pickupLocation: selectedCity
+      });
     }
+    openVehicleDetailModal(v, durationTab);
   };
 
   return (
@@ -1300,7 +1295,7 @@ export const VehiclesCustomerView: React.FC<{
             return (
               <div
                 key={v.id}
-                onClick={() => setSelectedVehicleForModal(v)}
+                onClick={() => handleOpenVehicleDetail(v)}
                 className={`bg-white rounded-2xl border shadow-[0_6px_20px_-8px_rgba(15,23,42,0.08)] hover:shadow-[0_18px_36px_-12px_rgba(2,132,199,0.2)] hover:-translate-y-1 transition-all duration-200 overflow-hidden flex flex-col justify-between group cursor-pointer relative min-w-0 ${
                   isCompared ? 'border-sky-500 ring-2 ring-sky-500/20' : 'border-slate-200/85 hover:border-sky-300'
                 }`}
@@ -1308,7 +1303,7 @@ export const VehiclesCustomerView: React.FC<{
                 <div className="min-w-0">
                   {/* Photo area tinh gọn: tối đa 1 nhãn góc trái + nút chọn So sánh góc phải */}
                   <div
-                    onClick={() => setSelectedVehicleForModal(v)}
+                    onClick={() => handleOpenVehicleDetail(v)}
                     className="relative h-40 sm:h-44 bg-gradient-to-b from-sky-50/40 via-slate-50/70 to-slate-50 overflow-hidden flex items-center justify-center p-2.5 sm:p-3 cursor-pointer"
                   >
                     {/* 1 Badge gọn góc trên trái */}
@@ -1357,7 +1352,7 @@ export const VehiclesCustomerView: React.FC<{
                   <div className="px-3.5 pt-3 pb-0.5">
                     <div className="min-w-0">
                       <h3
-                        onClick={() => setSelectedVehicleForModal(v)}
+                        onClick={() => handleOpenVehicleDetail(v)}
                         title={v.name}
                         className="text-sm sm:text-base font-black text-slate-900 group-hover:text-sky-600 transition-colors truncate block cursor-pointer"
                       >
@@ -1453,7 +1448,7 @@ export const VehiclesCustomerView: React.FC<{
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        setSelectedVehicleForModal(v);
+                        handleOpenVehicleDetail(v);
                       }}
                       className="min-h-[38px] px-2.5 py-1.5 rounded-xl border-2 border-sky-300 text-sky-800 hover:text-sky-950 hover:bg-sky-50/80 hover:border-sky-400 active:scale-95 text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer shrink-0"
                     >
@@ -1591,11 +1586,25 @@ export const VehiclesCustomerView: React.FC<{
                     return (
                       <div key={id} className="rounded-2xl border border-slate-200/90 bg-slate-50/50 p-4 flex flex-col justify-between gap-4">
                         <div className="space-y-3">
-                          <div className="h-32 bg-white rounded-xl border border-slate-100 p-2 flex items-center justify-center">
+                          <div
+                            onClick={() => {
+                              setIsCompareModalOpen(false);
+                              handleOpenVehicleDetail(item);
+                            }}
+                            className="h-32 bg-white rounded-xl border border-slate-100 hover:border-sky-300 p-2 flex items-center justify-center cursor-pointer transition-colors"
+                          >
                             <img src={item.image} alt={item.name} className="max-h-full max-w-full object-contain" />
                           </div>
                           <div>
-                            <h4 className="font-black text-base text-slate-900 truncate">{item.name}</h4>
+                            <h4
+                              onClick={() => {
+                                setIsCompareModalOpen(false);
+                                handleOpenVehicleDetail(item);
+                              }}
+                              className="font-black text-base text-slate-900 hover:text-sky-700 truncate cursor-pointer transition-colors"
+                            >
+                              {item.name}
+                            </h4>
                             <p className="text-xs text-slate-500 font-medium">{tInfo.category}</p>
                           </div>
                           <div className="pt-2 border-t border-slate-200/80">
@@ -1630,17 +1639,30 @@ export const VehiclesCustomerView: React.FC<{
                           </dl>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsCompareModalOpen(false);
-                            handleBookNowFromModal(item);
-                          }}
-                          className="btn-sheen w-full py-2.5 px-4 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-all"
-                        >
-                          <span>Đặt xe này</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsCompareModalOpen(false);
+                              handleOpenVehicleDetail(item);
+                            }}
+                            className="py-2.5 px-3 rounded-xl border-2 border-sky-300 text-sky-800 hover:bg-sky-50 text-xs font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors shrink-0"
+                          >
+                            <Info className="w-3.5 h-3.5 text-sky-600" />
+                            <span>Chi tiết</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsCompareModalOpen(false);
+                              handleBookNowFromModal(item);
+                            }}
+                            className="btn-sheen flex-1 py-2.5 px-4 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+                          >
+                            <span>Đặt xe này</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
                     );
                   })}
@@ -1650,15 +1672,6 @@ export const VehiclesCustomerView: React.FC<{
           </motion.div>
         )}
       </AnimatePresence>
-
-      {/* Mioto-style Vehicle Detail Popup */}
-      <VehicleDetailModal
-        vehicle={selectedVehicleForModal}
-        durationTab={durationTab}
-        isOpen={Boolean(selectedVehicleForModal)}
-        onClose={() => setSelectedVehicleForModal(null)}
-        onBookNow={handleBookNowFromModal}
-      />
     </div>
   );
 };

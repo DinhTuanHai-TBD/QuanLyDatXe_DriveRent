@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { Vehicle } from '../../types';
@@ -26,8 +26,6 @@ import {
   Check,
   Share2,
   Heart,
-  Maximize2,
-  Minimize2,
   Image as ImageIcon,
   ChevronRight,
   Sliders,
@@ -66,13 +64,20 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
 
   const [activeTab, setActiveTab] = useState<'specs' | 'docs' | 'location'>('specs');
   const [isLiked, setIsLiked] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
   const [previewPhoto, setPreviewPhoto] = useState<string | null>(null);
   const [activePhotoIndex, setActivePhotoIndex] = useState<number>(0);
 
+  const modalBodyRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
+    setActiveTab('specs');
     setActivePhotoIndex(0);
     setPreviewPhoto(null);
+    if (isOpen && modalBodyRef.current) {
+      modalBodyRef.current.scrollTop = 0;
+    }
   }, [vehicle?.id, isOpen]);
 
   // Khởi tạo số ngày thuê dựa trên tìm kiếm hoặc mặc định 1 ngày
@@ -114,7 +119,7 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
         if (previewPhoto) {
           setPreviewPhoto(null);
         } else {
-          onClose();
+          onCloseRef.current();
         }
       }
     };
@@ -139,7 +144,7 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
         headerEl.style.display = originalHeaderDisplay;
       }
     };
-  }, [isOpen, onClose, previewPhoto]);
+  }, [isOpen, previewPhoto]);
 
   if (!isOpen || !vehicle) return null;
 
@@ -219,14 +224,10 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 360, damping: 30 }}
-        className={`relative flex flex-col bg-white shadow-2xl border-2 border-slate-300 overflow-hidden transition-[width,height,max-width,max-height,border-radius] duration-300 ${
-          isFullscreen
-            ? 'w-full h-full max-w-none max-h-none rounded-none'
-            : 'rounded-3xl max-w-5xl w-full max-h-[92vh]'
-        }`}
+        className="relative flex flex-col bg-white shadow-2xl border-2 border-slate-300 overflow-hidden rounded-3xl max-w-5xl w-full max-h-[92vh]"
       >
         {/* ============================================================ */}
-        {/* MIOTO TOP TAB BAR (Đặc điểm, Giấy tờ thuê xe, Vị trí xe, ⤢, ✕) */}
+        {/* MIOTO TOP TAB BAR (Đặc điểm, Giấy tờ thuê xe, Vị trí xe, ✕) */}
         {/* ============================================================ */}
         <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 h-14 flex items-center justify-between gap-4 select-none shrink-0">
           <nav className="flex items-center gap-6 sm:gap-8 text-xs sm:text-sm font-bold text-slate-600 overflow-x-auto no-scrollbar">
@@ -279,16 +280,8 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
             </button>
           </nav>
 
-          {/* Cụm nút Phóng to / Thu nhỏ & Đóng */}
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              onClick={() => setIsFullscreen(!isFullscreen)}
-              className="p-2 rounded-full text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
-              title={isFullscreen ? 'Thu nhỏ cửa sổ' : 'Phóng to toàn màn hình'}
-            >
-              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-            </button>
-
+          {/* Nút Đóng popup */}
+          <div className="flex items-center shrink-0">
             <button
               onClick={onClose}
               className="p-2 rounded-full text-slate-500 hover:text-slate-950 hover:bg-slate-100 transition-colors cursor-pointer"
@@ -303,7 +296,7 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
         {/* ============================================================ */}
         {/* NỘI DUNG CUỘN DỌC CHÍNH (SCROLLABLE MODAL BODY) */}
         {/* ============================================================ */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-8">
+        <div ref={modalBodyRef} className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-8">
           
           {/* ============================================================ */}
           {/* 1. THƯ VIỆN ẢNH CHUẨN MIOTO (NGOẠI THẤT + NỘI THẤT + CỐP XE) */}

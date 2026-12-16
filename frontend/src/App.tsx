@@ -6,6 +6,7 @@
 import React, { useState } from 'react';
 import { MotionConfig, AnimatePresence, motion } from 'motion/react';
 import { AppProvider, useApp } from './context/AppContext';
+import { Vehicle } from './types';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { TrialBanner } from './components/common/TrialBanner';
@@ -18,11 +19,11 @@ import { MobileBottomNav } from './components/customer/MobileBottomNav';
 import { AdminLoginModal } from './components/customer/AdminLoginModal';
 import { CustomerAuthModal } from './components/customer/CustomerAuthModal';
 import { BookingCheckoutModal } from './components/customer/BookingCheckoutModal';
+import { VehicleDetailModal } from './components/customer/VehicleDetailModal';
 
 import { HomeCustomerView } from './views/customer/HomeCustomerView';
 import { AboutCustomerView } from './views/customer/AboutCustomerView';
 import { VehiclesCustomerView } from './views/customer/VehiclesCustomerView';
-import { VehicleDetailCustomerView } from './views/customer/VehicleDetailCustomerView';
 import { GuideCustomerView } from './views/customer/GuideCustomerView';
 import { LookupBookingCustomerView } from './views/customer/LookupBookingCustomerView';
 import { ContactCustomerView } from './views/customer/ContactCustomerView';
@@ -47,7 +48,25 @@ import { SettlementModal } from './views/admin/SettlementModal';
 import { PrintContractModal } from './views/admin/PrintContractModal';
 
 const MainLayout: React.FC = () => {
-  const { appMode, customerTab, isLoggedIn, currentUser, activeTab } = useApp();
+  const {
+    appMode,
+    customerTab,
+    setCustomerTab,
+    isLoggedIn,
+    currentUser,
+    activeTab,
+    vehicles,
+    selectedCustomerVehicleId,
+    setSelectedCustomerVehicleId,
+    activeDetailVehicle,
+    activeDetailDurationTab,
+    openVehicleDetailModal,
+    closeVehicleDetailModal,
+    customerSearchCriteria,
+    setCustomerSearchCriteria,
+    createOnlineBooking,
+    t
+  } = useApp();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   const footerRef = React.useRef<HTMLDivElement>(null);
@@ -64,6 +83,98 @@ const MainLayout: React.FC = () => {
     observer.observe(footer);
     return () => observer.disconnect();
   }, [isCustomerPortal]);
+
+  // Nếu có đường dẫn cũ dẫn tới tab vehicle_detail, tự động mở chung 1 popup VehicleDetailModal
+  React.useEffect(() => {
+    if (!isCustomerPortal || customerTab !== 'vehicle_detail') return;
+    const matched = vehicles.find((v) => v.id === selectedCustomerVehicleId) || vehicles[0];
+    if (matched) {
+      openVehicleDetailModal(matched, 'day');
+    }
+    setSelectedCustomerVehicleId(null);
+    setCustomerTab('vehicles');
+  }, [isCustomerPortal, customerTab, selectedCustomerVehicleId, vehicles]);
+
+  // Xử lý đặt cọc giữ chỗ thống nhất từ popup chi tiết xe dùng chung
+  const handleBookNowFromDetailModal = (v: Vehicle) => {
+    closeVehicleDetailModal();
+
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const formatLocalIso = (d: Date) =>
+      `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
+    const normalizeIso = (val: string) => (val.length === 16 ? `${val}:00` : val);
+
+    const fallbackStartDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    fallbackStartDate.setHours(9, 0, 0, 0);
+    const fallbackEndDate = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+    fallbackEndDate.setHours(18, 0, 0, 0);
+
+    const rawStart = customerSearchCriteria?.startDate || formatLocalIso(fallbackStartDate);
+    const rawEnd = customerSearchCriteria?.endDate || formatLocalIso(fallbackEndDate);
+
+    const startIso = normalizeIso(rawStart);
+    let endIso = normalizeIso(rawEnd);
+
+    const startDt = new Date(startIso);
+    let endDt = new Date(endIso);
+    if (isNaN(endDt.getTime()) || endDt <= startDt) {
+      endDt = new Date(startDt.getTime() + 48 * 60 * 60 * 1000);
+      endIso = formatLocalIso(endDt);
+    }
+
+    const diffHours = Math.max(1, Math.round((endDt.getTime() - startDt.getTime()) / (1000 * 60 * 60)));
+    const diffDays = Math.max(1, Math.ceil(diffHours / 24));
+
+    let units = diffDays;
+    let rate = v.dailyPrice;
+    let rentalFee = 0;
+
+    if (activeDetailDurationTab === 'month') {
+      const monthlyPrice = (v as any).monthlyPrice || Math.round((v.dailyPrice * 22) / 100000) * 100000;
+      rate = monthlyPrice;
+      units = Math.max(1, Math.ceil(diffDays / 30));
+      rentalFee = rate * units;
+    } else {
+      rentalFee = rate * units;
+    }
+
+    const deliveryFee = 0;
+    const totalEstimatedAmount = rentalFee + deliveryFee;
+    const bookingDepositRequired = Math.round(totalEstimatedAmount * 0.2);
+    const remainingAmountDue = totalEstimatedAmount - bookingDepositRequired;
+    const securityDepositOnPickup = v.type === 'car' ? 10000000 : 3000000;
+    const pickupLocation =
+      customerSearchCriteria?.pickupLocation ||
+      t('home.loc_office', 'Văn phòng Showroom (25 Lê Lợi, TP. Nha Trang)');
+
+    setCustomerSearchCriteria({
+      ...customerSearchCriteria,
+      startDate: startIso,
+      endDate: endIso,
+      pickupLocation
+    });
+
+    createOnlineBooking({
+      vehicleId: v.id,
+      customerName: '',
+      customerPhone: '',
+      customerEmail: '',
+      pickupLocation,
+      startDate: startIso,
+      endDate: endIso,
+      pricingType: 'daily',
+      units,
+      rate,
+      rentalFee,
+      deliveryFee,
+      totalEstimatedAmount,
+      bookingDepositRequired,
+      bookingDepositPaid: bookingDepositRequired,
+      remainingAmountDue,
+      securityDepositOnPickup,
+      notes: ''
+    });
+  };
 
   // 1. Customer Website Portal (also enforce customer role never enters admin view)
   if (isCustomerPortal) {
@@ -90,13 +201,12 @@ const MainLayout: React.FC = () => {
             >
               {customerTab === 'home' && <HomeCustomerView />}
               {customerTab === 'about' && <AboutCustomerView />}
-              {customerTab === 'vehicles' && (
+              {(customerTab === 'vehicles' || customerTab === 'vehicle_detail') && (
                 <VehiclesCustomerView
                   footerVisible={footerVisible}
                   onStickyFilterActiveChange={setIsVehiclesStickyFilterActive}
                 />
               )}
-              {customerTab === 'vehicle_detail' && <VehicleDetailCustomerView />}
               {customerTab === 'guide' && <GuideCustomerView />}
               {customerTab === 'regulations' && <RegulationsCustomerView />}
               {customerTab === 'lookup' && <LookupBookingCustomerView />}
@@ -112,7 +222,14 @@ const MainLayout: React.FC = () => {
         {/* Mobile Bottom Tab Bar (< 640px) */}
         <MobileBottomNav />
 
-        {/* Customer Modals */}
+        {/* Customer Modals (1 kiểu popup chi tiết xe duy nhất dùng chung toàn hệ thống) */}
+        <VehicleDetailModal
+          vehicle={activeDetailVehicle}
+          durationTab={activeDetailDurationTab}
+          isOpen={Boolean(activeDetailVehicle)}
+          onClose={closeVehicleDetailModal}
+          onBookNow={handleBookNowFromDetailModal}
+        />
         <CustomerAuthModal />
         <AdminLoginModal />
         <BookingCheckoutModal />

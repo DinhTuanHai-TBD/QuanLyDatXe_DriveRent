@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import { Vehicle } from '../../types';
 import { HeroBannerSlider } from '../../components/customer/HeroBannerSlider';
-import { VehicleDetailModal } from '../../components/customer/VehicleDetailModal';
 import { VehicleImageWithSkeleton } from './VehiclesCustomerView';
 import { VehicleCardSkeletonGrid } from '../../components/common/SkeletonLoaders';
 import {
@@ -47,14 +46,11 @@ export const HomeCustomerView: React.FC = () => {
     translateVehicle,
     customerSearchCriteria,
     setCustomerSearchCriteria,
-    createOnlineBooking,
+    openVehicleDetailModal,
     isBackendConnected,
     isSyncing,
     refreshData
   } = useApp();
-
-  // State mở Modal chi tiết và đặt xe cho đúng chiếc xe vừa bấm ở trang chủ
-  const [selectedVehicleForModal, setSelectedVehicleForModal] = useState<Vehicle | null>(null);
 
   // Bộ lọc tìm kiếm nhanh gắn tiếp giáp chân trang bìa
   const [selectedVehicleType, setSelectedVehicleType] = useState<'all' | 'car' | 'scooter'>(
@@ -149,7 +145,7 @@ export const HomeCustomerView: React.FC = () => {
     setCustomerTab('vehicles');
   };
 
-  // Mở trực tiếp bảng chi tiết & đặt cọc của đúng chiếc xe được chọn (không nhảy sang danh sách xe)
+  // Mở chung 1 popup chi tiết & đặt cọc của đúng chiếc xe được chọn (không nhảy sang danh sách xe)
   const handleSelectVehicle = (vehicle: Vehicle) => {
     if (startDate && endDate && new Date(endDate) > new Date(startDate)) {
       setCustomerSearchCriteria({
@@ -158,77 +154,7 @@ export const HomeCustomerView: React.FC = () => {
         endDate
       });
     }
-    setSelectedVehicleForModal(vehicle);
-  };
-
-  // Tạo đơn giữ chỗ trực tuyến khi bấm "Tiến hành đặt cọc ngay" trong Modal chi tiết xe
-  const handleBookNowFromModal = (v: Vehicle) => {
-    setSelectedVehicleForModal(null);
-
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const formatLocalIso = (d: Date) =>
-      `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
-    const normalizeIso = (val: string) => (val.length === 16 ? `${val}:00` : val);
-
-    const fallbackStartDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
-    fallbackStartDate.setHours(9, 0, 0, 0);
-    const fallbackEndDate = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
-    fallbackEndDate.setHours(18, 0, 0, 0);
-
-    const rawStart = startDate || customerSearchCriteria?.startDate || formatLocalIso(fallbackStartDate);
-    const rawEnd = endDate || customerSearchCriteria?.endDate || formatLocalIso(fallbackEndDate);
-
-    const startIso = normalizeIso(rawStart);
-    let endIso = normalizeIso(rawEnd);
-
-    const startDt = new Date(startIso);
-    let endDt = new Date(endIso);
-    if (isNaN(endDt.getTime()) || endDt <= startDt) {
-      endDt = new Date(startDt.getTime() + 48 * 60 * 60 * 1000);
-      endIso = formatLocalIso(endDt);
-    }
-
-    const diffHours = Math.max(1, Math.round((endDt.getTime() - startDt.getTime()) / (1000 * 60 * 60)));
-    const diffDays = Math.max(1, Math.ceil(diffHours / 24));
-
-    const rate = v.dailyPrice;
-    const rentalFee = rate * diffDays;
-    const deliveryFee = 0;
-    const totalEstimatedAmount = rentalFee + deliveryFee;
-    const bookingDepositRequired = Math.round(totalEstimatedAmount * 0.2);
-    const remainingAmountDue = totalEstimatedAmount - bookingDepositRequired;
-    const securityDepositOnPickup = v.type === 'car' ? 10000000 : 3000000;
-    const pickupLocation =
-      customerSearchCriteria?.pickupLocation ||
-      t('home.loc_office', 'Văn phòng Showroom (25 Lê Lợi, TP. Nha Trang)');
-
-    setCustomerSearchCriteria({
-      ...customerSearchCriteria,
-      startDate: startIso,
-      endDate: endIso,
-      pickupLocation
-    });
-
-    createOnlineBooking({
-      vehicleId: v.id,
-      customerName: '',
-      customerPhone: '',
-      customerEmail: '',
-      pickupLocation,
-      startDate: startIso,
-      endDate: endIso,
-      pricingType: 'daily',
-      units: diffDays,
-      rate,
-      rentalFee,
-      deliveryFee,
-      totalEstimatedAmount,
-      bookingDepositRequired,
-      bookingDepositPaid: bookingDepositRequired,
-      remainingAmountDue,
-      securityDepositOnPickup,
-      notes: ''
-    });
+    openVehicleDetailModal(vehicle, 'day');
   };
 
   const qualityStandards = [
@@ -272,7 +198,10 @@ export const HomeCustomerView: React.FC = () => {
   return (
     <div className="bg-slate-50 min-h-screen selection:bg-sky-500 selection:text-white">
       {/* 1. TRANG BÌA VỪA VẶN MÀN HÌNH (100dvh FULL VIEWPORT COVER) */}
-      <HeroBannerSlider onExploreClick={() => setCustomerTab('vehicles')} />
+      <HeroBannerSlider
+        onExploreClick={() => setCustomerTab('vehicles')}
+        onSelectVehicle={handleSelectVehicle}
+      />
 
       {/* 2. KHUNG TÌM KIẾM NẰM TIẾP GIÁP CHÂN TRANG BÌA (FLOATING ISLAND / GLASSMORPHISM BIỂN NHA TRANG) */}
       <div
@@ -1158,15 +1087,6 @@ export const HomeCustomerView: React.FC = () => {
         </div>
       </section>
       </div>
-
-      {/* Modal chi tiết & đặt giữ xe cho đúng chiếc xe được chọn tại Trang chủ */}
-      <VehicleDetailModal
-        vehicle={selectedVehicleForModal}
-        durationTab="day"
-        isOpen={Boolean(selectedVehicleForModal)}
-        onClose={() => setSelectedVehicleForModal(null)}
-        onBookNow={handleBookNowFromModal}
-      />
     </div>
   );
 };

@@ -50,6 +50,7 @@ export const LookupBookingCustomerView: React.FC = () => {
     currentUser,
     setAppMode,
     setCustomerTab,
+    openVehicleDetailModal,
     settings,
     t,
     translateVehicle,
@@ -702,14 +703,19 @@ export const LookupBookingCustomerView: React.FC = () => {
                   
                   {/* Khối Ảnh Xe & QR Nhận Xe Tại Quầy */}
                   <div className="flex flex-col sm:flex-row gap-5 items-stretch bg-sky-50/70 p-5 rounded-2xl border border-sky-100">
-                    <div className="w-28 h-24 rounded-2xl overflow-hidden bg-white shadow-2xs shrink-0 flex items-center justify-center p-2 mx-auto sm:mx-0">
+                    <button
+                      type="button"
+                      onClick={() => openVehicleDetailModal(vehicle, 'day')}
+                      title={`Xem chi tiết ${vehicle.name}`}
+                      className="w-28 h-24 rounded-2xl overflow-hidden bg-white shadow-2xs shrink-0 flex items-center justify-center p-2 mx-auto sm:mx-0 cursor-pointer hover:ring-2 hover:ring-sky-400 transition-all"
+                    >
                       <img
                         src={vehicle.image}
                         alt={vehicle.name}
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-contain filter drop-shadow-xs"
                       />
-                    </div>
+                    </button>
 
                     <div className="space-y-1.5 flex-1 min-w-0 text-center sm:text-left">
                       <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
@@ -720,9 +726,13 @@ export const LookupBookingCustomerView: React.FC = () => {
                           {vehicle.plateNumber}
                         </span>
                       </div>
-                      <h3 className="font-extrabold text-base sm:text-lg text-slate-900 truncate">
+                      <button
+                        type="button"
+                        onClick={() => openVehicleDetailModal(vehicle, 'day')}
+                        className="font-extrabold text-base sm:text-lg text-slate-900 hover:text-sky-700 transition-colors truncate block max-w-full cursor-pointer text-center sm:text-left"
+                      >
                         {vehicle.name}
-                      </h3>
+                      </button>
                       <p className="text-xs text-slate-600">
                         Hộp số {translateVehicle(vehicle).transmission} &bull; Đời xe {vehicle.year} &bull; Màu {vehicle.color}
                       </p>

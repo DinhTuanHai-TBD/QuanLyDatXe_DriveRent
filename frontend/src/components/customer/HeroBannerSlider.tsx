@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
+import { Vehicle } from '../../types';
 import {
   ChevronLeft,
   ChevronRight,
@@ -44,7 +45,10 @@ interface SlideData {
   };
 }
 
-export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ onExploreClick }) => {
+export const HeroBannerSlider: React.FC<{
+  onExploreClick?: () => void;
+  onSelectVehicle?: (vehicle: Vehicle) => void;
+}> = ({ onExploreClick, onSelectVehicle }) => {
   const { t, vehicles } = useApp();
   const slides: SlideData[] = [
     {
@@ -284,7 +288,11 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
               <img
                 src={displayCarImage}
                 alt={currentSlide.name}
-                className="relative z-10 w-auto max-w-full h-44 sm:h-52 md:h-60 lg:h-[320px] xl:h-[380px] object-contain filter drop-shadow-[0_14px_18px_rgba(15,23,42,0.34)] transition-transform duration-300 hover:scale-[1.02]"
+                onClick={() => matchedVehicle && onSelectVehicle?.(matchedVehicle)}
+                title={matchedVehicle ? `Xem chi tiết ${matchedVehicle.name}` : undefined}
+                className={`relative z-10 w-auto max-w-full h-44 sm:h-52 md:h-60 lg:h-[320px] xl:h-[380px] object-contain filter drop-shadow-[0_14px_18px_rgba(15,23,42,0.34)] transition-transform duration-300 hover:scale-[1.02] ${
+                  matchedVehicle && onSelectVehicle ? 'cursor-pointer' : ''
+                }`}
               />
               {/* Bóng tiếp xúc mặt đường nhựa dưới gầm xe thu phóng đồng bộ khi xe dừng */}
               <motion.div
@@ -296,11 +304,17 @@ export const HeroBannerSlider: React.FC<{ onExploreClick?: () => void }> = ({ on
 
               {/* Nhãn xe & nút đặt nhanh trên thiết bị di động */}
               <div className="lg:hidden mt-2 w-full text-center flex flex-col items-center gap-2">
-                <div className="inline-flex items-center gap-2 max-w-full px-3.5 py-1.5 rounded-full bg-white/90 backdrop-blur-2xl text-xs font-black text-slate-900 shadow-md border border-white/80">
+                <button
+                  type="button"
+                  onClick={() => matchedVehicle && onSelectVehicle?.(matchedVehicle)}
+                  className={`inline-flex items-center gap-2 max-w-full px-3.5 py-1.5 rounded-full bg-white/90 backdrop-blur-2xl text-xs font-black text-slate-900 shadow-md border border-white/80 transition-colors ${
+                    matchedVehicle && onSelectVehicle ? 'cursor-pointer hover:bg-white' : ''
+                  }`}
+                >
                   <span className="truncate">{currentSlide.name}</span>
                   <span className="w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0" />
                   <span className="text-sky-700 font-extrabold whitespace-nowrap shrink-0">{formatVND(displayDailyPrice)}{t('home.per_day')}</span>
-                </div>
+                </button>
                 <button
                   type="button"
                   onClick={onExploreClick}
