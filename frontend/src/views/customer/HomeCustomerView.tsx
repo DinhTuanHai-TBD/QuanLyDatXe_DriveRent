@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
+import { Vehicle } from '../../types';
 import { HeroBannerSlider } from '../../components/customer/HeroBannerSlider';
+import { VehicleDetailModal } from '../../components/customer/VehicleDetailModal';
 import { VehicleImageWithSkeleton } from './VehiclesCustomerView';
 import { VehicleCardSkeletonGrid } from '../../components/common/SkeletonLoaders';
 import {
@@ -45,10 +47,14 @@ export const HomeCustomerView: React.FC = () => {
     translateVehicle,
     customerSearchCriteria,
     setCustomerSearchCriteria,
+    createOnlineBooking,
     isBackendConnected,
     isSyncing,
     refreshData
   } = useApp();
+
+  // State mở Modal chi tiết và đặt xe cho đúng chiếc xe vừa bấm ở trang chủ
+  const [selectedVehicleForModal, setSelectedVehicleForModal] = useState<Vehicle | null>(null);
 
   // Bộ lọc tìm kiếm nhanh gắn tiếp giáp chân trang bìa
   const [selectedVehicleType, setSelectedVehicleType] = useState<'all' | 'car' | 'scooter'>(
@@ -143,9 +149,86 @@ export const HomeCustomerView: React.FC = () => {
     setCustomerTab('vehicles');
   };
 
-  const handleSelectVehicle = (vehicleId: string) => {
-    sessionStorage.setItem('selected_vehicle_id', vehicleId);
-    setCustomerTab('vehicles');
+  // Mở trực tiếp bảng chi tiết & đặt cọc của đúng chiếc xe được chọn (không nhảy sang danh sách xe)
+  const handleSelectVehicle = (vehicle: Vehicle) => {
+    if (startDate && endDate && new Date(endDate) > new Date(startDate)) {
+      setCustomerSearchCriteria({
+        ...customerSearchCriteria,
+        startDate,
+        endDate
+      });
+    }
+    setSelectedVehicleForModal(vehicle);
+  };
+
+  // Tạo đơn giữ chỗ trực tuyến khi bấm "Tiến hành đặt cọc ngay" trong Modal chi tiết xe
+  const handleBookNowFromModal = (v: Vehicle) => {
+    setSelectedVehicleForModal(null);
+
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const formatLocalIso = (d: Date) =>
+      `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
+    const normalizeIso = (val: string) => (val.length === 16 ? `${val}:00` : val);
+
+    const fallbackStartDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    fallbackStartDate.setHours(9, 0, 0, 0);
+    const fallbackEndDate = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+    fallbackEndDate.setHours(18, 0, 0, 0);
+
+    const rawStart = startDate || customerSearchCriteria?.startDate || formatLocalIso(fallbackStartDate);
+    const rawEnd = endDate || customerSearchCriteria?.endDate || formatLocalIso(fallbackEndDate);
+
+    const startIso = normalizeIso(rawStart);
+    let endIso = normalizeIso(rawEnd);
+
+    const startDt = new Date(startIso);
+    let endDt = new Date(endIso);
+    if (isNaN(endDt.getTime()) || endDt <= startDt) {
+      endDt = new Date(startDt.getTime() + 48 * 60 * 60 * 1000);
+      endIso = formatLocalIso(endDt);
+    }
+
+    const diffHours = Math.max(1, Math.round((endDt.getTime() - startDt.getTime()) / (1000 * 60 * 60)));
+    const diffDays = Math.max(1, Math.ceil(diffHours / 24));
+
+    const rate = v.dailyPrice;
+    const rentalFee = rate * diffDays;
+    const deliveryFee = 0;
+    const totalEstimatedAmount = rentalFee + deliveryFee;
+    const bookingDepositRequired = Math.round(totalEstimatedAmount * 0.2);
+    const remainingAmountDue = totalEstimatedAmount - bookingDepositRequired;
+    const securityDepositOnPickup = v.type === 'car' ? 10000000 : 3000000;
+    const pickupLocation =
+      customerSearchCriteria?.pickupLocation ||
+      t('home.loc_office', 'Văn phòng Showroom (25 Lê Lợi, TP. Nha Trang)');
+
+    setCustomerSearchCriteria({
+      ...customerSearchCriteria,
+      startDate: startIso,
+      endDate: endIso,
+      pickupLocation
+    });
+
+    createOnlineBooking({
+      vehicleId: v.id,
+      customerName: '',
+      customerPhone: '',
+      customerEmail: '',
+      pickupLocation,
+      startDate: startIso,
+      endDate: endIso,
+      pricingType: 'daily',
+      units: diffDays,
+      rate,
+      rentalFee,
+      deliveryFee,
+      totalEstimatedAmount,
+      bookingDepositRequired,
+      bookingDepositPaid: bookingDepositRequired,
+      remainingAmountDue,
+      securityDepositOnPickup,
+      notes: ''
+    });
   };
 
   const qualityStandards = [
@@ -423,7 +506,7 @@ export const HomeCustomerView: React.FC = () => {
                 className="min-w-0 flex"
               >
               <div
-                onClick={() => handleSelectVehicle(v.id)}
+                onClick={() => handleSelectVehicle(v)}
                 className="w-full bg-white rounded-2xl border border-slate-200/85 shadow-[0_6px_24px_-8px_rgba(15,23,42,0.08)] hover:shadow-[0_20px_40px_-14px_rgba(2,132,199,0.22)] hover:border-sky-300 transition-all duration-200 ease-out overflow-hidden flex flex-col justify-between group hover:-translate-y-1.5 cursor-pointer min-w-0"
               >
                 <div className="min-w-0">
@@ -486,7 +569,7 @@ export const HomeCustomerView: React.FC = () => {
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleSelectVehicle(v.id);
+                        handleSelectVehicle(v);
                       }}
                       aria-label={`${t('home.btn_book_car')}: ${v.name}`}
                       className="btn-sheen group/btn w-full py-3 px-4 min-h-[44px] text-xs font-black text-white bg-sky-700 hover:bg-sky-800 active:scale-[0.98] focus:outline-hidden focus:ring-4 focus:ring-sky-500/25 rounded-xl text-center shadow-md shadow-sky-800/30 hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
@@ -1075,6 +1158,15 @@ export const HomeCustomerView: React.FC = () => {
         </div>
       </section>
       </div>
+
+      {/* Modal chi tiết & đặt giữ xe cho đúng chiếc xe được chọn tại Trang chủ */}
+      <VehicleDetailModal
+        vehicle={selectedVehicleForModal}
+        durationTab="day"
+        isOpen={Boolean(selectedVehicleForModal)}
+        onClose={() => setSelectedVehicleForModal(null)}
+        onBookNow={handleBookNowFromModal}
+      />
     </div>
   );
 };
