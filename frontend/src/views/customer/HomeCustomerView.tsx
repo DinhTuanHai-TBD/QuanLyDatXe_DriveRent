@@ -215,7 +215,7 @@ export const HomeCustomerView: React.FC = () => {
               </div>
 
               {/* Tùy chọn phân loại nhanh chuẩn WCAG: Tất cả / Ô tô / Xe máy (Sliding Pill) */}
-              <div className="inline-flex p-1 rounded-2xl bg-sky-50/80 border border-sky-200/80 text-xs font-bold gap-1 self-start sm:self-auto shadow-inner max-w-full">
+              <div className="grid grid-cols-3 w-full sm:inline-flex sm:w-auto p-1 rounded-2xl bg-sky-50/80 border border-sky-200/80 text-xs font-bold gap-1 shadow-inner">
                 {(
                   [
                     { id: 'all' as const, label: t('filter.all', 'Tất cả xe'), icon: Sparkles },
@@ -230,7 +230,7 @@ export const HomeCustomerView: React.FC = () => {
                       key={opt.id}
                       type="button"
                       onClick={() => setSelectedVehicleType(opt.id)}
-                      className={`relative min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                      className={`relative min-h-[44px] px-2 sm:px-3.5 py-2 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
                         isActive
                           ? 'text-white font-black'
                           : 'text-slate-700 hover:text-sky-800 hover:bg-white/60'
