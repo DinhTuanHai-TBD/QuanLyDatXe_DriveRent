@@ -371,8 +371,9 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
 
       {/* Drawer Mobile */}
       {isMobileMenuOpen && (
-        <div className="lg:hidden border-t border-slate-200/60 bg-white/95 backdrop-blur-2xl px-4 py-4 space-y-3 shadow-lg">
-          <nav className="flex flex-col space-y-2">
+        <div className="lg:hidden border-t border-slate-200/60 bg-white/95 backdrop-blur-2xl px-4 py-4 flex flex-col gap-3 shadow-lg">
+          {/* Chỉ hiển thị danh sách 5 mục điều hướng từ màn hình tablet (sm -> lg); bản mobile (< 640px) đã dùng thanh điều hướng đáy */}
+          <nav className="hidden sm:flex flex-col space-y-2">
             {navLinks.map((link) => {
               const isActive = customerTab === link.id;
               return (
@@ -392,7 +393,7 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
           </nav>
 
           {/* Bộ chọn ngôn ngữ trên Mobile */}
-          <div className="pt-2 border-t border-slate-200/70">
+          <div className="sm:pt-2 sm:border-t sm:border-slate-200/70">
             <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 px-1 flex items-center gap-1.5">
               <Globe className="w-3.5 h-3.5 text-sky-600" />
               <span>{t('action.language')}</span>
