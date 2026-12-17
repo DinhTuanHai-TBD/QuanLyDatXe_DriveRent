@@ -66,8 +66,8 @@ const QUICK_PICKUP_LOCATIONS = [
     badge: 'Miễn phí'
   },
   {
-    label: 'Khách sạn dọc đường Trần Phú / Phạm Văn Đồng',
-    fullText: 'Khách sạn dọc đường Trần Phú / Phạm Văn Đồng',
+    label: 'Phạm vi trong thành phố Nha Trang',
+    fullText: 'Giao tận nơi (Phạm vi trong thành phố Nha Trang)',
     icon: MapPin,
     badge: 'Giao tận nơi'
   }
@@ -126,7 +126,16 @@ export const BookingCheckoutModal: React.FC = () => {
       setCustomerName(defaultName);
       setCustomerPhone(formatVNPhoneNumber(defaultPhone));
       setCustomerEmail(activeCheckoutBooking.customerEmail || '');
-      setSpecificAddress(activeCheckoutBooking.pickupLocation || '');
+      const rawPickup = (activeCheckoutBooking.pickupLocation || '').trim();
+      const matchedLoc = QUICK_PICKUP_LOCATIONS.find(
+        (loc) =>
+          rawPickup === loc.fullText ||
+          rawPickup === loc.label ||
+          (rawPickup &&
+            (loc.fullText.toLowerCase().includes(rawPickup.toLowerCase()) ||
+              rawPickup.toLowerCase().includes(loc.label.toLowerCase())))
+      );
+      setSpecificAddress(matchedLoc ? matchedLoc.fullText : QUICK_PICKUP_LOCATIONS[0].fullText);
       setNotes(activeCheckoutBooking.notes || '');
       setTimeLeft(600);
       setConfirmedBookingId(null);
@@ -399,15 +408,15 @@ export const BookingCheckoutModal: React.FC = () => {
                   {t('checkout.step_info')}
                 </h4>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
                   {/* Họ và tên */}
                   <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-xs font-bold text-slate-800 flex items-center gap-1">
+                    <div className="flex items-center justify-between gap-2 mb-1.5 min-h-[20px]">
+                      <label className="text-xs font-bold text-slate-800 flex items-center gap-1 whitespace-nowrap">
                         <span>{t('checkout.cust_name')}</span>
                         <span className="text-rose-500 font-black">*</span>
                       </label>
-                      <span className="text-[10px] font-medium text-slate-400">Bắt buộc</span>
+                      <span className="text-[10px] font-medium text-slate-400 shrink-0 whitespace-nowrap">Bắt buộc</span>
                     </div>
                     <input
                       type="text"
@@ -421,14 +430,12 @@ export const BookingCheckoutModal: React.FC = () => {
 
                   {/* Số điện thoại (Tự động định dạng 09xx xxx xxx) */}
                   <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-xs font-bold text-slate-800 flex items-center gap-1">
+                    <div className="flex items-center justify-between gap-2 mb-1.5 min-h-[20px]">
+                      <label className="text-xs font-bold text-slate-800 flex items-center gap-1 whitespace-nowrap">
                         <span>{t('checkout.cust_phone')}</span>
                         <span className="text-rose-500 font-black">*</span>
                       </label>
-                      <span className="text-[10px] font-semibold text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded border border-sky-100">
-                        Định dạng 09xx xxx xxx
-                      </span>
+                      <span className="text-[10px] font-medium text-slate-400 shrink-0 whitespace-nowrap">Bắt buộc</span>
                     </div>
                     <div className="relative">
                       <input
@@ -454,12 +461,12 @@ export const BookingCheckoutModal: React.FC = () => {
 
                   {/* Email */}
                   <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-xs font-bold text-slate-800 flex items-center gap-1">
+                    <div className="flex items-center justify-between gap-2 mb-1.5 min-h-[20px]">
+                      <label className="text-xs font-bold text-slate-800 flex items-center gap-1 whitespace-nowrap">
                         <span>{t('checkout.cust_email')}</span>
                         <span className="text-rose-500 font-black">*</span>
                       </label>
-                      <span className="text-[10px] font-medium text-slate-400">Bắt buộc</span>
+                      <span className="text-[10px] font-medium text-slate-400 shrink-0 whitespace-nowrap">Bắt buộc</span>
                     </div>
                     <input
                       type="email"
@@ -473,11 +480,11 @@ export const BookingCheckoutModal: React.FC = () => {
 
                   {/* CCCD / Hộ chiếu */}
                   <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-xs font-bold text-slate-800">
+                    <div className="flex items-center justify-between gap-2 mb-1.5 min-h-[20px]">
+                      <label className="text-xs font-bold text-slate-800 whitespace-nowrap">
                         {t('checkout.cust_id')}
                       </label>
-                      <span className="text-[10px] font-medium text-emerald-600">Chấp nhận VNeID</span>
+                      <span className="text-[10px] font-medium text-emerald-600 shrink-0 whitespace-nowrap">Chấp nhận VNeID</span>
                     </div>
                     <input
                       type="text"
@@ -509,7 +516,7 @@ export const BookingCheckoutModal: React.FC = () => {
                           key={loc.label}
                           type="button"
                           onClick={() => setSpecificAddress(loc.fullText)}
-                          className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-1.5 select-none ${
+                          className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-start gap-2 select-none ${
                             isSelected
                               ? 'bg-sky-50 border-sky-500 text-sky-900 shadow-sm ring-1 ring-sky-400'
                               : 'bg-white/80 border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-sky-300'
@@ -523,7 +530,7 @@ export const BookingCheckoutModal: React.FC = () => {
                               {loc.badge}
                             </span>
                           </div>
-                          <span className="text-xs font-bold leading-tight line-clamp-2">
+                          <span className="text-[11px] sm:text-xs font-bold leading-snug">
                             {loc.label}
                           </span>
                         </button>
@@ -531,14 +538,6 @@ export const BookingCheckoutModal: React.FC = () => {
                     })}
                   </div>
 
-                  {/* Input địa chỉ chi tiết */}
-                  <input
-                    type="text"
-                    placeholder="Hoặc nhập địa chỉ cụ thể: Khách sạn, số phòng, giờ hạ cánh chuyến bay..."
-                    value={specificAddress}
-                    onChange={(e) => setSpecificAddress(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-white/70 border border-slate-200/80 rounded-xl text-xs font-medium focus:bg-white focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 focus:outline-hidden transition-all shadow-2xs placeholder:text-slate-400"
-                  />
                   <p className="text-[10px] text-slate-500 leading-normal">
                     * Nhân viên Nha Trang Car sẽ liên hệ xác nhận giờ hạ cánh hoặc địa chỉ khách sạn trước 60 phút để bàn giao xe đúng hẹn.
                   </p>
