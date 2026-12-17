@@ -67,9 +67,9 @@ const QUICK_PICKUP_LOCATIONS = [
   },
   {
     label: 'Phạm vi trong thành phố Nha Trang',
-    fullText: 'Giao tận nơi (Phạm vi trong thành phố Nha Trang)',
+    fullText: 'Miễn phí giao tận nơi (Phạm vi trong thành phố Nha Trang)',
     icon: MapPin,
-    badge: 'Giao tận nơi'
+    badge: 'Miễn phí giao'
   }
 ];
 
@@ -522,9 +522,9 @@ export const BookingCheckoutModal: React.FC = () => {
                               : 'bg-white/80 border-slate-200/90 text-slate-700 hover:bg-slate-50 hover:border-sky-300'
                           }`}
                         >
-                          <div className="flex items-center justify-between w-full">
-                            <IconComponent className={`w-3.5 h-3.5 ${isSelected ? 'text-sky-600' : 'text-slate-400'}`} />
-                            <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${
+                          <div className="flex items-center justify-between gap-1.5 w-full">
+                            <IconComponent className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-sky-600' : 'text-slate-400'}`} />
+                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap ${
                               isSelected ? 'bg-sky-200/70 text-sky-900' : 'bg-slate-100 text-slate-600'
                             }`}>
                               {loc.badge}
