@@ -6,6 +6,8 @@ import nhaTrangCoastalBay from '../../assets/images/nha_trang_coastal_bay.jpg';
 import nhaTrangCoastalRoad from '../../assets/images/nhatrang_coastal_road.jpg';
 import carInteriorClean from '../../assets/images/car_interior_clean.jpg';
 import carRearTrunk from '../../assets/images/car_rear_trunk.jpg';
+import stdVehicleInspection from '../../assets/images/std_vehicle_inspection.jpg';
+import stdLegalDocuments from '../../assets/images/std_legal_documents.jpg';
 import carVf8 from '../../assets/images/car_vinfast_vf8.webp';
 import carVf3 from '../../assets/images/car_vinfast_vf3.webp';
 import carCarnival from '../../assets/images/car_kia_carnival_transparent.png';
@@ -82,7 +84,7 @@ export const AboutCustomerView: React.FC = () => {
       title: 'Kiểm định kỹ thuật 30 điểm',
       desc: 'Đo áp suất 4 lốp, độ mòn đĩa phanh, mức dầu máy, nước làm mát và quét chẩn đoán mã lỗi động cơ điện tử OBD.',
       tag: 'Kỹ thuật chính hãng',
-      image: carInteriorClean,
+      image: stdVehicleInspection,
       icon: Wrench
     },
     {
@@ -106,7 +108,7 @@ export const AboutCustomerView: React.FC = () => {
       title: 'Bàn giao minh bạch 360°',
       desc: 'Chụp ảnh & quay video kiểm tra ngoại quan 360° cùng khách hàng, giao xe với bình đầy 100% xăng hoặc pin.',
       tag: 'Minh bạch 0 vết xước',
-      image: nhaTrangCoastalRoad,
+      image: stdLegalDocuments,
       icon: CheckCircle2
     }
   ];

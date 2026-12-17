@@ -33,7 +33,9 @@ import nhaTrangCoastalBay from '../../assets/images/nha_trang_coastal_bay.jpg';
 import nhatrangCoastalRoad from '../../assets/images/nhatrang_coastal_road.jpg';
 import nhatrangCurveBg from '../../assets/images/nhatrang_curve_bg.jpg';
 import carInteriorClean from '../../assets/images/car_interior_clean.jpg';
-import carRearTrunk from '../../assets/images/car_rear_trunk.jpg';
+import stdVehicleInspection from '../../assets/images/std_vehicle_inspection.jpg';
+import stdLegalDocuments from '../../assets/images/std_legal_documents.jpg';
+import stdRoadsideRescue from '../../assets/images/std_roadside_rescue.jpg';
 import carViosShadow from '../../assets/images/car_vios_realistic_shadow.png';
 import scooterAirBladeShadow from '../../assets/images/scooter_airblade_realistic_shadow.png';
 
@@ -699,7 +701,7 @@ export const HomeCustomerView: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {qualityStandards.map((std, idx) => {
-              const stdImages = [nhatrangCoastalRoad, carInteriorClean, carRearTrunk, nhaTrangCoastalBay];
+              const stdImages = [stdVehicleInspection, carInteriorClean, stdLegalDocuments, stdRoadsideRescue];
               return (
                 <motion.div
                   key={std.step}
