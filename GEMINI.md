@@ -12,3 +12,9 @@
 - **Chú thích tiếng Việt**: Mọi class, phương thức và khối logic mới hoặc chỉnh sửa trong `backend/` phải có ghi chú rõ chức năng bằng tiếng Việt.
 - **Lưu trữ file ảnh trên Supabase Storage**: Ảnh xe và ảnh người dùng tải lên lưu tại **Supabase Storage** (các bucket `vehicles`, `handover`, `general`); Database chỉ lưu Public URL, không lưu Base64 vào DB và không lưu ảnh lâu dài trên ổ đĩa cục bộ của Backend.
 - **Dữ liệu thật 100%**: Không chèn dữ liệu ảo (mock data) thay cho dữ liệu thật từ Database.
+
+## 3. Tự động cập nhật lên GitHub sau mỗi lần chỉnh sửa — BẮT BUỘC
+- **Đồng bộ GitHub ngay sau khi hoàn tất thay đổi**: Mỗi khi có chỉnh sửa, thêm mới hoặc xóa tệp trong dự án (sau khi đã kiểm tra build/test ổn định nếu có sửa mã nguồn), phải luôn thực hiện cập nhật lên GitHub trước khi kết thúc tác vụ:
+  1. Kiểm tra `git status` để chắc chắn chỉ đưa lên các thay đổi hợp lệ (không đưa nhầm tệp tạm hoặc tệp vượt giới hạn 100 MB của GitHub).
+  2. `git add` và `git commit` với thông điệp (commit message) rõ ràng, mô tả đúng nội dung thay đổi.
+  3. `git push origin main` (hoặc nhánh hiện tại). Nếu phát sinh xung đột với remote, báo rõ cho người dùng biết thay vì tự ý ghi đè.
