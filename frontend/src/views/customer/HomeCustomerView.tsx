@@ -758,20 +758,20 @@ export const HomeCustomerView: React.FC = () => {
         </motion.div>
 
         {/* Thanh tiến trình Timeline kết nối trên Desktop */}
-        <div className="hidden lg:block relative max-w-4xl mx-auto px-8 pb-2">
-          <div className="absolute top-5 left-14 right-14 h-0.5 bg-gradient-to-r from-sky-200 via-sky-400 to-cyan-300 rounded-full z-0" />
-          <div className="relative z-10 grid grid-cols-4 gap-4 text-center">
+        <div className="hidden lg:block relative pb-2">
+          <div className="absolute top-5 left-[12.5%] right-[12.5%] h-0.5 bg-gradient-to-r from-sky-200 via-sky-400 to-cyan-300 rounded-full z-0" />
+          <div className="relative z-10 grid grid-cols-4 gap-5 text-center">
             {[
               { num: '01', title: t('home.step_1_title') },
               { num: '02', title: t('home.step_2_title') },
               { num: '03', title: t('home.step_3_title') },
               { num: '04', title: t('home.step_4_title') }
             ].map((s) => (
-              <div key={s.num} className="flex flex-col items-center gap-1.5 group cursor-default">
+              <div key={s.num} className="flex flex-col items-center gap-2 px-2 group cursor-default">
                 <span className="w-10 h-10 rounded-full bg-white border-2 border-sky-600 text-sky-800 font-mono font-black text-xs flex items-center justify-center shadow-sm group-hover:scale-110 group-hover:bg-sky-700 group-hover:text-white transition-all duration-200">
                   {s.num}
                 </span>
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-700 truncate max-w-[160px]">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-700 leading-snug text-balance">
                   {s.title}
                 </span>
               </div>
