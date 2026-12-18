@@ -334,12 +334,12 @@ export const FleetView: React.FC = () => {
                 className="bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col overflow-hidden group"
               >
                 {/* Image & Status Tag */}
-                <div className="relative aspect-4/3 bg-slate-100 overflow-hidden">
+                <div className="relative aspect-4/3 bg-gradient-to-b from-slate-50 via-slate-50 to-slate-100/80 overflow-hidden flex items-center justify-center px-3.5 pt-9 pb-7">
                   <img
                     src={v.image}
                     alt={v.name}
                     referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-300"
+                    className="max-w-full max-h-full w-auto h-auto object-contain drop-shadow-[0_8px_14px_rgba(15,23,42,0.12)] group-hover:scale-105 transition-transform duration-300"
                   />
                   <div className="absolute top-2.5 left-2.5">
                     <span
@@ -479,7 +479,7 @@ export const FleetView: React.FC = () => {
                             src={v.image}
                             alt={v.name}
                             referrerPolicy="no-referrer"
-                            className="w-12 h-9 rounded object-cover border border-slate-200 bg-slate-100"
+                            className="w-12 h-9 rounded object-contain p-0.5 border border-slate-200 bg-slate-50"
                           />
                           <div>
                             <p className="font-bold text-slate-900">{v.name}</p>
@@ -559,12 +559,12 @@ export const FleetView: React.FC = () => {
             <div className="p-6 space-y-6">
               {/* Top Overview: Photo & Core Data */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div className="rounded-xl overflow-hidden aspect-4/3 bg-slate-100 border border-slate-200">
+                <div className="rounded-xl overflow-hidden aspect-4/3 bg-gradient-to-b from-slate-50 to-slate-100/80 border border-slate-200 flex items-center justify-center p-4">
                   <img
                     src={selectedVehicle.image}
                     alt={selectedVehicle.name}
                     referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover"
+                    className="max-w-full max-h-full w-auto h-auto object-contain drop-shadow-[0_8px_16px_rgba(15,23,42,0.12)]"
                   />
                 </div>
 
