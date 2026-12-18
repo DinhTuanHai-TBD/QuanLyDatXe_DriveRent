@@ -196,31 +196,34 @@ export const FleetView: React.FC = () => {
           {/* Type Filter */}
           <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl shrink-0">
             <button
+              type="button"
               onClick={() => setTypeFilter('all')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+              className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-colors duration-150 cursor-pointer ${
                 typeFilter === 'all'
-                  ? 'bg-white text-slate-900 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white text-slate-900 shadow-2xs border-slate-200/80'
+                  : 'border-transparent text-slate-600 hover:text-slate-900'
               }`}
             >
               Tất cả ({vehicles.length})
             </button>
             <button
+              type="button"
               onClick={() => setTypeFilter('car')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+              className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-colors duration-150 cursor-pointer ${
                 typeFilter === 'car'
-                  ? 'bg-white text-emerald-700 shadow-2xs border border-emerald-200/60'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white text-emerald-700 shadow-2xs border-emerald-200'
+                  : 'border-transparent text-slate-600 hover:text-slate-900'
               }`}
             >
               Ô tô ({vehicles.filter((v) => v.type === 'car').length})
             </button>
             <button
+              type="button"
               onClick={() => setTypeFilter('motorbike')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+              className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-colors duration-150 cursor-pointer ${
                 typeFilter === 'motorbike'
-                  ? 'bg-white text-emerald-700 shadow-2xs border border-emerald-200/60'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white text-emerald-700 shadow-2xs border-emerald-200'
+                  : 'border-transparent text-slate-600 hover:text-slate-900'
               }`}
             >
               Xe máy ({vehicles.filter((v) => v.type === 'motorbike').length})

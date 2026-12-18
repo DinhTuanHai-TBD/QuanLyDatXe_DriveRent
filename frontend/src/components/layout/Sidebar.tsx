@@ -149,11 +149,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, onCloseMobile })
             return (
               <button
                 key={item.id}
+                type="button"
                 onClick={() => handleSelectTab(item.id)}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm transition-all cursor-pointer ${
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm border transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40 ${
                   isActive
-                    ? 'bg-sky-50 text-sky-800 font-bold border border-sky-200/60 shadow-2xs'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'
+                    ? 'bg-sky-100/60 text-sky-800 font-bold border-sky-200 shadow-2xs'
+                    : 'border-transparent text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'
                 }`}
               >
                 <div className="flex items-center gap-3">
