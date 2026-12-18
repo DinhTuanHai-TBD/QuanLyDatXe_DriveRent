@@ -1075,10 +1075,7 @@ export const HomeCustomerView: React.FC = () => {
 
         {/* Support Banner (Đồng màu xanh biển Nha Trang) */}
         <div className="p-7 sm:p-9 rounded-3xl bg-gradient-to-r from-sky-900 via-sky-800 to-cyan-800 text-white flex flex-col sm:flex-row items-center justify-between gap-6 shadow-[0_18px_40px_-14px_rgba(2,132,199,0.45)]">
-          <div className="space-y-1.5 text-center sm:text-left">
-            <h3 className="font-black text-xl sm:text-2xl">{t('home.support_title')}</h3>
-            <p className="text-xs sm:text-sm text-sky-100 font-medium max-w-xl">{t('home.support_desc')}</p>
-          </div>
+          <h3 className="font-black text-xl sm:text-2xl text-center sm:text-left">{t('home.support_title')}</h3>
           <a
             href={`tel:${settings.hotline.replace(/\s+/g, '')}`}
             className="px-6 py-3.5 min-h-[44px] bg-white text-slate-900 hover:bg-sky-50 font-black text-xs rounded-2xl flex items-center gap-2 shrink-0 transition-all shadow-md cursor-pointer"
