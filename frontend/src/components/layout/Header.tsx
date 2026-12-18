@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   Menu,
-  Plus,
   Bell,
   Search,
   Car,
@@ -22,7 +21,6 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({ onOpenMobileSidebar }) => {
   const {
     activeTab,
-    setIsCreateContractOpen,
     contracts,
     vehicles,
     maintenanceTasks,
@@ -241,15 +239,6 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileSidebar }) => {
         >
           <ExternalLink className="w-3.5 h-3.5 text-sky-600" />
           <span>Trang khách hàng</span>
-        </button>
-
-        {/* Highlighted Create Contract Button */}
-        <button
-          onClick={() => setIsCreateContractOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-sky-600 via-cyan-600 to-teal-500 hover:from-sky-700 hover:via-cyan-700 hover:to-teal-600 active:scale-[0.98] text-white rounded-xl text-sm font-bold shadow-xs hover:shadow-md transition-all focus:outline-hidden focus:ring-2 focus:ring-sky-400/40 cursor-pointer"
-        >
-          <Plus className="w-4 h-4 stroke-[2.5]" />
-          <span>Tạo hợp đồng</span>
         </button>
       </div>
     </header>
