@@ -1161,13 +1161,10 @@ export const RegulationsCustomerView: React.FC = () => {
             className="absolute inset-0 opacity-20 bg-cover bg-center pointer-events-none mix-blend-overlay"
             style={{ backgroundImage: `url(${nhatrangCurveBg})` }}
           />
-          <div className="relative z-10 space-y-1 max-w-[58ch]">
+          <div className="relative z-10 max-w-[58ch]">
             <h2 className="text-base sm:text-xl font-black text-white text-balance">
               Cần Kiểm Tra Bằng Quốc Tế Hoặc Xuất Hóa Đơn VAT?
             </h2>
-            <p className="text-xs sm:text-sm text-sky-100 leading-[1.6] text-pretty">
-              Điều phối viên hỗ trợ trực tiếp 24/7, phản hồi nhanh chóng.
-            </p>
           </div>
           <div className="relative z-10 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 sm:gap-3 shrink-0 w-full md:w-auto">
             <a

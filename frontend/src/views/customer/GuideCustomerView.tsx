@@ -22,7 +22,6 @@ import {
   ArrowRight,
   Eye,
   X,
-  Zap,
   Navigation,
   AlertTriangle
 } from 'lucide-react';
@@ -832,7 +831,6 @@ export const GuideCustomerView: React.FC = () => {
               onClick={() => setCustomerTab('vehicles')}
               className="btn-sheen group min-h-[48px] px-6 py-3 rounded-2xl bg-white hover:bg-sky-50 text-slate-900 font-black text-xs sm:text-sm flex items-center gap-2 shadow-md transition-all cursor-pointer active:scale-[0.98]"
             >
-              <Zap className="w-4 h-4 text-sky-800" />
               <span>Xem xe và đặt ngay</span>
               <ArrowRight className="w-4 h-4 text-sky-800 transition-transform duration-200 group-hover:translate-x-1" />
             </button>
