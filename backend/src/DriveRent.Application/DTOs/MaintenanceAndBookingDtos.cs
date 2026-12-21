@@ -76,7 +76,7 @@ public class CreateBookingRequest
     /// <summary>Thời điểm trả xe dự kiến</summary>
     public DateTime EndDate { get; set; }
 
-    /// <summary>Hình thức tính giá (Theo ngày / Theo giờ)</summary>
+    /// <summary>Gói thuê mới theo ngày (Daily) hoặc theo tháng (Monthly).</summary>
     public PricingType PricingType { get; set; } = PricingType.Daily;
 
     /// <summary>Phí giao nhận xe tận nơi (nếu có)</summary>

@@ -1,7 +1,13 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { X, Printer, Download, CheckCircle2 } from 'lucide-react';
-import { formatVND, formatDate, formatDateTime } from '../../utils/formatters';
+import {
+  formatVND,
+  formatDate,
+  formatDateTime,
+  getPricingUnitLabel,
+  getPricingTypeLabel
+} from '../../utils/formatters';
 import logoTransparent from '../../assets/images/logo_transparent.png';
 
 export const PrintContractModal: React.FC = () => {
@@ -138,10 +144,10 @@ export const PrintContractModal: React.FC = () => {
                 - <strong>Thời gian trả xe dự kiến:</strong> {formatDateTime(contract.endDate)}
               </p>
               <p>
-                - <strong>Gói tính cước:</strong> {contract.pricingType === 'hourly' ? 'Tính theo giờ' : 'Tính theo ngày (24h/ngày)'} · Số lượng: <strong>{contract.units} {contract.pricingType === 'hourly' ? 'giờ' : 'ngày'}</strong>
+                - <strong>Gói tính cước:</strong> Tính {getPricingTypeLabel(contract.pricingType).toLowerCase()} · Số lượng: <strong>{contract.units} {getPricingUnitLabel(contract.pricingType)}</strong>
               </p>
               <p>
-                - <strong>Đơn giá:</strong> {formatVND(contract.rate)} / {contract.pricingType === 'hourly' ? 'giờ' : 'ngày'}
+                - <strong>Đơn giá:</strong> {formatVND(contract.rate)} / {getPricingUnitLabel(contract.pricingType)}
               </p>
               <p>
                 - <strong>Tiền thuê dịch vụ:</strong> <span className="font-mono font-bold text-slate-900">{formatVND(contract.totalServiceFee)}</span>

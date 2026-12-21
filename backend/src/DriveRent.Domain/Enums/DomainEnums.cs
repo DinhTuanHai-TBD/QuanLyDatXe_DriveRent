@@ -56,11 +56,14 @@ public enum ContractStatus
 /// </summary>
 public enum PricingType
 {
-    /// <summary>Tính giá theo giờ</summary>
+    /// <summary>Chỉ dùng cho dữ liệu thuê theo giờ đã có trước đây.</summary>
     Hourly = 1,
 
     /// <summary>Tính giá theo ngày (24 giờ / block)</summary>
-    Daily = 2
+    Daily = 2,
+
+    /// <summary>Tính giá theo tháng, mỗi kỳ gồm 30 ngày.</summary>
+    Monthly = 3
 }
 
 /// <summary>

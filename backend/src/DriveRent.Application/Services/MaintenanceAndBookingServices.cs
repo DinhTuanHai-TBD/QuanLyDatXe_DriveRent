@@ -218,19 +218,8 @@ public class BookingService : IBookingService
         if (!avail.Available)
             throw new InvalidOperationException(avail.ConflictReason ?? "Xe đã có lịch đặt trong khoảng thời gian này.");
 
-        var duration = endUtc - startUtc;
-        decimal units;
-        decimal rate;
-        if (request.PricingType == PricingType.Hourly)
-        {
-            units = Math.Max(1, Math.Ceiling((decimal)duration.TotalHours));
-            rate = vehicle.HourlyPrice;
-        }
-        else
-        {
-            units = Math.Max(1, Math.Ceiling((decimal)duration.TotalHours / 24m));
-            rate = vehicle.DailyPrice;
-        }
+        // Báo giá đặt xe trực tuyến theo cùng quy tắc với hợp đồng tại quầy.
+        var (units, rate) = RentalPricing.Quote(endUtc - startUtc, request.PricingType, vehicle.DailyPrice);
 
         var rentalFee = units * rate;
         var totalAmount = rentalFee + Math.Max(0, request.DeliveryFee);

@@ -28,7 +28,7 @@ import {
   Compass,
   MapPin
 } from 'lucide-react';
-import { formatVND } from '../../utils/formatters';
+import { formatVND, getVehicleMonthlyPrice } from '../../utils/formatters';
 import nhaTrangCoastalBay from '../../assets/images/nha_trang_coastal_bay.jpg';
 import nhatrangCoastalRoad from '../../assets/images/nhatrang_coastal_road.jpg';
 import nhatrangCurveBg from '../../assets/images/nhatrang_curve_bg.jpg';
@@ -488,9 +488,9 @@ export const HomeCustomerView: React.FC = () => {
                       </span>
                     </div>
                     <div className="text-right shrink-0">
-                      <span className="text-xs text-slate-600 uppercase font-bold block">{t('home.rate_hourly')}</span>
+                      <span className="text-xs text-slate-600 uppercase font-bold block">{t('home.rate_monthly', 'Giá theo tháng')}</span>
                       <span className="text-xs text-slate-700 font-mono font-bold tabular-nums">
-                        {formatVND(v.hourlyPrice)}{t('home.per_hour')}
+                        {formatVND(getVehicleMonthlyPrice(v.dailyPrice, (v as any).monthlyPrice))}{t('home.per_month', '/tháng')}
                       </span>
                     </div>
                   </div>

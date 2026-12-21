@@ -22,7 +22,8 @@ import {
   formatVND,
   formatDate,
   formatDateTime,
-  getContractStatusBadge
+  getContractStatusBadge,
+  getPricingUnitLabel
 } from '../../utils/formatters';
 
 export const ContractsView: React.FC = () => {
@@ -195,7 +196,7 @@ export const ContractsView: React.FC = () => {
                         {formatDateTime(c.startDate)} → {formatDateTime(c.endDate)}
                       </div>
                       <span className="text-[10px] text-sky-700 font-medium">
-                        {c.units} {c.pricingType === 'hourly' ? 'giờ' : 'ngày'}
+                        {c.units} {getPricingUnitLabel(c.pricingType)}
                       </span>
                     </td>
 
@@ -320,7 +321,7 @@ export const ContractsView: React.FC = () => {
                   <div>
                     <span className="text-slate-500 block">Gói & Số lượng:</span>
                     <strong className="text-blue-700">
-                      {selectedContract.units} {selectedContract.pricingType === 'hourly' ? 'giờ' : 'ngày'}
+                      {selectedContract.units} {getPricingUnitLabel(selectedContract.pricingType)}
                     </strong>
                   </div>
                 </div>

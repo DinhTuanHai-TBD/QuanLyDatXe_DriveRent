@@ -16,7 +16,7 @@ public class RentalContract
     /// <summary>Mã khách hàng thuê xe</summary>
     public string CustomerId { get; set; } = string.Empty;
 
-    /// <summary>Hình thức tính cước (Theo giờ hoặc Theo ngày)</summary>
+    /// <summary>Gói thuê ngày hoặc tháng, giữ giá trị giờ cho hợp đồng cũ.</summary>
     public PricingType PricingType { get; set; } = PricingType.Daily;
 
     /// <summary>Trạng thái vòng đời hợp đồng (Confirmed, Rented, PendingSettlement, Completed, Cancelled)</summary>
@@ -28,10 +28,10 @@ public class RentalContract
     /// <summary>Thời điểm kết thúc thuê xe theo kế hoạch</summary>
     public DateTime EndDate { get; set; }
 
-    /// <summary>Đơn giá áp dụng (VNĐ/giờ hoặc VNĐ/ngày)</summary>
+    /// <summary>Đơn giá áp dụng cho một kỳ thuê (VNĐ).</summary>
     public decimal Rate { get; set; }
 
-    /// <summary>Số lượng đơn vị tính cước (số ngày hoặc số giờ)</summary>
+    /// <summary>Số kỳ thuê tính phí.</summary>
     public decimal Units { get; set; }
 
     /// <summary>Cước thuê cơ bản = Số đơn vị x Đơn giá</summary>

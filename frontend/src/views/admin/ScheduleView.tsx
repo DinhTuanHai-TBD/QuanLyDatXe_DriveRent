@@ -17,7 +17,9 @@ import {
   formatDateTime,
   formatTimeOnly,
   getContractStatusBadge,
-  getVehicleStatusBadge
+  getVehicleStatusBadge,
+  getPricingUnitLabel,
+  getPricingTypeLabel
 } from '../../utils/formatters';
 
 export const ScheduleView: React.FC = () => {
@@ -128,6 +130,8 @@ export const ScheduleView: React.FC = () => {
     const newEnd = new Date(oldEnd);
     if (extendingContract.pricingType === 'hourly') {
       newEnd.setHours(newEnd.getHours() + extensionUnits);
+    } else if (extendingContract.pricingType === 'monthly') {
+      newEnd.setDate(newEnd.getDate() + extensionUnits * 30);
     } else {
       newEnd.setDate(newEnd.getDate() + extensionUnits);
     }
@@ -410,14 +414,14 @@ export const ScheduleView: React.FC = () => {
               <p>
                 <span className="text-slate-500">Hình thức tính:</span>{' '}
                 <strong className="text-blue-700">
-                  {extendingContract.pricingType === 'hourly' ? 'Thuê theo giờ' : 'Thuê theo ngày'}
+                  Thuê {getPricingTypeLabel(extendingContract.pricingType).toLowerCase()}
                 </strong>
               </p>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Số {extendingContract.pricingType === 'hourly' ? 'giờ' : 'ngày'} muốn gia hạn thêm:
+                Số {getPricingUnitLabel(extendingContract.pricingType)} muốn gia hạn thêm:
               </label>
               <div className="flex items-center gap-3">
                 <input
@@ -429,7 +433,7 @@ export const ScheduleView: React.FC = () => {
                   className="w-24 text-base font-bold font-mono px-3 py-1.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 text-center"
                 />
                 <span className="text-xs text-slate-600 font-medium">
-                  {extendingContract.pricingType === 'hourly' ? 'giờ' : 'ngày'} (Đơn giá: {extendingContract.rate.toLocaleString('vi-VN')} đ)
+                  {getPricingUnitLabel(extendingContract.pricingType)} (Đơn giá: {extendingContract.rate.toLocaleString('vi-VN')} đ)
                 </span>
               </div>
             </div>

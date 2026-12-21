@@ -28,7 +28,9 @@ import {
   formatDate,
   formatDateTime,
   getVehicleStatusBadge,
-  getContractStatusBadge
+  getContractStatusBadge,
+  getPricingUnitLabel,
+  getVehicleMonthlyPrice
 } from '../../utils/formatters';
 import { updateVehicleImagesApi } from '../../services/api';
 import {
@@ -406,9 +408,9 @@ export const FleetView: React.FC = () => {
                       </span>
                     </div>
                     <div className="text-right">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Thuê giờ</span>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Thuê tháng</span>
                       <span className="text-xs font-bold text-slate-600 font-mono">
-                        {formatVND(v.hourlyPrice)}/h
+                        {formatVND(getVehicleMonthlyPrice(v.dailyPrice, (v as any).monthlyPrice))}/tháng
                       </span>
                     </div>
                   </div>
@@ -464,7 +466,7 @@ export const FleetView: React.FC = () => {
                   <th className="py-3 px-4">Trạng thái</th>
                   <th className="py-3 px-4 text-right">Odometer</th>
                   <th className="py-3 px-4 text-right">Giá ngày</th>
-                  <th className="py-3 px-4 text-right">Giá giờ</th>
+                  <th className="py-3 px-4 text-right">Giá tháng</th>
                   <th className="py-3 px-4 text-center">Thao tác</th>
                 </tr>
               </thead>
@@ -508,7 +510,7 @@ export const FleetView: React.FC = () => {
                         {formatVND(v.dailyPrice)}
                       </td>
                       <td className="py-3 px-4 text-right font-mono text-slate-600 text-xs">
-                        {formatVND(v.hourlyPrice)}
+                        {formatVND(getVehicleMonthlyPrice(v.dailyPrice, (v as any).monthlyPrice))}
                       </td>
                       <td className="py-3 px-4 text-center">
                         <div className="inline-flex items-center gap-1">
@@ -589,9 +591,9 @@ export const FleetView: React.FC = () => {
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block text-[10px] uppercase font-bold">Giá theo giờ:</span>
+                      <span className="text-slate-400 block text-[10px] uppercase font-bold">Giá theo tháng:</span>
                       <span className="text-base font-bold text-slate-800 font-mono">
-                        {formatVND(selectedVehicle.hourlyPrice)}
+                        {formatVND(getVehicleMonthlyPrice(selectedVehicle.dailyPrice, (selectedVehicle as any).monthlyPrice))}
                       </span>
                     </div>
                   </div>
@@ -694,7 +696,7 @@ export const FleetView: React.FC = () => {
                               </span>
                             </div>
                             <p className="text-slate-500 mt-0.5">
-                              {formatDateTime(c.startDate)} → {formatDateTime(c.endDate)} ({c.units} {c.pricingType === 'hourly' ? 'giờ' : 'ngày'})
+                              {formatDateTime(c.startDate)} → {formatDateTime(c.endDate)} ({c.units} {getPricingUnitLabel(c.pricingType)})
                             </p>
                           </div>
                           <div className="text-right">

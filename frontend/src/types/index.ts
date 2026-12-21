@@ -10,7 +10,7 @@ export type ContractStatus =
   | 'completed'           // Hoàn tất
   | 'cancelled';          // Đã hủy
 
-export type PricingType = 'hourly' | 'daily';
+export type PricingType = 'hourly' | 'daily' | 'monthly';
 
 export type UserRole = 'admin' | 'staff' | 'technician' | 'customer';
 

@@ -15,7 +15,9 @@ import {
 import {
   formatVND,
   formatDateTime,
-  calculateBillableUnits
+  calculateBillableUnits,
+  getPricingUnitLabel,
+  getPricingTypeLabel
 } from '../../utils/formatters';
 
 export const SettlementModal: React.FC = () => {
@@ -172,7 +174,7 @@ export const SettlementModal: React.FC = () => {
             <h4 className="font-bold text-xs text-slate-800 uppercase tracking-wider flex items-center justify-between">
               <span>1. Chi tiết thời gian thuê thực tế & Đơn giá</span>
               <span className="text-[11px] font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-200">
-                Gói {contract.pricingType === 'hourly' ? 'Theo giờ' : 'Theo ngày (24h)'}
+                Gói {getPricingTypeLabel(contract.pricingType)}
               </span>
             </h4>
 
@@ -194,10 +196,10 @@ export const SettlementModal: React.FC = () => {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-600">
-                  Số {contract.pricingType === 'hourly' ? 'giờ' : 'ngày'} tính phí (quy tắc làm tròn lên):
+                  Số {getPricingUnitLabel(contract.pricingType)} tính phí (quy tắc làm tròn lên):
                 </span>
                 <span className="font-mono font-bold text-blue-700">
-                  {actualUnitsBilled} {contract.pricingType === 'hourly' ? 'giờ' : 'ngày'}
+                  {actualUnitsBilled} {getPricingUnitLabel(contract.pricingType)}
                 </span>
               </div>
               <div className="flex justify-between">

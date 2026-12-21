@@ -29,7 +29,7 @@ public class CreateContractRequest
     /// <summary>Địa chỉ thường trú / Khách sạn lưu trú</summary>
     public string? CustomerAddress { get; set; }
 
-    /// <summary>Hình thức tính giá (Theo giờ hoặc Theo ngày)</summary>
+    /// <summary>Gói thuê mới theo ngày (Daily) hoặc theo tháng (Monthly).</summary>
     public PricingType PricingType { get; set; } = PricingType.Daily;
 
     /// <summary>Thời điểm bắt đầu thuê xe dự kiến</summary>

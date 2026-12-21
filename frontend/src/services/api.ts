@@ -252,6 +252,17 @@ export async function updateVehicleImagesApi(
 }
 
 // ---------------- CONTRACTS ----------------
+function mapBackendPricingType(raw: any): PricingType {
+  const val = (raw || '').toString().toLowerCase();
+  if (val === 'hourly') return 'hourly';
+  if (val === 'monthly') return 'monthly';
+  return 'daily';
+}
+
+function toBackendPricingType(pricingType: PricingType): 'Daily' | 'Monthly' {
+  return pricingType === 'monthly' ? 'Monthly' : 'Daily';
+}
+
 export function mapBackendContract(bc: any): RentalContract {
   const statusMap: Record<string, ContractStatus> = {
     Draft: 'draft',
@@ -266,7 +277,7 @@ export function mapBackendContract(bc: any): RentalContract {
     id: bc.id,
     vehicleId: bc.vehicleId,
     customerId: bc.customerId,
-    pricingType: (bc.pricingType?.toLowerCase() === 'hourly' ? 'hourly' : 'daily') as PricingType,
+    pricingType: mapBackendPricingType(bc.pricingType),
     status: statusMap[bc.status] || 'confirmed',
     startDate: bc.startDate ? new Date(bc.startDate).toISOString() : '',
     endDate: bc.endDate ? new Date(bc.endDate).toISOString() : '',
@@ -298,7 +309,7 @@ export async function createContractApi(contract: any): Promise<RentalContract> 
   const body = {
     vehicleId: contract.vehicleId,
     customerId: contract.customerId,
-    pricingType: contract.pricingType === 'hourly' ? 'Hourly' : 'Daily',
+    pricingType: toBackendPricingType(contract.pricingType),
     startDate: new Date(contract.startDate).toISOString(),
     endDate: new Date(contract.endDate).toISOString(),
     deposit: contract.deposit,
@@ -307,9 +318,15 @@ export async function createContractApi(contract: any): Promise<RentalContract> 
     note: contract.note || ''
   };
 
+  const token = getAuthToken();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
   const res = await fetch(`${API_BASE_URL}/contracts`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(body)
   });
   if (!res.ok) throw new Error('Failed to create contract');
@@ -371,7 +388,7 @@ export function mapBackendBooking(bb: any): OnlineBooking {
     pickupLocation: bb.pickupLocation,
     startDate: bb.startDate ? new Date(bb.startDate).toISOString() : '',
     endDate: bb.endDate ? new Date(bb.endDate).toISOString() : '',
-    pricingType: (bb.pricingType?.toLowerCase() === 'hourly' ? 'hourly' : 'daily') as PricingType,
+    pricingType: mapBackendPricingType(bb.pricingType),
     units: Number(bb.units || 1),
     rate: Number(bb.rate || 0),
     rentalFee: Number(bb.rentalFee || 0),
@@ -439,7 +456,7 @@ export async function createBookingApi(booking: any): Promise<OnlineBooking> {
     pickupLocation: booking.pickupLocation,
     startDate: new Date(booking.startDate).toISOString(),
     endDate: new Date(booking.endDate).toISOString(),
-    pricingType: booking.pricingType === 'hourly' ? 'Hourly' : 'Daily',
+    pricingType: toBackendPricingType(booking.pricingType),
     notes: booking.notes
   };
 

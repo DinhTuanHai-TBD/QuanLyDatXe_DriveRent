@@ -64,9 +64,33 @@ export function formatTimeOnly(dateString: string | undefined): string {
 }
 
 /**
- * Calculate billable units (hours or days) with strict rules:
- * - Hourly: Ceil to whole hours, min 1 hour.
+ * Tính giá thuê theo tháng theo quy ước FE hiện có:
+ * ưu tiên monthlyPrice nếu có, ngược lại làm tròn dailyPrice * 22 đến 100.000đ.
+ */
+export function getVehicleMonthlyPrice(dailyPrice: number, explicitMonthlyPrice?: number): number {
+  if (explicitMonthlyPrice && explicitMonthlyPrice > 0) {
+    return explicitMonthlyPrice;
+  }
+  return Math.round((dailyPrice * 22) / 100000) * 100000;
+}
+
+export function getPricingUnitLabel(pricingType: PricingType): string {
+  if (pricingType === 'hourly') return 'giờ';
+  if (pricingType === 'monthly') return 'tháng';
+  return 'ngày';
+}
+
+export function getPricingTypeLabel(pricingType: PricingType): string {
+  if (pricingType === 'hourly') return 'Theo giờ';
+  if (pricingType === 'monthly') return 'Theo tháng';
+  return 'Theo ngày';
+}
+
+/**
+ * Calculate billable units (hours, days, or months) with strict rules:
+ * - Hourly (legacy): Ceil to whole hours, min 1 hour.
  * - Daily: 24h block from start, ceil to whole days, min 1 day.
+ * - Monthly: 30-day block from start, ceil to whole months, min 1 month.
  */
 export function calculateBillableUnits(
   startStr: string,
@@ -83,21 +107,32 @@ export function calculateBillableUnits(
       const units = Math.max(1, Math.ceil(exactHours));
       return {
         units,
-        durationText: `${units} giờ (${exactHours.toFixed(1)} giờ thực tế)`,
-        exactHours
-      };
-    } else {
-      // 24h per day rule
-      const exactDays = exactHours / 24;
-      const units = Math.max(1, Math.ceil(exactDays));
-      return {
-        units,
-        durationText: `${units} ngày (${exactDays.toFixed(1)} ngày thực tế)`,
+        durationText: `${units} giờ`,
         exactHours
       };
     }
+
+    if (pricingType === 'monthly') {
+      const exactMonths = exactHours / (24 * 30);
+      const units = Math.max(1, Math.ceil(exactMonths));
+      return {
+        units,
+        durationText: `${units} tháng`,
+        exactHours
+      };
+    }
+
+    // Daily: 24h per day rule
+    const exactDays = exactHours / 24;
+    const units = Math.max(1, Math.ceil(exactDays));
+    return {
+      units,
+      durationText: `${units} ngày`,
+      exactHours
+    };
   } catch {
-    return { units: 1, durationText: '1 đơn vị', exactHours: 1 };
+    const unitLabel = getPricingUnitLabel(pricingType);
+    return { units: 1, durationText: `1 ${unitLabel}`, exactHours: 1 };
   }
 }
 

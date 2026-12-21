@@ -5,6 +5,7 @@ import {
   X,
   Check,
   Calendar,
+  Clock,
   User,
   FileText,
   CreditCard,
@@ -18,7 +19,62 @@ import {
   ArrowLeft,
   ShieldCheck
 } from 'lucide-react';
-import { formatVND, calculateBillableUnits } from '../../utils/formatters';
+import {
+  formatVND,
+  formatDateTime,
+  calculateBillableUnits,
+  getVehicleMonthlyPrice,
+  getPricingUnitLabel,
+  getPricingTypeLabel
+} from '../../utils/formatters';
+
+type WizardPricingType = 'daily' | 'monthly';
+
+const TIME_SLOTS_24H: string[] = Array.from({ length: 48 }, (_, idx) => {
+  const hour = String(Math.floor(idx / 2)).padStart(2, '0');
+  const minute = idx % 2 === 0 ? '00' : '30';
+  return `${hour}:${minute}`;
+});
+
+const DAILY_QUICK_OPTIONS = [1, 2, 3, 5, 7];
+const MONTHLY_QUICK_OPTIONS = [1, 2, 3, 6];
+
+const formatLocalDateInput = (d: Date): string => {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
+const formatLocalTimeSlot = (d: Date): string => {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const minute = d.getMinutes() >= 30 ? '30' : '00';
+  return `${pad(d.getHours())}:${minute}`;
+};
+
+const parseLocalDateTime = (dateStr: string, timeStr: string): Date | null => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr) || !/^\d{2}:\d{2}$/.test(timeStr)) {
+    return null;
+  }
+  const [y, m, day] = dateStr.split('-').map(Number);
+  const [hh, mm] = timeStr.split(':').map(Number);
+  if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+  const d = new Date(y, m - 1, day, hh, mm, 0, 0);
+  if (
+    isNaN(d.getTime()) ||
+    d.getFullYear() !== y ||
+    d.getMonth() !== m - 1 ||
+    d.getDate() !== day
+  ) {
+    return null;
+  }
+  return d;
+};
+
+const addDaysToDateInput = (dateStr: string, daysToAdd: number): string => {
+  const parsed = parseLocalDateTime(dateStr, '12:00');
+  if (!parsed) return dateStr;
+  parsed.setDate(parsed.getDate() + daysToAdd);
+  return formatLocalDateInput(parsed);
+};
 
 export const CreateContractWizard: React.FC = () => {
   const {
@@ -32,26 +88,28 @@ export const CreateContractWizard: React.FC = () => {
     showToast
   } = useApp();
 
-  const getDefaultDates = () => {
+  const getDefaultDateTimeParts = () => {
     const start = new Date();
     start.setHours(start.getHours() + 1, 0, 0, 0);
     const end = new Date(start);
     end.setDate(end.getDate() + 2);
-    const pad = (n: number) => n.toString().padStart(2, '0');
-    const toLocalISO = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
     return {
-      startStr: toLocalISO(start),
-      endStr: toLocalISO(end)
+      pickupDate: formatLocalDateInput(start),
+      pickupTime: formatLocalTimeSlot(start),
+      returnDate: formatLocalDateInput(end),
+      returnTime: formatLocalTimeSlot(end)
     };
   };
 
   const [step, setStep] = useState<number>(1);
 
-  // Step 1: Vehicle & Duration
+  // Step 1: Vehicle & Duration (chỉ Theo ngày / Theo tháng, tách ngày & giờ 24h HH:mm)
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>('');
-  const [pricingType, setPricingType] = useState<PricingType>('daily');
-  const [startDate, setStartDate] = useState<string>(() => getDefaultDates().startStr);
-  const [endDate, setEndDate] = useState<string>(() => getDefaultDates().endStr);
+  const [pricingType, setPricingType] = useState<WizardPricingType>('daily');
+  const [pickupDate, setPickupDate] = useState<string>(() => getDefaultDateTimeParts().pickupDate);
+  const [pickupTime, setPickupTime] = useState<string>(() => getDefaultDateTimeParts().pickupTime);
+  const [returnDate, setReturnDate] = useState<string>(() => getDefaultDateTimeParts().returnDate);
+  const [returnTime, setReturnTime] = useState<string>(() => getDefaultDateTimeParts().returnTime);
   const [vehicleConflictError, setVehicleConflictError] = useState<string>('');
 
   // Step 2: Customer
@@ -82,25 +140,80 @@ export const CreateContractWizard: React.FC = () => {
   // Selected vehicle obj
   const selectedVehicle = vehicles.find((v) => v.id === selectedVehicleId);
 
+  // Chuyển ngày/giờ địa phương sang Date để kiểm tra hợp lệ và tạo UTC ISO khi gửi API
+  const startDateObj = parseLocalDateTime(pickupDate, pickupTime);
+  const endDateObj = parseLocalDateTime(returnDate, returnTime);
+  const dateTimeValidationError = !startDateObj || !endDateObj
+    ? 'Vui lòng chọn đầy đủ ngày và giờ nhận/trả xe hợp lệ.'
+    : endDateObj.getTime() <= startDateObj.getTime()
+    ? 'Thời điểm trả xe phải sau thời điểm nhận xe.'
+    : '';
+  const isDateTimeValid = !dateTimeValidationError;
+  const startIsoUtc = startDateObj ? startDateObj.toISOString() : '';
+  const endIsoUtc = endDateObj ? endDateObj.toISOString() : '';
+
+  const getVehicleRateForPackage = (v: Vehicle, pkg: WizardPricingType): number =>
+    pkg === 'monthly'
+      ? getVehicleMonthlyPrice(v.dailyPrice, (v as any).monthlyPrice)
+      : v.dailyPrice;
+
   // Billable calculation
-  const { units, durationText } = calculateBillableUnits(startDate, endDate, pricingType);
-  const unitRate = selectedVehicle
-    ? pricingType === 'hourly'
-      ? selectedVehicle.hourlyPrice
-      : selectedVehicle.dailyPrice
-    : 0;
+  const { units, durationText } = isDateTimeValid
+    ? calculateBillableUnits(startIsoUtc, endIsoUtc, pricingType)
+    : { units: 0, durationText: '—' };
+  const unitRate = selectedVehicle ? getVehicleRateForPackage(selectedVehicle, pricingType) : 0;
 
   const baseRentalFee = units * unitRate;
   const totalSurcharges = surcharges.reduce((sum, s) => sum + s.amount, 0);
   const totalServiceFee = Math.max(0, baseRentalFee + totalSurcharges - discount);
 
+  const handleSelectPricingType = (nextType: WizardPricingType) => {
+    if (nextType === pricingType) return;
+    setPricingType(nextType);
+    setVehicleConflictError('');
+    if (pickupDate) {
+      const defaultDays = nextType === 'monthly' ? 30 : 2;
+      setReturnDate(addDaysToDateInput(pickupDate, defaultDays));
+      setReturnTime(pickupTime);
+    }
+  };
+
+  const handleQuickDuration = (count: number) => {
+    setVehicleConflictError('');
+    const baseDate = pickupDate || formatLocalDateInput(new Date());
+    if (!pickupDate) setPickupDate(baseDate);
+    const daysToAdd = pricingType === 'monthly' ? count * 30 : count;
+    setReturnDate(addDaysToDateInput(baseDate, daysToAdd));
+    setReturnTime(pickupTime);
+  };
+
+  // Kiểm tra nút chọn nhanh nào đang khớp chính xác khoảng thời gian hiện tại
+  const activeQuickCount = (() => {
+    if (!startDateObj || !endDateObj || pickupTime !== returnTime) return null;
+    const diffMs = endDateObj.getTime() - startDateObj.getTime();
+    const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
+    if (diffDays <= 0) return null;
+    if (pricingType === 'daily') {
+      return DAILY_QUICK_OPTIONS.includes(diffDays) ? diffDays : null;
+    }
+    if (diffDays % 30 === 0) {
+      const months = diffDays / 30;
+      return MONTHLY_QUICK_OPTIONS.includes(months) ? months : null;
+    }
+    return null;
+  })();
+
   // Handlers for step navigation
   const handleNextStep1 = () => {
+    if (!isDateTimeValid) {
+      setVehicleConflictError(dateTimeValidationError);
+      return;
+    }
     if (!selectedVehicleId) {
       setVehicleConflictError('Vui lòng chọn xe cần thuê');
       return;
     }
-    const availability = checkVehicleAvailability(selectedVehicleId, startDate, endDate);
+    const availability = checkVehicleAvailability(selectedVehicleId, startIsoUtc, endIsoUtc);
     if (!availability.available) {
       setVehicleConflictError(availability.conflictReason || 'Xe không khả dụng trong khoảng thời gian này');
       return;
@@ -169,13 +282,18 @@ export const CreateContractWizard: React.FC = () => {
       finalCustId = created.id;
     }
 
+    if (!isDateTimeValid) {
+      showToast(dateTimeValidationError, 'error');
+      return;
+    }
+
     const createdContract = createContract({
       vehicleId: selectedVehicleId,
       customerId: finalCustId,
       pricingType,
       status: 'confirmed',
-      startDate,
-      endDate,
+      startDate: startIsoUtc,
+      endDate: endIsoUtc,
       rate: unitRate,
       units,
       baseRentalFee,
@@ -191,6 +309,12 @@ export const CreateContractWizard: React.FC = () => {
       setIsCreateContractOpen(false);
       // Reset form
       setStep(1);
+      const defaults = getDefaultDateTimeParts();
+      setPricingType('daily');
+      setPickupDate(defaults.pickupDate);
+      setPickupTime(defaults.pickupTime);
+      setReturnDate(defaults.returnDate);
+      setReturnTime(defaults.returnTime);
     }
   };
 
@@ -264,54 +388,198 @@ export const CreateContractWizard: React.FC = () => {
                 Bước 1: Chọn thời gian và phương tiện
               </h4>
 
-              {vehicleConflictError && (
+              {(vehicleConflictError || dateTimeValidationError) && (
                 <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                  <span>{vehicleConflictError}</span>
+                  <span>{vehicleConflictError || dateTimeValidationError}</span>
                 </div>
               )}
 
-              {/* Package and Dates */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Gói tính phí</label>
-                  <select
-                    value={pricingType}
-                    onChange={(e) => setPricingType(e.target.value as PricingType)}
-                    className="w-full text-xs font-bold px-3 py-2 border border-slate-200 rounded-lg bg-white text-blue-700"
-                  >
-                    <option value="daily">Thuê theo ngày (24 giờ/ngày)</option>
-                    <option value="hourly">Thuê theo giờ</option>
-                  </select>
+              {/* Package Toggle + Separate Date & 24h Time Pickers */}
+              <div className="bg-slate-50 p-3.5 sm:p-4 rounded-xl border border-slate-200 space-y-3.5">
+                {/* 1. Hai nút chọn gói thuê: Theo ngày / Theo tháng */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <span className="text-xs font-bold text-slate-700">Gói tính phí</span>
+                  <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-white border border-slate-200 sm:w-64">
+                    <button
+                      type="button"
+                      onClick={() => handleSelectPricingType('daily')}
+                      className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                        pricingType === 'daily'
+                          ? 'bg-sky-700 text-white shadow-2xs'
+                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                      }`}
+                    >
+                      Theo ngày
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectPricingType('monthly')}
+                      className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                        pricingType === 'monthly'
+                          ? 'bg-sky-700 text-white shadow-2xs'
+                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                      }`}
+                    >
+                      Theo tháng
+                    </button>
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Thời gian nhận xe *</label>
-                  <input
-                    type="datetime-local"
-                    value={startDate}
-                    onChange={(e) => {
-                      setStartDate(e.target.value);
-                      setVehicleConflictError('');
-                    }}
-                    className="w-full text-xs px-3 py-2 border border-slate-200 rounded-lg bg-white"
-                  />
+
+                {/* 2. Tách riêng Ngày nhận / trả và Giờ 24h (HH:mm) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {/* Nhận xe */}
+                  <div className="p-3 rounded-xl bg-white border border-slate-200/90 space-y-2">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                      <Calendar className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                      <span>Nhận xe *</span>
+                    </div>
+                    <div className="grid grid-cols-5 gap-2">
+                      <div className="col-span-3">
+                        <label htmlFor="wizard-pickup-date" className="block text-[10px] font-semibold text-slate-500 mb-1">
+                          Ngày nhận
+                        </label>
+                        <input
+                          id="wizard-pickup-date"
+                          type="date"
+                          value={pickupDate}
+                          onChange={(e) => {
+                            const nextDate = e.target.value;
+                            setPickupDate(nextDate);
+                            if (activeQuickCount !== null && nextDate) {
+                              const daysToAdd =
+                                pricingType === 'monthly' ? activeQuickCount * 30 : activeQuickCount;
+                              setReturnDate(addDaysToDateInput(nextDate, daysToAdd));
+                              setReturnTime(pickupTime);
+                            }
+                            setVehicleConflictError('');
+                          }}
+                          className="w-full text-xs font-semibold px-2.5 py-2 border border-slate-200 rounded-lg bg-slate-50/70 focus:bg-white focus:border-sky-500 focus:outline-hidden"
+                        />
+                      </div>
+                      <div className="col-span-2">
+                        <label htmlFor="wizard-pickup-time" className="block text-[10px] font-semibold text-slate-500 mb-1">
+                          Giờ (24h)
+                        </label>
+                        <div className="relative">
+                          <select
+                            id="wizard-pickup-time"
+                            value={pickupTime}
+                            onChange={(e) => {
+                              const nextTime = e.target.value;
+                              setPickupTime(nextTime);
+                              if (activeQuickCount !== null && pickupDate) {
+                                const daysToAdd =
+                                  pricingType === 'monthly' ? activeQuickCount * 30 : activeQuickCount;
+                                setReturnDate(addDaysToDateInput(pickupDate, daysToAdd));
+                                setReturnTime(nextTime);
+                              }
+                              setVehicleConflictError('');
+                            }}
+                            className="w-full text-xs font-mono font-bold px-2.5 py-2 border border-slate-200 rounded-lg bg-slate-50/70 focus:bg-white focus:border-sky-500 focus:outline-hidden cursor-pointer"
+                          >
+                            {TIME_SLOTS_24H.map((slot) => (
+                              <option key={slot} value={slot}>
+                                {slot}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Trả xe */}
+                  <div className="p-3 rounded-xl bg-white border border-slate-200/90 space-y-2">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                      <Clock className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                      <span>Trả xe *</span>
+                    </div>
+                    <div className="grid grid-cols-5 gap-2">
+                      <div className="col-span-3">
+                        <label htmlFor="wizard-return-date" className="block text-[10px] font-semibold text-slate-500 mb-1">
+                          Ngày trả
+                        </label>
+                        <input
+                          id="wizard-return-date"
+                          type="date"
+                          min={pickupDate || undefined}
+                          value={returnDate}
+                          onChange={(e) => {
+                            setReturnDate(e.target.value);
+                            setVehicleConflictError('');
+                          }}
+                          className="w-full text-xs font-semibold px-2.5 py-2 border border-slate-200 rounded-lg bg-slate-50/70 focus:bg-white focus:border-sky-500 focus:outline-hidden"
+                        />
+                      </div>
+                      <div className="col-span-2">
+                        <label htmlFor="wizard-return-time" className="block text-[10px] font-semibold text-slate-500 mb-1">
+                          Giờ (24h)
+                        </label>
+                        <select
+                          id="wizard-return-time"
+                          value={returnTime}
+                          onChange={(e) => {
+                            setReturnTime(e.target.value);
+                            setVehicleConflictError('');
+                          }}
+                          className="w-full text-xs font-mono font-bold px-2.5 py-2 border border-slate-200 rounded-lg bg-slate-50/70 focus:bg-white focus:border-sky-500 focus:outline-hidden cursor-pointer"
+                        >
+                          {TIME_SLOTS_24H.map((slot) => (
+                            <option key={slot} value={slot}>
+                              {slot}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Thời gian trả xe *</label>
-                  <input
-                    type="datetime-local"
-                    value={endDate}
-                    onChange={(e) => {
-                      setEndDate(e.target.value);
-                      setVehicleConflictError('');
-                    }}
-                    className="w-full text-xs px-3 py-2 border border-slate-200 rounded-lg bg-white"
-                  />
+
+                {/* 3. Chọn nhanh số ngày / số tháng */}
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <span className="text-[11px] font-semibold text-slate-500 mr-1">Chọn nhanh:</span>
+                  {(pricingType === 'daily' ? DAILY_QUICK_OPTIONS : MONTHLY_QUICK_OPTIONS).map((num) => {
+                    const isActiveQuick = activeQuickCount === num;
+                    return (
+                      <button
+                        key={num}
+                        type="button"
+                        onClick={() => handleQuickDuration(num)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                          isActiveQuick
+                            ? 'bg-sky-50 text-sky-800 border-sky-300'
+                            : 'bg-white text-slate-600 border-slate-200 hover:border-sky-300 hover:text-sky-700'
+                        }`}
+                      >
+                        {num} {pricingType === 'monthly' ? 'tháng' : 'ngày'}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              <div className="text-xs text-slate-500 font-medium px-1">
-                Thời lượng tính: <strong className="text-slate-900 font-mono">{durationText}</strong>
+              {/* Tóm tắt thời lượng & giải thích gói tháng 30 ngày */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs text-slate-600 font-medium px-1">
+                <div>
+                  Thời lượng tính:{' '}
+                  <strong className="text-slate-900 font-mono">
+                    {isDateTimeValid ? durationText : 'Chưa hợp lệ'}
+                  </strong>
+                  {selectedVehicle && isDateTimeValid && (
+                    <span className="text-slate-500">
+                      {' '}· Đơn giá{' '}
+                      <strong className="text-sky-700 font-mono">
+                        {formatVND(unitRate)}/{getPricingUnitLabel(pricingType)}
+                      </strong>
+                    </span>
+                  )}
+                </div>
+                {pricingType === 'monthly' && (
+                  <span className="text-[11px] text-sky-700 font-semibold">
+                    Mỗi tháng 30 ngày, phần lẻ tính thêm một tháng.
+                  </span>
+                )}
               </div>
 
               {/* Vehicle Selection List */}
@@ -321,9 +589,12 @@ export const CreateContractWizard: React.FC = () => {
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                   {vehicles.map((v) => {
-                    const check = checkVehicleAvailability(v.id, startDate, endDate);
+                    const check = isDateTimeValid
+                      ? checkVehicleAvailability(v.id, startIsoUtc, endIsoUtc)
+                      : { available: false, conflictReason: dateTimeValidationError };
                     const isSelected = selectedVehicleId === v.id;
                     const isAvailable = check.available;
+                    const displayRate = getVehicleRateForPackage(v, pricingType);
 
                     return (
                       <div
@@ -359,9 +630,9 @@ export const CreateContractWizard: React.FC = () => {
                           </div>
                           <p className="text-[11px] text-slate-500 truncate">{v.category}</p>
                           <p className="text-xs font-bold text-blue-700 font-mono mt-0.5">
-                            {formatVND(pricingType === 'hourly' ? v.hourlyPrice : v.dailyPrice)}
+                            {formatVND(displayRate)}
                             <span className="text-[10px] text-slate-400 font-normal">
-                              /{pricingType === 'hourly' ? 'h' : 'ngày'}
+                              /{getPricingUnitLabel(pricingType)}
                             </span>
                           </p>
                           {!isAvailable && (
@@ -592,7 +863,7 @@ export const CreateContractWizard: React.FC = () => {
               <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
                 <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-200">
                   <span className="text-slate-600">
-                    Tiền thuê xe ({units} {pricingType === 'hourly' ? 'giờ' : 'ngày'} × {formatVND(unitRate)}):
+                    Tiền thuê xe ({units} {getPricingUnitLabel(pricingType)} × {formatVND(unitRate)}):
                   </span>
                   <span className="font-mono font-bold text-slate-900">{formatVND(baseRentalFee)}</span>
                 </div>
@@ -742,14 +1013,20 @@ export const CreateContractWizard: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4 pb-3 border-b border-slate-200">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pb-3 border-b border-slate-200">
                   <div>
                     <span className="text-slate-400 block">Thời gian nhận xe:</span>
-                    <strong className="text-slate-800">{new Date(startDate).toLocaleString('vi-VN')}</strong>
+                    <strong className="text-slate-800">{formatDateTime(startIsoUtc)}</strong>
                   </div>
                   <div>
                     <span className="text-slate-400 block">Thời gian trả xe:</span>
-                    <strong className="text-slate-800">{new Date(endDate).toLocaleString('vi-VN')}</strong>
+                    <strong className="text-slate-800">{formatDateTime(endIsoUtc)}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block">Gói & Thời lượng:</span>
+                    <strong className="text-sky-700">
+                      {getPricingTypeLabel(pricingType)} · {durationText}
+                    </strong>
                   </div>
                 </div>
 

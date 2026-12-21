@@ -26,7 +26,7 @@ import {
   UnauthorizedError,
   clearAuthToken
 } from '../../services/api';
-import { formatVND, formatDateTime } from '../../utils/formatters';
+import { formatVND, formatDateTime, getPricingUnitLabel } from '../../utils/formatters';
 
 interface StatusMeta {
   label: string;
@@ -381,7 +381,7 @@ export const MyBookingsCustomerView: React.FC = () => {
               const StatusIcon = statusMeta.icon;
               const vehicle = vehicles.find((v) => v.id === booking.vehicleId);
               const transV = vehicle ? translateVehicle(vehicle) : null;
-              const unitLabel = booking.pricingType === 'hourly' ? 'giờ' : 'ngày';
+              const unitLabel = getPricingUnitLabel(booking.pricingType);
               const depositDisplay =
                 booking.bookingDepositPaid > 0
                   ? booking.bookingDepositPaid

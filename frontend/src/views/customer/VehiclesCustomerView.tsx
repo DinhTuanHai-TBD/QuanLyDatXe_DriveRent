@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import { Vehicle } from '../../types';
+import { calculateBillableUnits, getVehicleMonthlyPrice } from '../../utils/formatters';
 import {
   Car,
   Search,
@@ -564,24 +565,13 @@ export const VehiclesCustomerView: React.FC<{
     const startIso = fullStartIso;
     const endIso = fullEndIso;
 
-    const startDate = new Date(startIso);
-    const endDate = new Date(endIso);
-    const diffHours = Math.max(1, Math.round((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60)));
-    const diffDays = Math.max(1, Math.ceil(diffHours / 24));
-
-    let pricingType: 'daily' | 'hourly' = 'daily';
-    let units = diffDays;
-    let rate = v.dailyPrice;
-    let rentalFee = 0;
-
-    if (durationTab === 'month') {
-      const monthlyPrice = (v as any).monthlyPrice || Math.round((v.dailyPrice * 22) / 100000) * 100000;
-      rate = monthlyPrice;
-      units = Math.max(1, Math.ceil(diffDays / 30));
-      rentalFee = rate * units;
-    } else {
-      rentalFee = rate * units;
-    }
+    const pricingType: 'daily' | 'monthly' = durationTab === 'month' ? 'monthly' : 'daily';
+    const { units } = calculateBillableUnits(startIso, endIso, pricingType);
+    const rate =
+      pricingType === 'monthly'
+        ? getVehicleMonthlyPrice(v.dailyPrice, (v as any).monthlyPrice)
+        : v.dailyPrice;
+    const rentalFee = rate * units;
 
     const deliveryFee = 0;
     const totalEstimatedAmount = rentalFee + deliveryFee;

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { VehicleType } from '../../types';
 import { X, Car, Bike, AlertCircle, Plus, Loader2 } from 'lucide-react';
+import { formatVND, getVehicleMonthlyPrice } from '../../utils/formatters';
 import {
   VehicleImageUploadSlots,
   VehicleImagesValue,
@@ -16,7 +17,6 @@ export const AddVehicleModal: React.FC = () => {
   const [type, setType] = useState<VehicleType>('car');
   const [category, setCategory] = useState('Sedan 5 chỗ');
   const [dailyPrice, setDailyPrice] = useState<number>(700000);
-  const [hourlyPrice, setHourlyPrice] = useState<number>(80000);
   const [currentOdometer, setCurrentOdometer] = useState<number>(10000);
   const [fuelLevel, setFuelLevel] = useState<number>(8);
   const [year, setYear] = useState<number>(2024);
@@ -56,8 +56,8 @@ export const AddVehicleModal: React.FC = () => {
       setError('Vui lòng nhập biển số xe (ví dụ: 43A-123.45)');
       return;
     }
-    if (dailyPrice <= 0 || hourlyPrice <= 0) {
-      setError('Giá thuê phải lớn hơn 0 đồng');
+    if (dailyPrice <= 0) {
+      setError('Giá thuê ngày phải lớn hơn 0 đồng');
       return;
     }
     if (currentOdometer < 0) {
@@ -80,7 +80,7 @@ export const AddVehicleModal: React.FC = () => {
       type,
       category,
       status: 'available',
-      hourlyPrice,
+      hourlyPrice: 0,
       dailyPrice,
       currentOdometer,
       fuelLevel,
@@ -143,7 +143,6 @@ export const AddVehicleModal: React.FC = () => {
                   setType('car');
                   setCategory('Sedan 5 chỗ');
                   setDailyPrice(750000);
-                  setHourlyPrice(90000);
                 }}
                 className={`p-3 rounded-xl border flex items-center justify-center gap-2 text-sm font-bold transition-all ${
                   type === 'car'
@@ -160,7 +159,6 @@ export const AddVehicleModal: React.FC = () => {
                   setType('motorbike');
                   setCategory('Xe tay ga 110cc');
                   setDailyPrice(150000);
-                  setHourlyPrice(25000);
                 }}
                 className={`p-3 rounded-xl border flex items-center justify-center gap-2 text-sm font-bold transition-all ${
                   type === 'motorbike'
@@ -253,15 +251,12 @@ export const AddVehicleModal: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Giá thuê giờ (đ) *</label>
-              <input
-                type="number"
-                min="5000"
-                step="5000"
-                value={hourlyPrice}
-                onChange={(e) => setHourlyPrice(Number(e.target.value))}
-                className="w-full text-sm px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-hidden bg-white font-mono font-bold"
-              />
+              <label className="block text-xs font-bold text-slate-700 mb-1">Giá thuê tháng (tự tính)</label>
+              <div className="w-full text-sm px-3 py-2 border border-slate-200 rounded-lg bg-slate-100/90 font-mono font-bold text-slate-700 flex items-center justify-between gap-2">
+                <span>{formatVND(getVehicleMonthlyPrice(Math.max(0, dailyPrice)))}</span>
+                <span className="text-[11px] font-sans font-semibold text-slate-500">/tháng</span>
+              </div>
+              <p className="text-[10px] text-slate-500 mt-1">Tự động tính từ giá ngày (làm tròn 100.000 đ)</p>
             </div>
           </div>
 

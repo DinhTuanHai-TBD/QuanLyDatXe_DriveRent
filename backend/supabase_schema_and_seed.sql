@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS rental_contracts (
     id VARCHAR(50) PRIMARY KEY,
     vehicle_id VARCHAR(50) REFERENCES vehicles(id) ON DELETE RESTRICT,
     customer_id VARCHAR(50) REFERENCES customers(id) ON DELETE RESTRICT,
-    pricing_type VARCHAR(20) NOT NULL DEFAULT 'Daily', -- 'Hourly', 'Daily'
+    pricing_type VARCHAR(20) NOT NULL DEFAULT 'Daily', -- Daily, Monthly (Hourly cho hợp đồng cũ)
     status VARCHAR(50) NOT NULL DEFAULT 'Confirmed',   -- 'PendingDeposit', 'Confirmed', 'Rented', 'PendingSettlement', 'Completed', 'Cancelled'
     start_date TIMESTAMPTZ NOT NULL,
     end_date TIMESTAMPTZ NOT NULL,

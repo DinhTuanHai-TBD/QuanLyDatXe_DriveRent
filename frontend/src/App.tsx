@@ -7,6 +7,7 @@ import React, { useState } from 'react';
 import { MotionConfig, AnimatePresence, motion } from 'motion/react';
 import { AppProvider, useApp } from './context/AppContext';
 import { Vehicle } from './types';
+import { calculateBillableUnits, getVehicleMonthlyPrice } from './utils/formatters';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { TrialBanner } from './components/common/TrialBanner';
@@ -123,21 +124,13 @@ const MainLayout: React.FC = () => {
       endIso = formatLocalIso(endDt);
     }
 
-    const diffHours = Math.max(1, Math.round((endDt.getTime() - startDt.getTime()) / (1000 * 60 * 60)));
-    const diffDays = Math.max(1, Math.ceil(diffHours / 24));
-
-    let units = diffDays;
-    let rate = v.dailyPrice;
-    let rentalFee = 0;
-
-    if (activeDetailDurationTab === 'month') {
-      const monthlyPrice = (v as any).monthlyPrice || Math.round((v.dailyPrice * 22) / 100000) * 100000;
-      rate = monthlyPrice;
-      units = Math.max(1, Math.ceil(diffDays / 30));
-      rentalFee = rate * units;
-    } else {
-      rentalFee = rate * units;
-    }
+    const pricingType = activeDetailDurationTab === 'month' ? 'monthly' : 'daily';
+    const { units } = calculateBillableUnits(startIso, endIso, pricingType);
+    const rate =
+      pricingType === 'monthly'
+        ? getVehicleMonthlyPrice(v.dailyPrice, (v as any).monthlyPrice)
+        : v.dailyPrice;
+    const rentalFee = rate * units;
 
     const deliveryFee = 0;
     const totalEstimatedAmount = rentalFee + deliveryFee;
@@ -163,7 +156,7 @@ const MainLayout: React.FC = () => {
       pickupLocation,
       startDate: startIso,
       endDate: endIso,
-      pricingType: 'daily',
+      pricingType,
       units,
       rate,
       rentalFee,

@@ -82,10 +82,10 @@ public class OnlineBooking
     /// <summary>Thời điểm trả xe dự kiến</summary>
     public DateTime EndDate { get; set; }
 
-    /// <summary>Cơ chế tính giá (Theo ngày / Theo giờ)</summary>
+    /// <summary>Gói thuê ngày hoặc tháng, giữ giá trị giờ cho đơn cũ.</summary>
     public PricingType PricingType { get; set; } = PricingType.Daily;
 
-    /// <summary>Số lượng ngày hoặc giờ thuê</summary>
+    /// <summary>Số kỳ thuê tính phí.</summary>
     public decimal Units { get; set; }
 
     /// <summary>Đơn giá thuê</summary>

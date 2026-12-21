@@ -75,7 +75,7 @@ public class ContractService : IContractService
     /// Tạo hợp đồng thuê xe mới:
     /// - Kiểm tra tồn tại và tính khả dụng của phương tiện
     /// - Tạo mới hồ sơ khách hàng nếu là khách mới
-    /// - Tính số đơn vị tính phí (ngày/giờ làm tròn lên), tiền cọc và tổng tiền dịch vụ
+    /// - Tính số ngày hoặc tháng thuê, tiền cọc và tổng tiền dịch vụ
     /// </summary>
     public async Task<RentalContract> CreateAsync(CreateContractRequest request, string? performedBy = null)
     {
@@ -87,6 +87,9 @@ public class ContractService : IContractService
         // 1. Kiểm tra xe có tồn tại không
         var vehicle = await _context.Vehicles.FirstOrDefaultAsync(v => v.Id == request.VehicleId)
             ?? throw new ArgumentException("Không tìm thấy phương tiện.");
+
+        // Kiểm tra gói và tính phí trước khi tạo hồ sơ khách hàng.
+        var (units, rate) = RentalPricing.Quote(endUtc - startUtc, request.PricingType, vehicle.DailyPrice);
 
         // 2. Kiểm tra xem xe có bị trùng lịch trong khoảng thời gian này không
         var avail = await _vehicleService.CheckAvailabilityAsync(request.VehicleId, startUtc, endUtc);
@@ -110,9 +113,7 @@ public class ContractService : IContractService
             _context.Customers.Add(newCustomer);
         }
 
-        // 4. Tính toán số đơn vị tính phí (làm tròn lên 1 giờ hoặc 1 ngày tối thiểu)
-        var (units, rate) = CalculateUnitsAndRate(startUtc, endUtc, request.PricingType, vehicle.HourlyPrice, vehicle.DailyPrice);
-
+        // 4. Tính tiền thuê theo đơn giá của gói đã chọn.
         var baseRentalFee = units * rate;
         // Tiền đặt cọc mặc định: 5.000.000đ cho ô tô, 1.000.000đ cho xe máy (nếu chưa chỉ định)
         var deposit = request.Deposit > 0 ? request.Deposit : (vehicle.Type == VehicleType.Car ? 5000000m : 1000000m);
@@ -233,18 +234,7 @@ public class ContractService : IContractService
         var actualStart = contract.HandoverRecord?.ActualTime ?? contract.StartDate;
         var actualEnd = contract.ReturnRecord?.ActualTime ?? DateTime.UtcNow;
 
-        var duration = actualEnd - actualStart;
-        decimal actualUnits;
-        if (contract.PricingType == PricingType.Hourly)
-        {
-            var hours = (decimal)duration.TotalHours;
-            actualUnits = Math.Max(1, Math.Ceiling(hours));
-        }
-        else
-        {
-            var days = (decimal)duration.TotalHours / 24m;
-            actualUnits = Math.Max(1, Math.Ceiling(days));
-        }
+        var actualUnits = RentalPricing.BillableUnits(actualEnd - actualStart, contract.PricingType);
 
         // 2. Tính toán tổng chi phí dịch vụ thực tế
         var actualRentalFee = actualUnits * contract.Rate;
@@ -358,9 +348,7 @@ public class ContractService : IContractService
         // Tính lại số đơn vị tính phí và tổng cước dịch vụ theo thời lượng tổng mới
         var startUtc = EnsureUtc(contract.StartDate);
         var duration = newEndUtc - startUtc;
-        decimal newUnits = contract.PricingType == PricingType.Hourly
-            ? Math.Max(1, Math.Ceiling((decimal)duration.TotalHours))
-            : Math.Max(1, Math.Ceiling((decimal)duration.TotalHours / 24m));
+        var newUnits = RentalPricing.BillableUnits(duration, contract.PricingType);
 
         var newBaseFee = newUnits * contract.Rate;
         contract.EndDate = newEndUtc;
@@ -432,23 +420,6 @@ public class ContractService : IContractService
 
         await _context.SaveChangesAsync();
         return contract;
-    }
-
-    // Tính số lượng đơn vị tính cước (giờ hoặc ngày) và đơn giá tương ứng
-    private static (decimal units, decimal rate) CalculateUnitsAndRate(
-        DateTime startUtc,
-        DateTime endUtc,
-        PricingType pricingType,
-        decimal hourlyPrice,
-        decimal dailyPrice)
-    {
-        var duration = endUtc - startUtc;
-        if (pricingType == PricingType.Hourly)
-        {
-            return (Math.Max(1, Math.Ceiling((decimal)duration.TotalHours)), hourlyPrice);
-        }
-
-        return (Math.Max(1, Math.Ceiling((decimal)duration.TotalHours / 24m)), dailyPrice);
     }
 
     // Chuẩn hóa DateTime sang UTC để tương thích an toàn với PostgreSQL timestamptz
