@@ -107,6 +107,18 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
   const activeLang = LANGUAGE_OPTIONS.find((l) => l.code === currentLanguage) || LANGUAGE_OPTIONS[0];
 
   const isCustomerLoggedIn = isLoggedIn && currentUser.role === 'customer';
+  const isStaffAdminLoggedIn =
+    isLoggedIn &&
+    (currentUser.role === 'admin' ||
+      currentUser.role === 'staff' ||
+      currentUser.role === 'technician');
+
+  const handleEnterAdminPortal = () => {
+    setIsUserDropdownOpen(false);
+    setIsLangDropdownOpen(false);
+    setIsMobileMenuOpen(false);
+    setAppMode('admin');
+  };
 
   // Menu điều hướng tinh gọn đa ngôn ngữ (Đã đưa 'Xe cho thuê' thành nút CTA chính bên phải)
   const navLinks: Array<{ id: CustomerTab; label: string }> = [
@@ -146,20 +158,22 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
             : 'bg-transparent border-b border-white/10 text-slate-800'
         }`}
       >
-        <div className="max-w-[1520px] mx-auto flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-            <span className="flex items-center gap-1.5 text-slate-800 font-semibold">
-              <MapPin className="w-3.5 h-3.5 text-sky-600" />
-              <span>{settings.address || '25 Lê Lợi, TP. Nha Trang'}</span>
+        <div className="max-w-[1520px] mx-auto flex items-center justify-between gap-2">
+          <div className="flex items-center gap-3 lg:gap-4 min-w-0">
+            <span className="flex items-center gap-1.5 text-slate-800 font-semibold min-w-0">
+              <MapPin className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+              <span className="truncate max-w-[155px] md:max-w-[230px] lg:max-w-none">
+                {settings.address || '25 Lê Lợi, TP. Nha Trang'}
+              </span>
             </span>
-            <span className="hidden sm:flex items-center gap-1.5 text-slate-700 font-medium text-xs">
-              <Clock className="w-3.5 h-3.5 text-sky-600" />
+            <span className="hidden lg:flex items-center gap-1.5 text-slate-700 font-medium text-xs shrink-0 whitespace-nowrap">
+              <Clock className="w-3.5 h-3.5 text-sky-600 shrink-0" />
               <span>{t('nav.open_hours')}</span>
             </span>
           </div>
 
-          {/* Cụm công cụ bên phải dòng trên: Ngôn ngữ & Đăng nhập */}
-          <div className="flex items-center gap-2">
+          {/* Cụm công cụ bên phải dòng trên: Ngôn ngữ, Quản trị (nếu có) & Tài khoản */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* 1. Nút chọn ngôn ngữ (Được đưa lên dòng trên) */}
             <div className="relative z-50" ref={langDropdownRef}>
               <button
@@ -215,35 +229,51 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
               )}
             </div>
 
-            {/* 2. Tài khoản Khách hàng / Đăng nhập - Đăng ký */}
+            {/* 2. Nút độc lập Vào trang Quản trị ngay cạnh trái nút tài khoản (chỉ hiện cho admin/staff/technician đã đăng nhập) */}
+            {isStaffAdminLoggedIn && (
+              <button
+                type="button"
+                onClick={handleEnterAdminPortal}
+                className={`px-2.5 sm:px-3 py-1 text-xs font-bold rounded-full transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+                  isScrolled
+                    ? 'text-sky-800 bg-sky-50 hover:bg-sky-100 border border-sky-200/90 shadow-2xs'
+                    : 'bg-white/75 hover:bg-white backdrop-blur-xl border border-sky-200/80 shadow-2xs text-sky-900'
+                }`}
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                <span>Vào trang Quản trị</span>
+              </button>
+            )}
+
+            {/* 3. Tài khoản / Đăng nhập - Đăng ký */}
             {!isLoggedIn ? (
               <button
                 type="button"
                 onClick={() => openCustomerAuthModal('login')}
-                className={`px-3 py-1 text-xs font-bold rounded-full transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-3 py-1 text-xs font-bold rounded-full transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
                   isScrolled
                     ? 'text-slate-700 hover:text-sky-700 bg-slate-100/90 hover:bg-sky-50 border border-slate-200/80 shadow-2xs'
                     : 'bg-white/50 hover:bg-white/80 backdrop-blur-xl border border-white/70 shadow-2xs text-slate-800 hover:text-sky-700'
                 }`}
               >
-                <User className="w-3.5 h-3.5 text-sky-700" />
+                <User className="w-3.5 h-3.5 text-sky-700 shrink-0" />
                 <span>Đăng nhập / Đăng ký</span>
               </button>
             ) : (
-              <div className="relative z-50" ref={userDropdownRef}>
+              <div className="relative z-50 shrink-0" ref={userDropdownRef}>
                 <button
                   type="button"
                   onClick={() => setIsUserDropdownOpen((prev) => !prev)}
-                  className={`px-3 py-1 text-xs font-bold rounded-full transition-all flex items-center gap-1.5 cursor-pointer ${
+                  className={`px-2.5 sm:px-3 py-1 text-xs font-bold rounded-full transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                     isScrolled
                       ? 'text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-200 shadow-2xs'
                       : 'bg-white/70 hover:bg-white backdrop-blur-xl border border-white/80 shadow-2xs text-sky-900'
                   }`}
                 >
-                  <User className="w-3.5 h-3.5 text-sky-700" />
-                  <span className="max-w-[140px] truncate">{currentUser.name}</span>
+                  <User className="w-3.5 h-3.5 text-sky-700 shrink-0" />
+                  <span className="max-w-[92px] md:max-w-[130px] lg:max-w-[140px] truncate">{currentUser.name}</span>
                   <ChevronDown
-                    className={`w-3 h-3 text-slate-500 transition-transform duration-200 ${
+                    className={`w-3 h-3 text-slate-500 transition-transform duration-200 shrink-0 ${
                       isUserDropdownOpen ? 'rotate-180' : ''
                     }`}
                   />
@@ -258,7 +288,7 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
                       </p>
                     </div>
 
-                    {currentUser.role === 'customer' ? (
+                    {currentUser.role === 'customer' && (
                       <button
                         type="button"
                         onClick={() => {
@@ -269,18 +299,6 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
                       >
                         <UserCircle2 className="w-3.5 h-3.5 text-sky-600" />
                         <span>{t('profile.menu_button', 'Thông tin cá nhân')}</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsUserDropdownOpen(false);
-                          setAppMode('admin');
-                        }}
-                        className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-sky-50 hover:text-sky-800 transition-colors cursor-pointer"
-                      >
-                        <ShieldCheck className="w-3.5 h-3.5 text-sky-600" />
-                        <span>Vào trang Quản trị</span>
                       </button>
                     )}
 
@@ -307,18 +325,18 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
       <div className="relative z-10 max-w-[1520px] mx-auto px-4 sm:px-8 lg:px-8 xl:px-12 h-16 flex items-center justify-between gap-3 xl:gap-4">
         <div
           onClick={() => handleSelectTab('home')}
-          className="flex items-center gap-2.5 cursor-pointer group select-none shrink-0"
+          className="flex items-center gap-2 sm:gap-2.5 cursor-pointer group select-none min-w-0 sm:shrink-0"
         >
           <img
             src={logoIcon}
             alt="Nha Trang Car"
-            className="w-10 h-10 object-contain drop-shadow-sm transition-transform duration-300 group-hover:scale-105"
+            className="w-9 h-9 sm:w-10 sm:h-10 object-contain drop-shadow-sm transition-transform duration-300 group-hover:scale-105 shrink-0"
           />
-          <div>
-            <span className="font-extrabold text-xl tracking-tight text-slate-900 group-hover:text-sky-700 transition-colors block leading-tight whitespace-nowrap">
+          <div className="min-w-0">
+            <span className="font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 group-hover:text-sky-700 transition-colors block leading-tight truncate">
               Nha Trang Car
             </span>
-            <p className="text-xs text-slate-700 font-medium whitespace-nowrap">{t('nav.tagline')}</p>
+            <p className="text-[11px] sm:text-xs text-slate-700 font-medium truncate">{t('nav.tagline')}</p>
           </div>
         </div>
 
@@ -370,16 +388,32 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
           </button>
         </div>
 
-        {/* Toggle Mobile / Tablet Drawer */}
-        <button
-          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+        {/* Cụm nút bên phải trên Mobile/Tablet: Nút khiên Quản trị (< sm) + Toggle Drawer */}
+        <div
           className={`${
             isCustomerLoggedIn ? 'xl:hidden' : 'lg:hidden'
-          } p-2 text-slate-700 hover:text-slate-900 rounded-xl hover:bg-white/50`}
-          aria-label="Toggle menu"
+          } flex items-center gap-1 shrink-0`}
         >
-          {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-        </button>
+          {isStaffAdminLoggedIn && (
+            <button
+              type="button"
+              onClick={handleEnterAdminPortal}
+              aria-label="Vào trang Quản trị"
+              title="Vào trang Quản trị"
+              className="sm:hidden p-2 text-sky-700 hover:text-sky-900 bg-sky-50/90 hover:bg-sky-100 border border-sky-200/80 rounded-xl transition-colors cursor-pointer"
+            >
+              <ShieldCheck className="w-5 h-5" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            className="p-2 text-slate-700 hover:text-slate-900 rounded-xl hover:bg-white/50 cursor-pointer"
+            aria-label="Toggle menu"
+          >
+            {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
+        </div>
       </div>
 
       {/* Drawer Mobile / Tablet */}
@@ -471,8 +505,8 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
                   </div>
                 </div>
 
-                <div className={currentUser.role === 'customer' ? 'flex flex-col gap-2' : 'flex items-center gap-2'}>
-                  {currentUser.role === 'customer' ? (
+                <div className="flex flex-col gap-2">
+                  {currentUser.role === 'customer' && (
                     <button
                       type="button"
                       onClick={() => {
@@ -484,18 +518,6 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
                       <UserCircle2 className="w-3.5 h-3.5 text-sky-600" />
                       <span>{t('profile.menu_button', 'Thông tin cá nhân')}</span>
                     </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsMobileMenuOpen(false);
-                        setAppMode('admin');
-                      }}
-                      className="flex-1 py-2 px-3 rounded-lg bg-white text-sky-800 border border-sky-200 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>Trang quản trị</span>
-                    </button>
                   )}
                   <button
                     type="button"
@@ -503,9 +525,7 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
                       setIsMobileMenuOpen(false);
                       logout();
                     }}
-                    className={`${
-                      currentUser.role === 'customer' ? 'w-full' : ''
-                    } py-2 px-3 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer`}
+                    className="w-full py-2 px-3 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>Đăng xuất</span>
