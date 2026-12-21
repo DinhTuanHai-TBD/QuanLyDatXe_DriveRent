@@ -17,7 +17,6 @@ import {
   ChevronUp,
   Check,
   LogOut,
-  ClipboardList,
   ShieldCheck
 } from 'lucide-react';
 
@@ -104,13 +103,18 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
 
   const activeLang = LANGUAGE_OPTIONS.find((l) => l.code === currentLanguage) || LANGUAGE_OPTIONS[0];
 
+  const isCustomerLoggedIn = isLoggedIn && currentUser.role === 'customer';
+
   // Menu điều hướng tinh gọn đa ngôn ngữ (Đã đưa 'Xe cho thuê' thành nút CTA chính bên phải)
   const navLinks: Array<{ id: CustomerTab; label: string }> = [
     { id: 'home', label: t('nav.home') },
     { id: 'regulations', label: t('nav.regulations') },
     { id: 'guide', label: t('nav.guide') },
     { id: 'lookup', label: t('nav.lookup') },
-    { id: 'contact', label: t('nav.contact') }
+    { id: 'contact', label: t('nav.contact') },
+    ...(isCustomerLoggedIn
+      ? [{ id: 'my_bookings' as CustomerTab, label: t('nav.booking_history', 'Lịch sử đặt xe') }]
+      : [])
   ];
 
   const handleSelectTab = (tab: CustomerTab) => {
@@ -251,23 +255,7 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
                       </p>
                     </div>
 
-                    {currentUser.role === 'customer' ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsUserDropdownOpen(false);
-                          handleSelectTab('my_bookings');
-                        }}
-                        className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                          customerTab === 'my_bookings'
-                            ? 'bg-sky-50 text-sky-800'
-                            : 'text-slate-700 hover:bg-sky-50 hover:text-sky-800'
-                        }`}
-                      >
-                        <ClipboardList className="w-3.5 h-3.5 text-sky-600" />
-                        <span>Đơn đặt xe của tôi</span>
-                      </button>
-                    ) : (
+                    {currentUser.role !== 'customer' && (
                       <button
                         type="button"
                         onClick={() => {
@@ -301,10 +289,10 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
       </div>
 
       {/* Thanh Menu chính (Taskbar) */}
-      <div className="relative z-10 max-w-[1520px] mx-auto px-4 sm:px-8 lg:px-12 h-16 flex items-center justify-between gap-4">
+      <div className="relative z-10 max-w-[1520px] mx-auto px-4 sm:px-8 lg:px-8 xl:px-12 h-16 flex items-center justify-between gap-3 xl:gap-4">
         <div
           onClick={() => handleSelectTab('home')}
-          className="flex items-center gap-2.5 cursor-pointer group select-none"
+          className="flex items-center gap-2.5 cursor-pointer group select-none shrink-0"
         >
           <img
             src={logoIcon}
@@ -312,22 +300,26 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
             className="w-10 h-10 object-contain drop-shadow-sm transition-transform duration-300 group-hover:scale-105"
           />
           <div>
-            <span className="font-extrabold text-xl tracking-tight text-slate-900 group-hover:text-sky-700 transition-colors block leading-tight">
+            <span className="font-extrabold text-xl tracking-tight text-slate-900 group-hover:text-sky-700 transition-colors block leading-tight whitespace-nowrap">
               Nha Trang Car
             </span>
-            <p className="text-xs text-slate-700 font-medium">{t('nav.tagline')}</p>
+            <p className="text-xs text-slate-700 font-medium whitespace-nowrap">{t('nav.tagline')}</p>
           </div>
         </div>
 
-        {/* Menu Desktop */}
-        <nav className="hidden lg:flex items-center gap-6 text-sm font-bold">
+        {/* Menu Desktop (dùng drawer đến trước xl khi khách đã đăng nhập để tránh chồng nút đặt xe ở 1024px) */}
+        <nav
+          className={`hidden ${
+            isCustomerLoggedIn ? 'xl:flex' : 'lg:flex'
+          } items-center gap-5 xl:gap-6 text-sm font-bold min-w-0`}
+        >
           {navLinks.map((link) => {
             const isActive = customerTab === link.id;
             return (
               <button
                 key={link.id}
                 onClick={() => handleSelectTab(link.id)}
-                className={`py-1 transition-colors relative cursor-pointer ${
+                className={`py-1 transition-colors relative cursor-pointer whitespace-nowrap ${
                   isActive
                     ? 'text-sky-800 font-black'
                     : isScrolled
@@ -349,7 +341,7 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
         </nav>
 
         {/* Nút hành động chính: Xem xe & Đặt cọc (Độc lập, nổi bật và thoáng đãng) */}
-        <div className="hidden sm:flex items-center">
+        <div className="hidden sm:flex items-center shrink-0">
           <button
             onClick={() => handleSelectTab('vehicles')}
             className={`btn-sheen px-5 py-2.5 text-xs font-black text-white rounded-full shadow-md transition-all flex items-center gap-2 border hover:scale-105 active:scale-95 cursor-pointer min-h-[44px] ${
@@ -363,20 +355,26 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
           </button>
         </div>
 
-        {/* Toggle Mobile */}
+        {/* Toggle Mobile / Tablet Drawer */}
         <button
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          className="lg:hidden p-2 text-slate-700 hover:text-slate-900 rounded-xl hover:bg-white/50"
+          className={`${
+            isCustomerLoggedIn ? 'xl:hidden' : 'lg:hidden'
+          } p-2 text-slate-700 hover:text-slate-900 rounded-xl hover:bg-white/50`}
           aria-label="Toggle menu"
         >
           {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </button>
       </div>
 
-      {/* Drawer Mobile */}
+      {/* Drawer Mobile / Tablet */}
       {isMobileMenuOpen && (
-        <div className="lg:hidden border-t border-slate-200/60 bg-white/95 backdrop-blur-2xl px-4 py-4 flex flex-col gap-3 shadow-lg">
-          {/* Chỉ hiển thị danh sách 5 mục điều hướng từ màn hình tablet (sm -> lg); bản mobile (< 640px) đã dùng thanh điều hướng đáy */}
+        <div
+          className={`${
+            isCustomerLoggedIn ? 'xl:hidden' : 'lg:hidden'
+          } border-t border-slate-200/60 bg-white/95 backdrop-blur-2xl px-4 py-4 flex flex-col gap-3 shadow-lg`}
+        >
+          {/* Chỉ hiển thị danh sách mục điều hướng từ màn hình tablet (sm trở lên); bản mobile (< 640px) dùng thanh điều hướng đáy MobileBottomNav */}
           <nav className="hidden sm:flex flex-col space-y-2">
             {navLinks.map((link) => {
               const isActive = customerTab === link.id;
@@ -384,7 +382,7 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
                 <button
                   key={link.id}
                   onClick={() => handleSelectTab(link.id)}
-                  className={`text-left px-3 py-2 rounded-xl text-sm font-semibold transition-colors ${
+                  className={`text-left px-3 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
                     isActive
                       ? 'bg-sky-50 text-sky-700 font-bold'
                       : 'text-slate-700 hover:bg-slate-50'
@@ -459,20 +457,7 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
                 </div>
 
                 <div className="flex items-center gap-2">
-                  {currentUser.role === 'customer' ? (
-                    <button
-                      type="button"
-                      onClick={() => handleSelectTab('my_bookings')}
-                      className={`flex-1 py-2 px-3 rounded-lg border font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
-                        customerTab === 'my_bookings'
-                          ? 'bg-sky-600 text-white border-sky-600'
-                          : 'bg-white text-sky-800 border-sky-200 hover:bg-sky-50'
-                      }`}
-                    >
-                      <ClipboardList className="w-3.5 h-3.5" />
-                      <span>Đơn đặt xe của tôi</span>
-                    </button>
-                  ) : (
+                  {currentUser.role !== 'customer' && (
                     <button
                       type="button"
                       onClick={() => {
@@ -491,7 +476,9 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
                       setIsMobileMenuOpen(false);
                       logout();
                     }}
-                    className="py-2 px-3 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer"
+                    className={`${
+                      currentUser.role === 'customer' ? 'w-full' : ''
+                    } py-2 px-3 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer`}
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>Đăng xuất</span>
