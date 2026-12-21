@@ -7,7 +7,6 @@ import {
   Phone,
   MapPin,
   Building2,
-  Lock,
   Loader2,
   AlertTriangle,
   RefreshCw,
@@ -497,43 +496,26 @@ export const CustomerProfileModal: React.FC<CustomerProfileModalProps> = ({
               {loadState === 'ready' && profile && (
                 <form onSubmit={handleSubmit} className="space-y-4" noValidate>
                   {/* Read-only account identifiers */}
-                  <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/90 border border-slate-200/80 space-y-3">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="space-y-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold text-slate-500 flex items-center gap-1">
-                            <User className="w-3.5 h-3.5 text-slate-400" />
-                            <span>{t('profile.username_label', 'Tên đăng nhập')}</span>
-                          </span>
-                          <span className="text-[10px] font-semibold text-slate-500 bg-white px-1.5 py-0.5 rounded border border-slate-200 inline-flex items-center gap-1">
-                            <Lock className="w-2.5 h-2.5" />
-                            {t('profile.readonly_badge', 'Chỉ xem')}
-                          </span>
-                        </div>
-                        <p className="text-xs sm:text-sm font-mono font-bold text-slate-800 truncate">
-                          {profile.username || '—'}
-                        </p>
-                      </div>
-
-                      <div className="space-y-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold text-slate-500 flex items-center gap-1">
-                            <Phone className="w-3.5 h-3.5 text-slate-400" />
-                            <span>{t('profile.phone_label', 'Số điện thoại')}</span>
-                          </span>
-                          <span className="text-[10px] font-semibold text-slate-500 bg-white px-1.5 py-0.5 rounded border border-slate-200 inline-flex items-center gap-1">
-                            <Lock className="w-2.5 h-2.5" />
-                            {t('profile.readonly_badge', 'Chỉ xem')}
-                          </span>
-                        </div>
-                        <p className="text-xs sm:text-sm font-mono font-bold text-slate-800 truncate">
-                          {profile.phone || '—'}
-                        </p>
-                      </div>
+                  <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50/90 border border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1 min-w-0">
+                      <span className="text-[11px] font-bold text-slate-500 flex items-center gap-1">
+                        <User className="w-3.5 h-3.5 text-slate-400" />
+                        <span>{t('profile.username_label', 'Tên đăng nhập')}</span>
+                      </span>
+                      <p className="text-xs sm:text-sm font-mono font-bold text-slate-800 truncate">
+                        {profile.username || '—'}
+                      </p>
                     </div>
-                    <p className="text-[11px] text-slate-500 leading-snug pt-2 border-t border-slate-200/70">
-                      {t('profile.phone_hint', 'Liên kết trực tiếp với lịch sử đặt xe của bạn')}
-                    </p>
+
+                    <div className="space-y-1 min-w-0">
+                      <span className="text-[11px] font-bold text-slate-500 flex items-center gap-1">
+                        <Phone className="w-3.5 h-3.5 text-slate-400" />
+                        <span>{t('profile.phone_label', 'Số điện thoại')}</span>
+                      </span>
+                      <p className="text-xs sm:text-sm font-mono font-bold text-slate-800 truncate">
+                        {profile.phone || '—'}
+                      </p>
+                    </div>
                   </div>
 
                   {/* Inline form error */}
