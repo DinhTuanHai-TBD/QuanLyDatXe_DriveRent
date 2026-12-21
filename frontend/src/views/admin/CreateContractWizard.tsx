@@ -195,24 +195,26 @@ export const CreateContractWizard: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto border border-slate-200 shadow-2xl animate-in fade-in zoom-in-95 flex flex-col">
+    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 overflow-hidden">
+      <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[92dvh] sm:max-h-[90vh] overflow-hidden border border-slate-200 shadow-2xl animate-in fade-in zoom-in-95 flex flex-col">
         {/* Header */}
-        <div className="p-5 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
-          <div>
-            <h3 className="text-lg font-extrabold text-slate-900">Tạo hợp đồng cho thuê xe mới</h3>
-            <p className="text-xs text-slate-500">Quy trình 5 bước xác thực và kiểm tra khả dụng</p>
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-white shrink-0">
+          <div className="min-w-0">
+            <h3 className="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Tạo hợp đồng cho thuê xe mới</h3>
+            <p className="text-xs text-slate-500 mt-0.5">Quy trình 5 bước xác thực và kiểm tra khả dụng</p>
           </div>
           <button
+            type="button"
             onClick={() => setIsCreateContractOpen(false)}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+            aria-label="Đóng"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 shrink-0 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Step Indicator */}
-        <div className="px-6 py-3.5 bg-slate-50 border-b border-slate-200">
+        <div className="px-4 sm:px-6 py-2.5 sm:py-3 bg-slate-50 border-b border-slate-200 shrink-0">
           <div className="flex items-center justify-between max-w-xl mx-auto">
             {[
               { num: 1, label: 'Xe & Thời gian' },
@@ -253,8 +255,8 @@ export const CreateContractWizard: React.FC = () => {
           </div>
         </div>
 
-        {/* Wizard Content */}
-        <div className="p-6 flex-1 space-y-5">
+        {/* Wizard Content - Single inner scroll region */}
+        <div className="p-4 sm:p-5 flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-4 sm:space-y-5">
           {/* STEP 1: Select Vehicle & Duration */}
           {step === 1 && (
             <div className="space-y-4">
@@ -317,7 +319,7 @@ export const CreateContractWizard: React.FC = () => {
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
                   Chọn xe còn trống trong thời gian trên:
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-60 overflow-y-auto p-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                   {vehicles.map((v) => {
                     const check = checkVehicleAvailability(v.id, startDate, endDate);
                     const isSelected = selectedVehicleId === v.id;
@@ -332,7 +334,7 @@ export const CreateContractWizard: React.FC = () => {
                             setVehicleConflictError('');
                           }
                         }}
-                        className={`p-3 rounded-xl border flex items-center gap-3 transition-all ${
+                        className={`p-2.5 sm:p-3 rounded-xl border flex items-center gap-3 transition-all ${
                           !isAvailable
                             ? 'opacity-40 bg-slate-100 border-slate-200 cursor-not-allowed'
                             : isSelected
@@ -340,20 +342,22 @@ export const CreateContractWizard: React.FC = () => {
                             : 'border-slate-200 hover:border-blue-300 bg-white cursor-pointer'
                         }`}
                       >
-                        <img
-                          src={v.image}
-                          alt={v.name}
-                          referrerPolicy="no-referrer"
-                          className="w-12 h-12 rounded-lg object-cover bg-slate-100 shrink-0"
-                        />
-                        <div className="flex-1 overflow-hidden">
-                          <div className="flex items-center justify-between">
+                        <div className="w-20 h-14 sm:w-24 sm:h-16 rounded-xl bg-slate-50 border border-slate-200/80 p-1.5 flex items-center justify-center shrink-0 overflow-hidden">
+                          <img
+                            src={v.image}
+                            alt={v.name}
+                            referrerPolicy="no-referrer"
+                            className="max-w-full max-h-full w-auto h-auto object-contain"
+                          />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-start justify-between gap-1.5">
                             <p className="font-bold text-xs text-slate-900 truncate">{v.name}</p>
-                            <span className="font-mono text-[11px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.2 rounded">
+                            <span className="font-mono text-[10.5px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
                               {v.plateNumber}
                             </span>
                           </div>
-                          <p className="text-[11px] text-slate-500">{v.category}</p>
+                          <p className="text-[11px] text-slate-500 truncate">{v.category}</p>
                           <p className="text-xs font-bold text-blue-700 font-mono mt-0.5">
                             {formatVND(pricingType === 'hourly' ? v.hourlyPrice : v.dailyPrice)}
                             <span className="text-[10px] text-slate-400 font-normal">
@@ -377,7 +381,7 @@ export const CreateContractWizard: React.FC = () => {
           {/* STEP 2: Customer Information */}
           {step === 2 && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
                   Bước 2: Thông tin khách thuê xe
                 </h4>
@@ -611,13 +615,13 @@ export const CreateContractWizard: React.FC = () => {
                 ))}
 
                 {/* Add surcharge item */}
-                <div className="pt-2 border-t border-slate-200 flex items-center gap-2">
+                <div className="pt-2 border-t border-slate-200 flex flex-wrap sm:flex-nowrap items-center gap-2">
                   <input
                     type="text"
                     value={surchargeReason}
                     onChange={(e) => setSurchargeReason(e.target.value)}
                     placeholder="Thêm phụ phí (VD: Rửa xe bẩn, Giao xe tận nơi...)"
-                    className="flex-1 text-xs px-2.5 py-1.5 bg-white border border-slate-200 rounded-md"
+                    className="flex-1 min-w-[160px] text-xs px-2.5 py-1.5 bg-white border border-slate-200 rounded-md"
                   />
                   <input
                     type="number"
@@ -673,14 +677,14 @@ export const CreateContractWizard: React.FC = () => {
                     Tách riêng
                   </span>
                 </div>
-                <div className="flex items-center gap-2 pt-1">
+                <div className="flex flex-wrap items-center gap-2 pt-1">
                   <input
                     type="number"
                     step="500000"
                     min="0"
                     value={deposit}
                     onChange={(e) => setDeposit(Number(e.target.value))}
-                    className="w-48 text-base font-extrabold font-mono px-3 py-1.5 bg-white border border-indigo-300 rounded-lg text-indigo-800"
+                    className="w-full sm:w-48 text-base font-extrabold font-mono px-3 py-1.5 bg-white border border-indigo-300 rounded-lg text-indigo-800"
                   />
                   <span className="text-xs text-indigo-900 font-semibold">
                     (Gợi ý: Ô tô 5.000.000 đ, Xe máy 1.000.000 đ)
@@ -749,7 +753,7 @@ export const CreateContractWizard: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-3 pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 pt-1">
                   <div className="p-2.5 rounded-lg bg-white border border-slate-200">
                     <span className="text-[10px] uppercase font-bold text-slate-400 block">Tiền dịch vụ</span>
                     <span className="text-base font-extrabold text-blue-700 font-mono">
@@ -782,7 +786,7 @@ export const CreateContractWizard: React.FC = () => {
         </div>
 
         {/* Wizard Footer Controls */}
-        <div className="p-4 border-t border-slate-100 flex items-center justify-between bg-slate-50">
+        <div className="px-4 sm:px-5 py-3 sm:py-3.5 border-t border-slate-200/80 flex items-center justify-between gap-2 bg-slate-50 shrink-0">
           <div>
             {step > 1 && (
               <button
