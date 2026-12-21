@@ -67,6 +67,7 @@ public class UsersController : ControllerBase
     /// </summary>
     [HttpGet("me")]
     [Authorize]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> GetCurrentUser()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -81,8 +82,52 @@ public class UsersController : ControllerBase
             return Unauthorized(new { message = "Tài khoản không còn tồn tại trong hệ thống." });
         }
 
-        var customerId = await FindLinkedCustomerIdAsync(user);
-        return Ok(ToSafeUserDto(user, customerId));
+        var customer = await GetSessionCustomerAsync(user);
+        return Ok(ToProfileDto(user, customer));
+    }
+
+    /// <summary>Cập nhật hồ sơ của khách đang đăng nhập, giữ nguyên số điện thoại liên kết đơn xe.</summary>
+    [HttpPut("me")]
+    [Authorize(Roles = "Customer")]
+    public async Task<IActionResult> UpdateCurrentUser([FromBody] UpdateProfileRequest request)
+    {
+        // Chuẩn hóa dữ liệu trước khi kiểm tra giới hạn của biểu mẫu và cơ sở dữ liệu.
+        var name = request.Name.Trim();
+        var address = request.Address.Trim();
+        var city = request.City.Trim();
+        if (name.Length is 0 or > 255 || name.Any(char.IsControl))
+            return BadRequest(new { message = "Vui lòng nhập họ tên hợp lệ, tối đa 255 ký tự." });
+        if (address.Length > 500 || city.Length > 100 || address.Contains('\0') || city.Any(char.IsControl))
+            return BadRequest(new { message = "Địa chỉ tối đa 500 ký tự và tỉnh/thành phố tối đa 100 ký tự." });
+
+        // Xác định tài khoản và hồ sơ từ phiên đăng nhập, không nhận mã khách hàng từ trình duyệt.
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var user = await _context.Users.SingleOrDefaultAsync(u => u.Id == userId);
+        if (user == null || user.Role != UserRole.Customer)
+            return Unauthorized(new { message = "Vui lòng đăng nhập lại." });
+
+        var customer = await GetSessionCustomerAsync(user);
+        if (customer == null)
+            return Conflict(new { message = "Không xác định được hồ sơ liên kết. Vui lòng đăng nhập lại hoặc liên hệ cửa hàng." });
+
+        // Đồng bộ tên hiển thị và hồ sơ thuê xe trong cùng một lần lưu.
+        user.Name = customer.FullName = name;
+        customer.Address = address;
+        customer.City = city;
+        await _context.SaveChangesAsync(HttpContext.RequestAborted);
+        return Ok(ToProfileDto(user, customer));
+    }
+
+    // Chỉ dùng hồ sơ có mã trong JWT và số điện thoại vẫn khớp với tài khoản hiện tại.
+    private async Task<Customer?> GetSessionCustomerAsync(User user)
+    {
+        var id = User.FindFirstValue("customer_id");
+        var phone = NormalizePhone(user.Phone);
+        if (user.Role != UserRole.Customer || string.IsNullOrWhiteSpace(id) || phone.Length == 0)
+            return null;
+
+        var customer = await _context.Customers.SingleOrDefaultAsync(c => c.Id == id);
+        return customer != null && NormalizePhone(customer.Phone) == phone ? customer : null;
     }
 
     /// <summary>
@@ -326,8 +371,8 @@ public class UsersController : ControllerBase
         return hasUppercase && hasSpecialChar;
     }
 
-    // Chuyển đổi Entity User sang UserDto an toàn (ẩn PasswordHash)
-    private static UserDto ToSafeUserDto(User user, string? customerId = null) => new()
+    // Chỉ trả về các trường cần hiển thị trong hồ sơ cá nhân.
+    private static ProfileDto ToProfileDto(User user, Customer? customer) => new()
     {
         Id = user.Id,
         Username = user.Username,
@@ -335,7 +380,9 @@ public class UsersController : ControllerBase
         Role = user.Role,
         RoleTitle = user.RoleTitle,
         Phone = user.Phone,
-        CustomerId = customerId
+        CustomerId = customer?.Id,
+        Address = customer?.Address ?? string.Empty,
+        City = customer?.City ?? string.Empty
     };
 
     // Chuyển đổi Entity User kèm JWT Token sang AuthResponseDto an toàn

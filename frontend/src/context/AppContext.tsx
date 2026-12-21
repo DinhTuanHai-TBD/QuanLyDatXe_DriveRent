@@ -129,6 +129,9 @@ interface AppContextType {
   // Actions
   login: (username: string, pass: string) => Promise<User | null>;
   registerCustomer: (payload: RegisterUserPayload) => Promise<User>;
+  updateCurrentUserProfile: (
+    profile: Pick<User, 'id' | 'username' | 'name' | 'role' | 'roleTitle' | 'phone' | 'customerId'>
+  ) => void;
   logout: () => void;
   switchUser: (userId: string) => void;
   showToast: (message: string, type?: 'success' | 'error' | 'info' | 'warning') => void;
@@ -699,6 +702,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast(msg, 'error');
       throw new Error(msg);
     }
+  };
+
+  const updateCurrentUserProfile = (
+    profile: Pick<User, 'id' | 'username' | 'name' | 'role' | 'roleTitle' | 'phone' | 'customerId'>
+  ) => {
+    setCurrentUser((prev) => ({
+      ...prev,
+      id: profile.id || prev.id,
+      username: profile.username || prev.username,
+      name: profile.name,
+      role: profile.role || prev.role,
+      roleTitle: profile.roleTitle || prev.roleTitle,
+      phone: profile.phone || prev.phone,
+      customerId: profile.customerId ?? prev.customerId
+    }));
   };
 
   const logout = () => {
@@ -1531,6 +1549,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         login,
         registerCustomer,
+        updateCurrentUserProfile,
         logout,
         switchUser,
         showToast,

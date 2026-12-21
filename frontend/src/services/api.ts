@@ -32,6 +32,15 @@ export class UnauthorizedError extends Error {
   }
 }
 
+export class ForbiddenError extends Error {
+  status: number;
+  constructor(message = 'Bạn không có quyền truy cập chức năng này.') {
+    super(message);
+    this.name = 'ForbiddenError';
+    this.status = 403;
+  }
+}
+
 export function getAuthToken(): string | null {
   try {
     const token = localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
@@ -618,4 +627,119 @@ export async function checkUsernameAvailableApi(username: string): Promise<boole
   if (!res.ok) return false;
   const data = await res.json();
   return Boolean(data.available);
+}
+
+export interface CustomerProfileData {
+  id: string;
+  username: string;
+  name: string;
+  phone: string;
+  role: UserRole;
+  roleTitle: string;
+  customerId?: string;
+  address: string;
+  city: string;
+}
+
+export interface UpdateCustomerProfilePayload {
+  name: string;
+  address: string;
+  city: string;
+}
+
+function mapBackendCustomerProfile(data: any): CustomerProfileData {
+  return {
+    id: data?.id || '',
+    username: data?.username || '',
+    name: data?.name || '',
+    phone: data?.phone || '',
+    role: mapUserRole(data?.role),
+    roleTitle: data?.roleTitle || 'Khách hàng',
+    customerId: data?.customerId || undefined,
+    address: typeof data?.address === 'string' ? data.address : '',
+    city: typeof data?.city === 'string' ? data.city : ''
+  };
+}
+
+export async function fetchMyProfileFromApi(signal?: AbortSignal): Promise<CustomerProfileData> {
+  const token = getAuthToken();
+  if (!token) {
+    throw new UnauthorizedError('Phiên đăng nhập đã hết hạn hoặc thiếu mã xác thực. Vui lòng đăng nhập lại.');
+  }
+
+  const res = await fetch(`${API_BASE_URL}/users/me`, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json'
+    },
+    signal
+  });
+
+  if (res.status === 401) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new UnauthorizedError(
+      errorData.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+    );
+  }
+
+  if (res.status === 403) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new ForbiddenError(
+      errorData.message || 'Tài khoản hiện tại không có quyền xem thông tin cá nhân khách hàng.'
+    );
+  }
+
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || 'Không thể tải thông tin cá nhân. Vui lòng thử lại.');
+  }
+
+  return mapBackendCustomerProfile(await res.json());
+}
+
+export async function updateMyProfileApi(
+  payload: UpdateCustomerProfilePayload,
+  signal?: AbortSignal
+): Promise<CustomerProfileData> {
+  const token = getAuthToken();
+  if (!token) {
+    throw new UnauthorizedError('Phiên đăng nhập đã hết hạn hoặc thiếu mã xác thực. Vui lòng đăng nhập lại.');
+  }
+
+  const res = await fetch(`${API_BASE_URL}/users/me`, {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json'
+    },
+    body: JSON.stringify({
+      name: payload.name,
+      address: payload.address,
+      city: payload.city
+    }),
+    signal
+  });
+
+  if (res.status === 401) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new UnauthorizedError(
+      errorData.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+    );
+  }
+
+  if (res.status === 403) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new ForbiddenError(
+      errorData.message || 'Tài khoản hiện tại không có quyền chỉnh sửa thông tin cá nhân.'
+    );
+  }
+
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || 'Không thể cập nhật thông tin cá nhân. Vui lòng thử lại.');
+  }
+
+  return mapBackendCustomerProfile(await res.json());
 }

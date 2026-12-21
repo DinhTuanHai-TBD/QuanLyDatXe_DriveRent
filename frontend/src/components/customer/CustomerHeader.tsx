@@ -4,6 +4,7 @@ import { useApp } from '../../context/AppContext';
 import { CustomerTab } from '../../types';
 import { LANGUAGE_OPTIONS } from '../../i18n/translations';
 import logoIcon from '../../assets/images/logo_icon.png';
+import { CustomerProfileModal } from './CustomerProfileModal';
 import {
   Car,
   Phone,
@@ -12,6 +13,7 @@ import {
   Menu,
   X,
   User,
+  UserCircle2,
   Globe,
   ChevronDown,
   ChevronUp,
@@ -41,6 +43,7 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
   const [scrollProgress, setScrollProgress] = useState(0);
   const [isLangDropdownOpen, setIsLangDropdownOpen] = useState(false);
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   React.useLayoutEffect(() => {
     const header = headerRef.current;
@@ -255,7 +258,19 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
                       </p>
                     </div>
 
-                    {currentUser.role !== 'customer' && (
+                    {currentUser.role === 'customer' ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsUserDropdownOpen(false);
+                          setIsProfileModalOpen(true);
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-sky-50 hover:text-sky-800 transition-colors cursor-pointer"
+                      >
+                        <UserCircle2 className="w-3.5 h-3.5 text-sky-600" />
+                        <span>{t('profile.menu_button', 'Thông tin cá nhân')}</span>
+                      </button>
+                    ) : (
                       <button
                         type="button"
                         onClick={() => {
@@ -456,8 +471,20 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  {currentUser.role !== 'customer' && (
+                <div className={currentUser.role === 'customer' ? 'flex flex-col gap-2' : 'flex items-center gap-2'}>
+                  {currentUser.role === 'customer' ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMobileMenuOpen(false);
+                        setIsProfileModalOpen(true);
+                      }}
+                      className="w-full py-2 px-3 rounded-lg bg-white hover:bg-sky-50 text-sky-800 border border-sky-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <UserCircle2 className="w-3.5 h-3.5 text-sky-600" />
+                      <span>{t('profile.menu_button', 'Thông tin cá nhân')}</span>
+                    </button>
+                  ) : (
                     <button
                       type="button"
                       onClick={() => {
@@ -586,6 +613,12 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
           </a>
         </div>
       </aside>
+
+      {/* Hộp thoại Thông tin cá nhân khách hàng */}
+      <CustomerProfileModal
+        isOpen={isProfileModalOpen}
+        onClose={() => setIsProfileModalOpen(false)}
+      />
     </>
   );
 };

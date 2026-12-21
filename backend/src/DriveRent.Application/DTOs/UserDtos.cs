@@ -2,6 +2,21 @@ using DriveRent.Domain.Enums;
 
 namespace DriveRent.Application.DTOs;
 
+/// <summary>Chỉ nhận các trường khách hàng được phép sửa trên hồ sơ cá nhân.</summary>
+public class UpdateProfileRequest
+{
+    public string Name { get; set; } = string.Empty;
+    public string Address { get; set; } = string.Empty;
+    public string City { get; set; } = string.Empty;
+}
+
+/// <summary>Thông tin tự phục vụ, không kèm giấy tờ, ghi chú nội bộ hay mã đăng nhập.</summary>
+public class ProfileDto : UserDto
+{
+    public string Address { get; set; } = string.Empty;
+    public string City { get; set; } = string.Empty;
+}
+
 /// <summary>
 /// Yêu cầu đăng nhập gửi từ Frontend (Tên đăng nhập và Mật khẩu)
 /// </summary>
