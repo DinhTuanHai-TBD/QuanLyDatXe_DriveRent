@@ -149,18 +149,70 @@ export function validateStep1Fields(params: {
   return errors;
 }
 
+export function normalizeSearchName(value: string): string {
+  return value
+    .replace(/Đ/g, 'D')
+    .replace(/đ/g, 'd')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function getNormalizedPhoneVariants(value: string): string[] {
+  const digits = value.replace(/\D/g, '');
+  if (!digits) return [];
+  const variants = new Set<string>([digits]);
+  if (digits.startsWith('84') && digits.length >= 3) {
+    variants.add('0' + digits.slice(2));
+  } else if (digits.startsWith('0') && digits.length >= 2) {
+    variants.add('84' + digits.slice(1));
+  }
+  return Array.from(variants);
+}
+
+export function matchesCustomerOption(
+  option: { fullName: string; phone: string },
+  query: string
+): boolean {
+  const trimmed = query.trim();
+  if (!trimmed) return true;
+
+  const normQueryName = normalizeSearchName(trimmed);
+  const normOptionName = normalizeSearchName(option.fullName);
+  if (normQueryName && normOptionName.includes(normQueryName)) {
+    return true;
+  }
+
+  const queryPhoneVariants = getNormalizedPhoneVariants(trimmed);
+  if (queryPhoneVariants.length > 0) {
+    const optionPhoneVariants = getNormalizedPhoneVariants(option.phone);
+    for (const qv of queryPhoneVariants) {
+      if (optionPhoneVariants.some((ov) => ov.includes(qv))) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
 export function validateStep2Fields(params: {
   isNewCustomer: boolean;
   selectedCustomerId: string;
+  customerSearchInput?: string;
   custName: string;
   custPhone: string;
 }): WizardFieldErrors {
-  const { isNewCustomer, selectedCustomerId, custName, custPhone } = params;
+  const { isNewCustomer, selectedCustomerId, customerSearchInput, custName, custPhone } = params;
   const errors: WizardFieldErrors = {};
 
   if (!isNewCustomer) {
     if (!selectedCustomerId) {
-      errors.selectedCustomerId = 'Vui lòng chọn khách hàng từ danh sách.';
+      errors.selectedCustomerId = customerSearchInput?.trim()
+        ? 'Vui lòng chọn một khách hàng từ danh sách gợi ý.'
+        : 'Vui lòng tìm và chọn khách hàng từ danh sách.';
     }
     return errors;
   }

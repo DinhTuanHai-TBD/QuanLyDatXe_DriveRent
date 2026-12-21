@@ -37,6 +37,23 @@ public class CustomersController : ControllerBase
         return Ok(customers);
     }
 
+    /// <summary>Danh sách chọn khách khi lập hợp đồng, không tải giấy tờ hay ghi chú của cả danh bạ.</summary>
+    [HttpGet("options")]
+    [Authorize(Roles = "Admin,Staff")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> GetOptions(CancellationToken cancellationToken)
+    {
+        // Sắp xếp ổn định cả khi nhiều khách trùng tên hoặc số điện thoại.
+        var options = await _context.Customers.AsNoTracking()
+            .OrderBy(c => c.FullName)
+            .ThenBy(c => c.Phone)
+            .ThenBy(c => c.Id)
+            .Select(c => new { c.Id, c.FullName, c.Phone })
+            .ToListAsync(cancellationToken);
+
+        return Ok(options);
+    }
+
     /// <summary>
     /// Lấy thông tin chi tiết một khách hàng theo mã định danh (Id).
     /// Admin/Staff xem được tất cả; Khách hàng chỉ xem được đúng hồ sơ của chính mình.
@@ -44,6 +61,7 @@ public class CustomersController : ControllerBase
     /// </summary>
     [HttpGet("{id}")]
     [Authorize(Roles = "Admin,Staff,Customer")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> GetById(string id)
     {
         if (!CanAccessCustomerRecord(id))

@@ -1,6 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Vehicle, SurchargeItem } from '../../types';
+import { Vehicle, Customer, SurchargeItem } from '../../types';
 import {
   X,
   Check,
@@ -10,7 +10,11 @@ import {
   Trash2,
   ArrowRight,
   ArrowLeft,
-  ShieldCheck
+  ShieldCheck,
+  Search,
+  Loader2,
+  RefreshCw,
+  AlertCircle
 } from 'lucide-react';
 import {
   formatVND,
@@ -21,11 +25,18 @@ import {
   getPricingTypeLabel
 } from '../../utils/formatters';
 import {
+  CustomerOption,
+  fetchCustomerOptionsApi,
+  fetchCustomerByIdApi
+} from '../../services/api';
+import {
   WizardFieldKey,
   WizardFieldErrors,
   DEFAULT_SURCHARGE_AMOUNT_INPUT,
   parseLocalDateTime,
   parseStrictFiniteNumber,
+  matchesCustomerOption,
+  normalizeSearchName,
   validateStep1Fields,
   validateStep2Fields,
   validateSurchargeDraftFields,
@@ -67,7 +78,6 @@ export const CreateContractWizard: React.FC = () => {
     isCreateContractOpen,
     setIsCreateContractOpen,
     vehicles,
-    customers,
     addCustomer,
     createContract,
     checkVehicleAvailability,
@@ -97,9 +107,28 @@ export const CreateContractWizard: React.FC = () => {
   const [returnDate, setReturnDate] = useState<string>(() => getDefaultDateTimeParts().returnDate);
   const [returnTime, setReturnTime] = useState<string>(() => getDefaultDateTimeParts().returnTime);
 
-  // Step 2: Customer
+  // Step 2: Customer (Combobox tìm kiếm khách từ DB qua /api/customers/options & /api/customers/{id})
   const [isNewCustomer, setIsNewCustomer] = useState<boolean>(false);
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>('');
+  const [selectedCustomerOption, setSelectedCustomerOption] = useState<CustomerOption | null>(null);
+  const [selectedCustomerDetail, setSelectedCustomerDetail] = useState<Customer | null>(null);
+  const [customerDetailState, setCustomerDetailState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [customerDetailError, setCustomerDetailError] = useState<string>('');
+
+  const [customerOptions, setCustomerOptions] = useState<CustomerOption[]>([]);
+  const [customerOptionsState, setCustomerOptionsState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [customerOptionsError, setCustomerOptionsError] = useState<string>('');
+  const [customerSearchInput, setCustomerSearchInput] = useState<string>('');
+  const [isCustomerDropdownOpen, setIsCustomerDropdownOpen] = useState<boolean>(false);
+  const [highlightedOptionIndex, setHighlightedOptionIndex] = useState<number>(0);
+
+  const comboboxContainerRef = useRef<HTMLDivElement | null>(null);
+  const optionItemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const optionsAbortRef = useRef<AbortController | null>(null);
+  const optionsReqSeqRef = useRef<number>(0);
+  const detailAbortRef = useRef<AbortController | null>(null);
+  const detailReqSeqRef = useRef<number>(0);
+
   const [custName, setCustName] = useState<string>('');
   const [custPhone, setCustPhone] = useState<string>('');
   const [custIdNumber, setCustIdNumber] = useState<string>('');
@@ -141,12 +170,150 @@ export const CreateContractWizard: React.FC = () => {
     setFocusRequest({ field, step: targetStep, seq: focusSeqRef.current });
   };
 
-  // Dọn focusRequest khi đóng hộp thoại để không tự focus lỗi cũ khi mở lại
+  const loadCustomerOptions = useCallback(async () => {
+    if (optionsAbortRef.current) {
+      optionsAbortRef.current.abort();
+      optionsAbortRef.current = null;
+    }
+    const controller = new AbortController();
+    optionsAbortRef.current = controller;
+    const seq = ++optionsReqSeqRef.current;
+
+    setCustomerOptionsState('loading');
+    setCustomerOptionsError('');
+
+    try {
+      const list = await fetchCustomerOptionsApi(controller.signal);
+      if (controller.signal.aborted || seq !== optionsReqSeqRef.current) return;
+      setCustomerOptions(list);
+      setCustomerOptionsState('success');
+    } catch (err: unknown) {
+      if (controller.signal.aborted || seq !== optionsReqSeqRef.current) return;
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Không thể tải danh sách khách hàng. Vui lòng thử lại.';
+      setCustomerOptions([]);
+      setCustomerOptionsError(message);
+      setCustomerOptionsState('error');
+    } finally {
+      if (optionsAbortRef.current === controller) {
+        optionsAbortRef.current = null;
+      }
+    }
+  }, []);
+
+  const loadCustomerDetail = useCallback(async (id: string) => {
+    if (detailAbortRef.current) {
+      detailAbortRef.current.abort();
+      detailAbortRef.current = null;
+    }
+    const controller = new AbortController();
+    detailAbortRef.current = controller;
+    const seq = ++detailReqSeqRef.current;
+
+    setCustomerDetailState('loading');
+    setCustomerDetailError('');
+    setSelectedCustomerDetail(null);
+
+    try {
+      const detail = await fetchCustomerByIdApi(id, controller.signal);
+      if (controller.signal.aborted || seq !== detailReqSeqRef.current) return;
+      setSelectedCustomerDetail(detail);
+      setCustomerDetailState('success');
+    } catch (err: unknown) {
+      if (controller.signal.aborted || seq !== detailReqSeqRef.current) return;
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Không thể tải thông tin chi tiết khách hàng.';
+      setSelectedCustomerDetail(null);
+      setCustomerDetailError(message);
+      setCustomerDetailState('error');
+    } finally {
+      if (detailAbortRef.current === controller) {
+        detailAbortRef.current = null;
+      }
+    }
+  }, []);
+
+  // Mỗi lần vào bước 2 ở chế độ Khách có sẵn, tải mới danh sách gợi ý từ DB
+  useEffect(() => {
+    if (!isCreateContractOpen || step !== 2 || isNewCustomer) {
+      if (optionsAbortRef.current) {
+        optionsAbortRef.current.abort();
+        optionsAbortRef.current = null;
+      }
+      return;
+    }
+    loadCustomerOptions();
+    return () => {
+      if (optionsAbortRef.current) {
+        optionsAbortRef.current.abort();
+        optionsAbortRef.current = null;
+      }
+    };
+  }, [isCreateContractOpen, step, isNewCustomer, loadCustomerOptions]);
+
+  // Đóng danh sách gợi ý khách hàng sau khi sự kiện click ngoài combobox đã hoàn tất (tránh mousedown làm co/dịch modal mất click vào nút)
+  useEffect(() => {
+    if (!isCustomerDropdownOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      const container = comboboxContainerRef.current;
+      if (!container) return;
+      const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+      if (path.includes(container) || container.contains(e.target as Node)) {
+        return;
+      }
+      setIsCustomerDropdownOpen(false);
+    };
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
+  }, [isCustomerDropdownOpen]);
+
+  // Dọn focusRequest và các request đang chạy khi đóng hộp thoại để không tự focus lỗi cũ khi mở lại
   useEffect(() => {
     if (!isCreateContractOpen) {
       setFocusRequest(null);
+      setIsCustomerDropdownOpen(false);
+      if (optionsAbortRef.current) {
+        optionsAbortRef.current.abort();
+        optionsAbortRef.current = null;
+      }
+      if (detailAbortRef.current) {
+        detailAbortRef.current.abort();
+        detailAbortRef.current = null;
+      }
     }
   }, [isCreateContractOpen]);
+
+  const filteredCustomerOptions = useMemo(
+    () => customerOptions.filter((opt) => matchesCustomerOption(opt, customerSearchInput)),
+    [customerOptions, customerSearchInput]
+  );
+
+  // Phát hiện các tên trùng nhau để hiển thị thêm mã khách hàng giúp phân biệt rõ
+  const duplicateCustomerNames = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const opt of customerOptions) {
+      const key = normalizeSearchName(opt.fullName);
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    const dups = new Set<string>();
+    counts.forEach((count, key) => {
+      if (count > 1) dups.add(key);
+    });
+    return dups;
+  }, [customerOptions]);
+
+  // Cuộn mục đang được highlight bằng bàn phím vào vùng nhìn thấy của danh sách gợi ý
+  useEffect(() => {
+    if (!isCustomerDropdownOpen) return;
+    const activeItem = optionItemRefs.current[highlightedOptionIndex];
+    if (activeItem) {
+      activeItem.scrollIntoView({ block: 'nearest' });
+    }
+  }, [highlightedOptionIndex, isCustomerDropdownOpen]);
 
   // Sau khi render bước chứa lỗi, tự cuộn vùng thân modal và focus đúng ô lỗi đầu tiên
   useEffect(() => {
@@ -271,6 +438,7 @@ export const CreateContractWizard: React.FC = () => {
   const syncStep2ErrorIfPresent = (next: {
     isNewCustomer?: boolean;
     selectedCustomerId?: string;
+    customerSearchInput?: string;
     custName?: string;
     custPhone?: string;
   }) => {
@@ -280,6 +448,7 @@ export const CreateContractWizard: React.FC = () => {
     const latest = validateStep2Fields({
       isNewCustomer: next.isNewCustomer ?? isNewCustomer,
       selectedCustomerId: next.selectedCustomerId ?? selectedCustomerId,
+      customerSearchInput: next.customerSearchInput ?? customerSearchInput,
       custName: next.custName ?? custName,
       custPhone: next.custPhone ?? custPhone
     });
@@ -294,6 +463,51 @@ export const CreateContractWizard: React.FC = () => {
       }
       return updated;
     });
+  };
+
+  const handleSelectCustomerOption = (opt: CustomerOption) => {
+    const displayValue = opt.phone ? `${opt.fullName} - ${opt.phone}` : opt.fullName;
+    setSelectedCustomerId(opt.id);
+    setSelectedCustomerOption(opt);
+    setCustomerSearchInput(displayValue);
+    setIsCustomerDropdownOpen(false);
+    setHighlightedOptionIndex(0);
+    syncStep2ErrorIfPresent({
+      selectedCustomerId: opt.id,
+      customerSearchInput: displayValue
+    });
+    loadCustomerDetail(opt.id);
+  };
+
+  const handleCustomerSearchChange = (nextValue: string) => {
+    setCustomerSearchInput(nextValue);
+    // Sửa hoặc xóa chữ sau khi đã chọn phải bỏ id và chi tiết cũ
+    if (selectedCustomerId || selectedCustomerOption || selectedCustomerDetail) {
+      if (detailAbortRef.current) {
+        detailAbortRef.current.abort();
+        detailAbortRef.current = null;
+      }
+      detailReqSeqRef.current += 1;
+      setSelectedCustomerId('');
+      setSelectedCustomerOption(null);
+      setSelectedCustomerDetail(null);
+      setCustomerDetailState('idle');
+      setCustomerDetailError('');
+    }
+    setIsCustomerDropdownOpen(true);
+    setHighlightedOptionIndex(0);
+    syncStep2ErrorIfPresent({
+      selectedCustomerId: '',
+      customerSearchInput: nextValue
+    });
+  };
+
+  const handleClearCustomerSelection = () => {
+    handleCustomerSearchChange('');
+    const inputEl = fieldRefs.current.selectedCustomerId;
+    if (inputEl && typeof inputEl.focus === 'function') {
+      inputEl.focus();
+    }
   };
 
   const syncStep4ErrorsIfPresent = (next: {
@@ -415,6 +629,7 @@ export const CreateContractWizard: React.FC = () => {
     const errors = validateStep2Fields({
       isNewCustomer,
       selectedCustomerId,
+      customerSearchInput,
       custName,
       custPhone
     });
@@ -551,6 +766,7 @@ export const CreateContractWizard: React.FC = () => {
     const step2Errors = validateStep2Fields({
       isNewCustomer,
       selectedCustomerId,
+      customerSearchInput,
       custName,
       custPhone
     });
@@ -630,6 +846,13 @@ export const CreateContractWizard: React.FC = () => {
       setStep(1);
       const defaults = getDefaultDateTimeParts();
       setSelectedVehicleId('');
+      setSelectedCustomerId('');
+      setSelectedCustomerOption(null);
+      setSelectedCustomerDetail(null);
+      setCustomerDetailState('idle');
+      setCustomerDetailError('');
+      setCustomerSearchInput('');
+      setIsCustomerDropdownOpen(false);
       setPricingType('daily');
       setPickupDate(defaults.pickupDate);
       setPickupTime(defaults.pickupTime);
@@ -656,7 +879,13 @@ export const CreateContractWizard: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 overflow-hidden">
-      <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[92dvh] sm:max-h-[90vh] overflow-hidden border border-slate-200 shadow-2xl animate-in fade-in zoom-in-95 flex flex-col">
+      <div
+        className={`bg-white rounded-2xl max-w-3xl w-full ${
+          step === 2
+            ? 'h-[min(580px,92dvh)] sm:h-[min(580px,90vh)]'
+            : 'max-h-[92dvh] sm:max-h-[90vh]'
+        } overflow-hidden border border-slate-200 shadow-2xl animate-in fade-in zoom-in-95 flex flex-col`}
+      >
         {/* Header */}
         <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-white shrink-0">
           <div className="min-w-0">
@@ -1143,6 +1372,7 @@ export const CreateContractWizard: React.FC = () => {
                     type="button"
                     onClick={() => {
                       setIsNewCustomer(true);
+                      setIsCustomerDropdownOpen(false);
                       setFieldErrors((prev) => {
                         const next = { ...prev };
                         delete next.selectedCustomerId;
@@ -1159,72 +1389,272 @@ export const CreateContractWizard: React.FC = () => {
               </div>
 
               {!isNewCustomer ? (
-                <div>
-                  <label
-                    htmlFor="wizard-existing-customer"
-                    className="block text-xs font-bold text-slate-700 mb-1"
-                  >
-                    Chọn khách hàng từ hệ thống: *
-                  </label>
-                  <select
-                    ref={setFieldRef('selectedCustomerId')}
-                    id="wizard-existing-customer"
-                    value={selectedCustomerId}
-                    aria-invalid={Boolean(fieldErrors.selectedCustomerId)}
-                    aria-describedby={
-                      fieldErrors.selectedCustomerId ? 'wizard-selectedCustomerId-error' : undefined
-                    }
-                    onChange={(e) => {
-                      const nextId = e.target.value;
-                      setSelectedCustomerId(nextId);
-                      syncStep2ErrorIfPresent({ selectedCustomerId: nextId });
-                    }}
-                    className={`w-full text-sm px-3 py-2 border rounded-lg bg-white focus:outline-hidden ${getInputBorderClass(
-                      'selectedCustomerId',
-                      'border-slate-200 focus:ring-2 focus:ring-blue-500'
-                    )}`}
-                  >
-                    <option value="">-- Chọn khách hàng --</option>
-                    {customers.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.fullName} - {c.phone} ({c.identityNumber})
-                      </option>
-                    ))}
-                  </select>
-                  {fieldErrors.selectedCustomerId && (
-                    <p
-                      id="wizard-selectedCustomerId-error"
-                      role="alert"
-                      className="text-[11px] font-semibold text-rose-600 mt-1 leading-snug"
-                    >
-                      {fieldErrors.selectedCustomerId}
-                    </p>
-                  )}
+                <div className="space-y-3">
+                  <div ref={comboboxContainerRef} className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label
+                        htmlFor="wizard-existing-customer"
+                        className="block text-xs font-bold text-slate-700"
+                      >
+                        Tìm & chọn khách hàng từ hệ thống: *
+                      </label>
+                      {customerOptionsState === 'loading' && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-sky-700">
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                          <span>Đang tải...</span>
+                        </span>
+                      )}
+                    </div>
 
+                    <div className="relative">
+                      <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        ref={setFieldRef('selectedCustomerId')}
+                        id="wizard-existing-customer"
+                        type="text"
+                        role="combobox"
+                        autoComplete="off"
+                        aria-autocomplete="list"
+                        aria-expanded={isCustomerDropdownOpen}
+                        aria-controls="wizard-existing-customer-listbox"
+                        aria-activedescendant={
+                          isCustomerDropdownOpen &&
+                          filteredCustomerOptions[highlightedOptionIndex]
+                            ? `wizard-customer-option-${filteredCustomerOptions[highlightedOptionIndex].id}`
+                            : undefined
+                        }
+                        aria-invalid={Boolean(fieldErrors.selectedCustomerId)}
+                        aria-describedby={
+                          fieldErrors.selectedCustomerId
+                            ? 'wizard-selectedCustomerId-error'
+                            : undefined
+                        }
+                        value={customerSearchInput}
+                        placeholder="Gõ tên khách hàng hoặc số điện thoại..."
+                        onFocus={() => {
+                          setIsCustomerDropdownOpen(true);
+                          setHighlightedOptionIndex(0);
+                        }}
+                        onClick={() => {
+                          if (!isCustomerDropdownOpen) {
+                            setIsCustomerDropdownOpen(true);
+                            setHighlightedOptionIndex(0);
+                          }
+                        }}
+                        onChange={(e) => handleCustomerSearchChange(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'ArrowDown') {
+                            e.preventDefault();
+                            if (!isCustomerDropdownOpen) {
+                              setIsCustomerDropdownOpen(true);
+                              setHighlightedOptionIndex(0);
+                            } else if (filteredCustomerOptions.length > 0) {
+                              setHighlightedOptionIndex((prev) =>
+                                prev + 1 < filteredCustomerOptions.length ? prev + 1 : 0
+                              );
+                            }
+                          } else if (e.key === 'ArrowUp') {
+                            e.preventDefault();
+                            if (!isCustomerDropdownOpen) {
+                              setIsCustomerDropdownOpen(true);
+                              setHighlightedOptionIndex(
+                                Math.max(0, filteredCustomerOptions.length - 1)
+                              );
+                            } else if (filteredCustomerOptions.length > 0) {
+                              setHighlightedOptionIndex((prev) =>
+                                prev - 1 >= 0 ? prev - 1 : filteredCustomerOptions.length - 1
+                              );
+                            }
+                          } else if (e.key === 'Enter') {
+                            if (isCustomerDropdownOpen) {
+                              e.preventDefault();
+                              const targetOpt = filteredCustomerOptions[highlightedOptionIndex];
+                              if (targetOpt) {
+                                handleSelectCustomerOption(targetOpt);
+                              }
+                            }
+                          } else if (e.key === 'Escape') {
+                            if (isCustomerDropdownOpen) {
+                              e.preventDefault();
+                              setIsCustomerDropdownOpen(false);
+                            }
+                          }
+                        }}
+                        className={`w-full text-sm pl-9 pr-9 py-2.5 border rounded-xl bg-white focus:outline-hidden transition-all ${getInputBorderClass(
+                          'selectedCustomerId',
+                          'border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20'
+                        )}`}
+                      />
+                      {customerSearchInput && (
+                        <button
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={handleClearCustomerSelection}
+                          aria-label="Xóa nội dung tìm khách hàng"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    {fieldErrors.selectedCustomerId && (
+                      <p
+                        id="wizard-selectedCustomerId-error"
+                        role="alert"
+                        className="text-[11px] font-semibold text-rose-600 leading-snug"
+                      >
+                        {fieldErrors.selectedCustomerId}
+                      </p>
+                    )}
+
+                    {/* Danh sách gợi ý cuộn ngay dưới ô (nằm trong luồng cuộn của thân modal để không bị footer che trên mobile) */}
+                    {isCustomerDropdownOpen && (
+                      <div
+                        id="wizard-existing-customer-listbox"
+                        role="listbox"
+                        aria-label="Danh sách khách hàng gợi ý"
+                        className="rounded-xl border border-slate-200 bg-white shadow-md overflow-hidden"
+                      >
+                        {customerOptionsState === 'loading' ? (
+                          <div className="px-3.5 py-4 flex items-center justify-center gap-2 text-xs text-slate-500">
+                            <Loader2 className="w-4 h-4 text-sky-600 animate-spin" />
+                            <span>Đang tải danh sách khách hàng...</span>
+                          </div>
+                        ) : customerOptionsState === 'error' ? (
+                          <div className="p-3.5 space-y-2 text-xs bg-rose-50/50">
+                            <div className="flex items-start gap-2 text-rose-700 font-semibold">
+                              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                              <span>{customerOptionsError}</span>
+                            </div>
+                            <button
+                              type="button"
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => loadCustomerOptions()}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 font-bold text-xs cursor-pointer"
+                            >
+                              <RefreshCw className="w-3.5 h-3.5 text-sky-600" />
+                              <span>Thử lại</span>
+                            </button>
+                          </div>
+                        ) : filteredCustomerOptions.length === 0 ? (
+                          <div className="px-3.5 py-4 text-xs text-slate-500 text-center">
+                            {customerOptions.length === 0
+                              ? 'Chưa có khách hàng nào trong cơ sở dữ liệu.'
+                              : `Không tìm thấy khách hàng phù hợp với "${customerSearchInput.trim()}".`}
+                          </div>
+                        ) : (
+                          <div className="max-h-52 overflow-y-auto divide-y divide-slate-100">
+                            {filteredCustomerOptions.map((opt, idx) => {
+                              const isHighlighted = idx === highlightedOptionIndex;
+                              const isSelected = opt.id === selectedCustomerId;
+                              const hasDuplicateName = duplicateCustomerNames.has(
+                                normalizeSearchName(opt.fullName)
+                              );
+
+                              return (
+                                <button
+                                  key={opt.id}
+                                  ref={(el) => {
+                                    optionItemRefs.current[idx] = el;
+                                  }}
+                                  id={`wizard-customer-option-${opt.id}`}
+                                  type="button"
+                                  role="option"
+                                  aria-selected={isSelected}
+                                  onMouseEnter={() => setHighlightedOptionIndex(idx)}
+                                  onMouseDown={(e) => e.preventDefault()}
+                                  onClick={() => handleSelectCustomerOption(opt)}
+                                  className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                                    isSelected
+                                      ? 'bg-sky-50 text-sky-900'
+                                      : isHighlighted
+                                      ? 'bg-slate-100 text-slate-900'
+                                      : 'bg-white text-slate-800 hover:bg-slate-50'
+                                  }`}
+                                >
+                                  <div className="min-w-0 flex items-center gap-2">
+                                    <span className="text-xs sm:text-sm font-bold truncate">
+                                      {opt.fullName}
+                                    </span>
+                                    {hasDuplicateName && (
+                                      <span className="text-[10px] font-mono font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
+                                        {opt.id}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    <span className="text-xs font-mono font-semibold text-slate-600">
+                                      {opt.phone || '—'}
+                                    </span>
+                                    {isSelected && <Check className="w-3.5 h-3.5 text-sky-600" />}
+                                  </div>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Thẻ chi tiết khách hàng đã chọn từ GET /api/customers/{id} */}
                   {selectedCustomerId && (
-                    <div className="mt-3 p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1">
-                      {(() => {
-                        const cust = customers.find((c) => c.id === selectedCustomerId);
-                        return (
-                          <>
-                            <p>
-                              <strong>Họ tên:</strong> {cust?.fullName}
-                            </p>
-                            <p>
-                              <strong>Số điện thoại:</strong> {cust?.phone}
-                            </p>
-                            <p>
-                              <strong>Số CCCD/Hộ chiếu:</strong> {cust?.identityNumber}
-                            </p>
-                            <p>
-                              <strong>Giấy phép lái xe:</strong> {cust?.driverLicense}
-                            </p>
-                            <p>
-                              <strong>Địa chỉ / Nơi lưu trú:</strong> {cust?.address}
-                            </p>
-                          </>
-                        );
-                      })()}
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1">
+                      {customerDetailState === 'loading' ? (
+                        <div className="flex items-center gap-2 text-slate-500 py-1">
+                          <Loader2 className="w-3.5 h-3.5 text-sky-600 animate-spin" />
+                          <span>Đang tải thông tin chi tiết khách hàng...</span>
+                        </div>
+                      ) : customerDetailState === 'error' ? (
+                        <div className="space-y-2">
+                          <div className="flex items-start gap-2 text-rose-700 font-semibold">
+                            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                            <span>{customerDetailError}</span>
+                          </div>
+                          {selectedCustomerOption && (
+                            <div className="text-slate-700 space-y-0.5">
+                              <p>
+                                <strong>Họ tên:</strong> {selectedCustomerOption.fullName}
+                              </p>
+                              <p>
+                                <strong>Số điện thoại:</strong> {selectedCustomerOption.phone}
+                              </p>
+                            </div>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => loadCustomerDetail(selectedCustomerId)}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-[11px] cursor-pointer"
+                          >
+                            <RefreshCw className="w-3 h-3 text-sky-600" />
+                            <span>Tải lại chi tiết</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <p>
+                            <strong>Họ tên:</strong>{' '}
+                            {selectedCustomerDetail?.fullName || selectedCustomerOption?.fullName}
+                          </p>
+                          <p>
+                            <strong>Số điện thoại:</strong>{' '}
+                            {selectedCustomerDetail?.phone || selectedCustomerOption?.phone}
+                          </p>
+                          <p>
+                            <strong>Số CCCD/Hộ chiếu:</strong>{' '}
+                            {selectedCustomerDetail?.identityNumber || 'Chưa cập nhật'}
+                          </p>
+                          <p>
+                            <strong>Giấy phép lái xe:</strong>{' '}
+                            {selectedCustomerDetail?.driverLicense || 'Chưa cập nhật'}
+                          </p>
+                          <p>
+                            <strong>Địa chỉ / Nơi lưu trú:</strong>{' '}
+                            {selectedCustomerDetail?.address || 'Chưa cập nhật'}
+                          </p>
+                        </>
+                      )}
                     </div>
                   )}
                 </div>
@@ -1729,12 +2159,12 @@ export const CreateContractWizard: React.FC = () => {
                     <strong className="text-slate-900 text-sm">
                       {isNewCustomer
                         ? custName
-                        : customers.find((c) => c.id === selectedCustomerId)?.fullName}
+                        : selectedCustomerDetail?.fullName || selectedCustomerOption?.fullName}
                     </strong>
                     <p className="text-slate-600 font-mono">
                       {isNewCustomer
                         ? custPhone
-                        : customers.find((c) => c.id === selectedCustomerId)?.phone}
+                        : selectedCustomerDetail?.phone || selectedCustomerOption?.phone}
                     </p>
                   </div>
                 </div>
@@ -1801,7 +2231,10 @@ export const CreateContractWizard: React.FC = () => {
             {step > 1 && (
               <button
                 type="button"
-                onClick={() => setStep((s) => s - 1)}
+                onClick={() => {
+                  setIsCustomerDropdownOpen(false);
+                  setStep((s) => s - 1);
+                }}
                 className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
