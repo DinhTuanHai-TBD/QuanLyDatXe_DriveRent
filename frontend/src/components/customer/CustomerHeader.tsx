@@ -256,9 +256,13 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
                         type="button"
                         onClick={() => {
                           setIsUserDropdownOpen(false);
-                          handleSelectTab('lookup');
+                          handleSelectTab('my_bookings');
                         }}
-                        className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-sky-50 hover:text-sky-800 transition-colors cursor-pointer"
+                        className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                          customerTab === 'my_bookings'
+                            ? 'bg-sky-50 text-sky-800'
+                            : 'text-slate-700 hover:bg-sky-50 hover:text-sky-800'
+                        }`}
                       >
                         <ClipboardList className="w-3.5 h-3.5 text-sky-600" />
                         <span>Đơn đặt xe của tôi</span>
@@ -458,8 +462,12 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
                   {currentUser.role === 'customer' ? (
                     <button
                       type="button"
-                      onClick={() => handleSelectTab('lookup')}
-                      className="flex-1 py-2 px-3 rounded-lg bg-white text-sky-800 border border-sky-200 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                      onClick={() => handleSelectTab('my_bookings')}
+                      className={`flex-1 py-2 px-3 rounded-lg border font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                        customerTab === 'my_bookings'
+                          ? 'bg-sky-600 text-white border-sky-600'
+                          : 'bg-white text-sky-800 border-sky-200 hover:bg-sky-50'
+                      }`}
                     >
                       <ClipboardList className="w-3.5 h-3.5" />
                       <span>Đơn đặt xe của tôi</span>

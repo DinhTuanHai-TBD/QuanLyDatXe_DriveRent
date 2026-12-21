@@ -20,6 +20,49 @@ const API_BASE_URL =
     ? 'https://quanlydatxe-driverent.onrender.com/api'
     : 'http://localhost:5075/api');
 
+const AUTH_TOKEN_STORAGE_KEY = 'driverent_live_access_token';
+const AUTH_TOKEN_EXPIRES_KEY = 'driverent_live_token_expires_at';
+
+export class UnauthorizedError extends Error {
+  status: number;
+  constructor(message = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.') {
+    super(message);
+    this.name = 'UnauthorizedError';
+    this.status = 401;
+  }
+}
+
+export function getAuthToken(): string | null {
+  try {
+    const token = localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
+    return token && token.trim() ? token : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setAuthToken(token: string | null, expiresAt?: string): void {
+  try {
+    if (token && token.trim()) {
+      localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token.trim());
+      if (expiresAt) {
+        localStorage.setItem(AUTH_TOKEN_EXPIRES_KEY, expiresAt);
+      } else {
+        localStorage.removeItem(AUTH_TOKEN_EXPIRES_KEY);
+      }
+    } else {
+      localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+      localStorage.removeItem(AUTH_TOKEN_EXPIRES_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearAuthToken(): void {
+  setAuthToken(null);
+}
+
 // Bảng ánh xạ asset cục bộ sau khi Vite đóng gói để giải quyết các đường dẫn ảnh từ Backend
 const bundledImages: Record<string, string> = import.meta.glob(
   '../assets/images/*.{png,jpg,jpeg,webp,svg}',
@@ -346,6 +389,38 @@ export async function fetchBookingsFromApi(): Promise<OnlineBooking[]> {
   return data.map(mapBackendBooking);
 }
 
+export async function fetchMyBookingsFromApi(signal?: AbortSignal): Promise<OnlineBooking[]> {
+  const token = getAuthToken();
+  if (!token) {
+    throw new UnauthorizedError('Phiên đăng nhập đã hết hạn hoặc thiếu mã xác thực. Vui lòng đăng nhập lại.');
+  }
+
+  const res = await fetch(`${API_BASE_URL}/bookings/my`, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json'
+    },
+    signal
+  });
+
+  if (res.status === 401) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new UnauthorizedError(
+      errorData.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để xem đơn đặt xe.'
+    );
+  }
+
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || 'Không thể tải danh sách đơn đặt xe của bạn. Vui lòng thử lại.');
+  }
+
+  const data = await res.json();
+  if (!Array.isArray(data)) return [];
+  return data.map(mapBackendBooking);
+}
+
 export async function createBookingApi(booking: any): Promise<OnlineBooking> {
   const body = {
     vehicleId: booking.vehicleId,
@@ -508,7 +583,9 @@ export async function loginUserApi(username: string, pass: string): Promise<User
     const errorData = await res.json().catch(() => ({}));
     throw new Error(errorData.message || 'Tài khoản hoặc mật khẩu không chính xác');
   }
-  return mapBackendUser(await res.json());
+  const data = await res.json();
+  setAuthToken(typeof data?.accessToken === 'string' ? data.accessToken : null, data?.expiresAt);
+  return mapBackendUser(data);
 }
 
 export interface RegisterUserPayload {
@@ -531,7 +608,9 @@ export async function registerUserApi(payload: RegisterUserPayload): Promise<Use
     const errorData = await res.json().catch(() => ({}));
     throw new Error(errorData.message || 'Đăng ký tài khoản thất bại, vui lòng thử lại');
   }
-  return mapBackendUser(await res.json());
+  const data = await res.json();
+  setAuthToken(typeof data?.accessToken === 'string' ? data.accessToken : null, data?.expiresAt);
+  return mapBackendUser(data);
 }
 
 export async function checkUsernameAvailableApi(username: string): Promise<boolean> {

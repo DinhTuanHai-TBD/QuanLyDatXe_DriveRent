@@ -5,6 +5,7 @@ using DriveRent.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Text.RegularExpressions;
 
 namespace DriveRent.WebApi.Controllers;
 
@@ -109,7 +110,8 @@ public class BookingsController : ControllerBase
     /// Phương thức: GET /api/bookings/my
     /// </summary>
     [HttpGet("my")]
-    [Authorize]
+    [Authorize(Roles = "Customer")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> GetMyBookings()
     {
         var phoneDigits = NormalizePhone(User.FindFirst("phone")?.Value);
@@ -118,14 +120,20 @@ public class BookingsController : ControllerBase
             return Ok(Array.Empty<object>());
         }
 
-        // So khớp chính xác theo chữ số SĐT sau chuẩn hóa để không lộ đơn của khách khác
-        var allBookings = await _context.OnlineBookings
+        // Lọc ngay tại PostgreSQL theo toàn bộ dãy số trong JWT, cho phép dấu cách và dấu phân cách.
+        var phonePattern = @"^\D*" + string.Join(@"\D*", phoneDigits.ToCharArray()) + @"\D*$";
+        var myBookings = await _context.OnlineBookings.AsNoTracking()
+            .Where(b => Regex.IsMatch(b.CustomerPhone, phonePattern))
             .OrderByDescending(b => b.CreatedAt)
-            .ToListAsync();
+            .ToListAsync(HttpContext.RequestAborted);
 
-        var myBookings = allBookings
-            .Where(b => NormalizePhone(b.CustomerPhone) == phoneDigits)
-            .ToList();
+        // Phản ánh thời hạn giữ chỗ khi đọc, không ghi đè trạng thái thanh toán trong CSDL.
+        var now = DateTime.UtcNow;
+        foreach (var booking in myBookings)
+        {
+            if (booking.Status == BookingStatus.PendingPayment && booking.ExpiresAt <= now)
+                booking.Status = BookingStatus.Expired;
+        }
 
         return Ok(myBookings);
     }

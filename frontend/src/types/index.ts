@@ -252,6 +252,7 @@ export type CustomerTab =
   | 'vehicle_detail'
   | 'guide'
   | 'lookup'
+  | 'my_bookings'
   | 'contact'
   | 'regulations';
 

@@ -28,6 +28,7 @@ import {
   fetchUsersFromApi,
   loginUserApi,
   registerUserApi,
+  clearAuthToken,
   RegisterUserPayload,
   createVehicleApi,
   updateVehicleStatusApi,
@@ -61,6 +62,7 @@ export interface CustomerSearchCriteria {
 interface AppContextType {
   currentUser: User;
   isLoggedIn: boolean;
+  authSessionVersion: number;
   isBackendConnected: boolean;
   isSyncing: boolean;
   refreshData: () => Promise<void>;
@@ -204,6 +206,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return saved !== null ? JSON.parse(saved) : false;
   });
 
+  const [authSessionVersion, setAuthSessionVersion] = useState<number>(0);
+
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [appMode, setAppModeState] = useState<AppMode>('customer');
 
@@ -215,6 +219,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     regulations: 'quy-dinh-thue-xe',
     guide: 'huong-dan-thue-xe',
     lookup: 'tra-cuu-dat-xe',
+    my_bookings: 'don-dat-xe-cua-toi',
     contact: 'lien-he',
     about: 'gioi-thieu'
   };
@@ -231,6 +236,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     guide: 'guide',
     'tra-cuu-dat-xe': 'lookup',
     lookup: 'lookup',
+    'don-dat-xe-cua-toi': 'my_bookings',
+    'my-bookings': 'my_bookings',
+    my_bookings: 'my_bookings',
     'lien-he': 'contact',
     contact: 'contact',
     'gioi-thieu': 'about',
@@ -654,6 +662,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const user = await loginUserApi(username, pass);
       setCurrentUser(user);
       setIsLoggedIn(true);
+      setAuthSessionVersion((v) => v + 1);
       showToast(`Đăng nhập thành công! Chào mừng ${user.name}`, 'success');
       addLog('Đăng nhập', `Tài khoản ${user.name} (${user.roleTitle}) đã đăng nhập hệ thống`, 'system');
       return user;
@@ -679,6 +688,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const user = await registerUserApi(payload);
       setCurrentUser(user);
       setIsLoggedIn(true);
+      setAuthSessionVersion((v) => v + 1);
       setAppModeState('customer');
       showToast(`Đăng ký thành công! Chào mừng ${user.name} đến với Nha Trang Car`, 'success');
       addLog('Đăng ký khách hàng', `Khách hàng ${user.name} (${user.phone}) đã tạo tài khoản mới`, 'system');
@@ -692,7 +702,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const logout = () => {
+    clearAuthToken();
     setIsLoggedIn(false);
+    setAuthSessionVersion((v) => v + 1);
     setCurrentUser({
       id: '',
       username: '',
@@ -1453,6 +1465,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       value={{
         currentUser,
         isLoggedIn,
+        authSessionVersion,
         isBackendConnected,
         isSyncing,
         refreshData,

@@ -26,6 +26,7 @@ import { AboutCustomerView } from './views/customer/AboutCustomerView';
 import { VehiclesCustomerView } from './views/customer/VehiclesCustomerView';
 import { GuideCustomerView } from './views/customer/GuideCustomerView';
 import { LookupBookingCustomerView } from './views/customer/LookupBookingCustomerView';
+import { MyBookingsCustomerView } from './views/customer/MyBookingsCustomerView';
 import { ContactCustomerView } from './views/customer/ContactCustomerView';
 import { RegulationsCustomerView } from './views/customer/RegulationsCustomerView';
 
@@ -210,6 +211,7 @@ const MainLayout: React.FC = () => {
               {customerTab === 'guide' && <GuideCustomerView />}
               {customerTab === 'regulations' && <RegulationsCustomerView />}
               {customerTab === 'lookup' && <LookupBookingCustomerView />}
+              {customerTab === 'my_bookings' && <MyBookingsCustomerView />}
               {customerTab === 'contact' && <ContactCustomerView />}
             </motion.div>
           </AnimatePresence>
