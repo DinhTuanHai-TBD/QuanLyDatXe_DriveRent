@@ -1,20 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Vehicle, Customer, PricingType, SurchargeItem } from '../../types';
+import { Vehicle, SurchargeItem } from '../../types';
 import {
   X,
   Check,
   Calendar,
   Clock,
-  User,
-  FileText,
-  CreditCard,
-  AlertCircle,
   Car,
-  Bike,
-  Plus,
   Trash2,
-  Upload,
   ArrowRight,
   ArrowLeft,
   ShieldCheck
@@ -27,6 +20,18 @@ import {
   getPricingUnitLabel,
   getPricingTypeLabel
 } from '../../utils/formatters';
+import {
+  WizardFieldKey,
+  WizardFieldErrors,
+  DEFAULT_SURCHARGE_AMOUNT_INPUT,
+  parseLocalDateTime,
+  parseStrictFiniteNumber,
+  validateStep1Fields,
+  validateStep2Fields,
+  validateSurchargeDraftFields,
+  validateStep4Fields,
+  getFirstErrorField
+} from './createContractValidation';
 
 type WizardPricingType = 'daily' | 'monthly';
 
@@ -48,25 +53,6 @@ const formatLocalTimeSlot = (d: Date): string => {
   const pad = (n: number) => String(n).padStart(2, '0');
   const minute = d.getMinutes() >= 30 ? '30' : '00';
   return `${pad(d.getHours())}:${minute}`;
-};
-
-const parseLocalDateTime = (dateStr: string, timeStr: string): Date | null => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr) || !/^\d{2}:\d{2}$/.test(timeStr)) {
-    return null;
-  }
-  const [y, m, day] = dateStr.split('-').map(Number);
-  const [hh, mm] = timeStr.split(':').map(Number);
-  if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
-  const d = new Date(y, m - 1, day, hh, mm, 0, 0);
-  if (
-    isNaN(d.getTime()) ||
-    d.getFullYear() !== y ||
-    d.getMonth() !== m - 1 ||
-    d.getDate() !== day
-  ) {
-    return null;
-  }
-  return d;
 };
 
 const addDaysToDateInput = (dateStr: string, daysToAdd: number): string => {
@@ -110,7 +96,6 @@ export const CreateContractWizard: React.FC = () => {
   const [pickupTime, setPickupTime] = useState<string>(() => getDefaultDateTimeParts().pickupTime);
   const [returnDate, setReturnDate] = useState<string>(() => getDefaultDateTimeParts().returnDate);
   const [returnTime, setReturnTime] = useState<string>(() => getDefaultDateTimeParts().returnTime);
-  const [vehicleConflictError, setVehicleConflictError] = useState<string>('');
 
   // Step 2: Customer
   const [isNewCustomer, setIsNewCustomer] = useState<boolean>(false);
@@ -121,19 +106,80 @@ export const CreateContractWizard: React.FC = () => {
   const [custLicense, setCustLicense] = useState<string>('');
   const [custAddress, setCustAddress] = useState<string>('');
 
-  // Step 3: Documents upload preview
-  const [idFrontUploaded, setIdFrontUploaded] = useState<boolean>(false);
-  const [licenseUploaded, setLicenseUploaded] = useState<boolean>(false);
+  // Step 3: Documents upload preview (tùy chọn)
   const [documentNotes, setDocumentNotes] = useState<string>('');
 
-  // Step 4: Pricing & Deposit
-  const [deposit, setDeposit] = useState<number>(0);
-  const [discount, setDiscount] = useState<number>(0);
+  // Step 4: Pricing & Deposit (giữ dạng chuỗi để phát hiện rõ ô rỗng / số không hợp lệ, không nhảy con trỏ khi gõ)
+  const [depositInput, setDepositInput] = useState<string>('');
+  const [depositAutoVehicleType, setDepositAutoVehicleType] = useState<'car' | 'motorbike' | null>(null);
+  const [discountInput, setDiscountInput] = useState<string>('0');
   const [surcharges, setSurcharges] = useState<SurchargeItem[]>([]);
-  const [surchargeReason, setSurchargeReason] = useState('');
-  const [surchargeAmount, setSurchargeAmount] = useState<number>(50000);
-  const [initialAmountPaid, setInitialAmountPaid] = useState<number>(0);
+  const [surchargeReason, setSurchargeReason] = useState<string>('');
+  const [surchargeAmountInput, setSurchargeAmountInput] = useState<string>(DEFAULT_SURCHARGE_AMOUNT_INPUT);
+  const [surchargeAmountTouched, setSurchargeAmountTouched] = useState<boolean>(false);
+  const [initialAmountPaidInput, setInitialAmountPaidInput] = useState<string>('0');
   const [contractNote, setContractNote] = useState<string>('');
+
+  // Per-field validation errors & auto-scroll/focus request
+  const [fieldErrors, setFieldErrors] = useState<WizardFieldErrors>({});
+  const [focusRequest, setFocusRequest] = useState<{
+    field: WizardFieldKey;
+    step: number;
+    seq: number;
+  } | null>(null);
+  const focusSeqRef = useRef<number>(0);
+
+  const bodyScrollRef = useRef<HTMLDivElement | null>(null);
+  const fieldRefs = useRef<Partial<Record<WizardFieldKey, HTMLElement | null>>>({});
+
+  const setFieldRef = (key: WizardFieldKey) => (el: HTMLElement | null) => {
+    fieldRefs.current[key] = el;
+  };
+
+  const requestFocusField = (targetStep: number, field: WizardFieldKey) => {
+    focusSeqRef.current += 1;
+    setFocusRequest({ field, step: targetStep, seq: focusSeqRef.current });
+  };
+
+  // Dọn focusRequest khi đóng hộp thoại để không tự focus lỗi cũ khi mở lại
+  useEffect(() => {
+    if (!isCreateContractOpen) {
+      setFocusRequest(null);
+    }
+  }, [isCreateContractOpen]);
+
+  // Sau khi render bước chứa lỗi, tự cuộn vùng thân modal và focus đúng ô lỗi đầu tiên
+  useEffect(() => {
+    if (!isCreateContractOpen || !focusRequest || focusRequest.step !== step) return;
+
+    const rafId = window.requestAnimationFrame(() => {
+      const targetEl = fieldRefs.current[focusRequest.field];
+      const scrollContainer = bodyScrollRef.current;
+      if (targetEl) {
+        if (scrollContainer) {
+          const containerRect = scrollContainer.getBoundingClientRect();
+          const targetRect = targetEl.getBoundingClientRect();
+          const relativeTop = targetRect.top - containerRect.top + scrollContainer.scrollTop;
+          const desiredScrollTop = Math.max(
+            0,
+            relativeTop - Math.max(16, Math.min(48, (scrollContainer.clientHeight - targetRect.height) / 3))
+          );
+          scrollContainer.scrollTo({ top: desiredScrollTop, behavior: 'smooth' });
+        } else {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        if (typeof targetEl.focus === 'function') {
+          targetEl.focus({ preventScroll: true });
+        }
+      }
+
+      // Dọn focusRequest sau khi đã xử lý để không tự focus lỗi cũ khi quay lại bước hoặc mở lại modal
+      setFocusRequest(null);
+    });
+
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isCreateContractOpen, focusRequest, step]);
 
   if (!isCreateContractOpen) return null;
 
@@ -143,12 +189,7 @@ export const CreateContractWizard: React.FC = () => {
   // Chuyển ngày/giờ địa phương sang Date để kiểm tra hợp lệ và tạo UTC ISO khi gửi API
   const startDateObj = parseLocalDateTime(pickupDate, pickupTime);
   const endDateObj = parseLocalDateTime(returnDate, returnTime);
-  const dateTimeValidationError = !startDateObj || !endDateObj
-    ? 'Vui lòng chọn đầy đủ ngày và giờ nhận/trả xe hợp lệ.'
-    : endDateObj.getTime() <= startDateObj.getTime()
-    ? 'Thời điểm trả xe phải sau thời điểm nhận xe.'
-    : '';
-  const isDateTimeValid = !dateTimeValidationError;
+  const isDateTimeValid = Boolean(startDateObj && endDateObj && endDateObj.getTime() > startDateObj.getTime());
   const startIsoUtc = startDateObj ? startDateObj.toISOString() : '';
   const endIsoUtc = endDateObj ? endDateObj.toISOString() : '';
 
@@ -165,27 +206,18 @@ export const CreateContractWizard: React.FC = () => {
 
   const baseRentalFee = units * unitRate;
   const totalSurcharges = surcharges.reduce((sum, s) => sum + s.amount, 0);
-  const totalServiceFee = Math.max(0, baseRentalFee + totalSurcharges - discount);
-
-  const handleSelectPricingType = (nextType: WizardPricingType) => {
-    if (nextType === pricingType) return;
-    setPricingType(nextType);
-    setVehicleConflictError('');
-    if (pickupDate) {
-      const defaultDays = nextType === 'monthly' ? 30 : 2;
-      setReturnDate(addDaysToDateInput(pickupDate, defaultDays));
-      setReturnTime(pickupTime);
-    }
-  };
-
-  const handleQuickDuration = (count: number) => {
-    setVehicleConflictError('');
-    const baseDate = pickupDate || formatLocalDateInput(new Date());
-    if (!pickupDate) setPickupDate(baseDate);
-    const daysToAdd = pricingType === 'monthly' ? count * 30 : count;
-    setReturnDate(addDaysToDateInput(baseDate, daysToAdd));
-    setReturnTime(pickupTime);
-  };
+  const parsedDiscountForPreview = parseStrictFiniteNumber(discountInput);
+  const discountValue =
+    parsedDiscountForPreview !== null && parsedDiscountForPreview >= 0
+      ? parsedDiscountForPreview
+      : 0;
+  const parsedDepositForPreview = parseStrictFiniteNumber(depositInput);
+  const depositValue =
+    parsedDepositForPreview !== null && parsedDepositForPreview > 0 ? parsedDepositForPreview : 0;
+  const parsedPaidForPreview = parseStrictFiniteNumber(initialAmountPaidInput);
+  const initialAmountPaidValue =
+    parsedPaidForPreview !== null && parsedPaidForPreview >= 0 ? parsedPaidForPreview : 0;
+  const totalServiceFee = Math.max(0, baseRentalFee + totalSurcharges - discountValue);
 
   // Kiểm tra nút chọn nhanh nào đang khớp chính xác khoảng thời gian hiện tại
   const activeQuickCount = (() => {
@@ -203,71 +235,363 @@ export const CreateContractWizard: React.FC = () => {
     return null;
   })();
 
+  // Cập nhật lại lỗi Step 1 khi người dùng chỉnh ngày/giờ/xe (chỉ xóa lỗi đã sửa đúng, không cuộn trang)
+  const syncStep1ErrorsIfPresent = (next: {
+    pickupDate?: string;
+    pickupTime?: string;
+    returnDate?: string;
+    returnTime?: string;
+    selectedVehicleId?: string;
+  }) => {
+    const keys: WizardFieldKey[] = ['pickupDate', 'pickupTime', 'returnDate', 'returnTime', 'vehicle'];
+    if (!keys.some((k) => fieldErrors[k])) return;
+
+    const latest = validateStep1Fields({
+      pickupDate: next.pickupDate ?? pickupDate,
+      pickupTime: next.pickupTime ?? pickupTime,
+      returnDate: next.returnDate ?? returnDate,
+      returnTime: next.returnTime ?? returnTime,
+      selectedVehicleId: next.selectedVehicleId ?? selectedVehicleId,
+      checkVehicleAvailability
+    });
+
+    setFieldErrors((prev) => {
+      const updated: WizardFieldErrors = { ...prev };
+      for (const k of keys) {
+        if (prev[k]) {
+          if (latest[k]) updated[k] = latest[k];
+          else delete updated[k];
+        }
+      }
+      return updated;
+    });
+  };
+
+  // Cập nhật lại lỗi 1 trường cụ thể khi đang có lỗi (tự hết lỗi khi sửa đúng, không gây nhảy)
+  const syncStep2ErrorIfPresent = (next: {
+    isNewCustomer?: boolean;
+    selectedCustomerId?: string;
+    custName?: string;
+    custPhone?: string;
+  }) => {
+    const keys: WizardFieldKey[] = ['selectedCustomerId', 'custName', 'custPhone'];
+    if (!keys.some((k) => fieldErrors[k])) return;
+
+    const latest = validateStep2Fields({
+      isNewCustomer: next.isNewCustomer ?? isNewCustomer,
+      selectedCustomerId: next.selectedCustomerId ?? selectedCustomerId,
+      custName: next.custName ?? custName,
+      custPhone: next.custPhone ?? custPhone
+    });
+
+    setFieldErrors((prev) => {
+      const updated: WizardFieldErrors = { ...prev };
+      for (const k of keys) {
+        if (prev[k]) {
+          if (latest[k]) updated[k] = latest[k];
+          else delete updated[k];
+        }
+      }
+      return updated;
+    });
+  };
+
+  const syncStep4ErrorsIfPresent = (next: {
+    surchargeReason?: string;
+    surchargeAmountInput?: string;
+    surchargeAmountTouched?: boolean;
+    discountInput?: string;
+    depositInput?: string;
+    initialAmountPaidInput?: string;
+    totalSurcharges?: number;
+  }) => {
+    const keys: WizardFieldKey[] = [
+      'surchargeReason',
+      'surchargeAmount',
+      'discount',
+      'deposit',
+      'initialAmountPaid'
+    ];
+    if (!keys.some((k) => fieldErrors[k])) return;
+
+    const latest = validateStep4Fields({
+      surchargeReason: next.surchargeReason ?? surchargeReason,
+      surchargeAmountInput: next.surchargeAmountInput ?? surchargeAmountInput,
+      surchargeAmountTouched: next.surchargeAmountTouched ?? surchargeAmountTouched,
+      discountInput: next.discountInput ?? discountInput,
+      depositInput: next.depositInput ?? depositInput,
+      initialAmountPaidInput: next.initialAmountPaidInput ?? initialAmountPaidInput,
+      baseRentalFee,
+      totalSurcharges: next.totalSurcharges ?? totalSurcharges
+    });
+
+    setFieldErrors((prev) => {
+      const updated: WizardFieldErrors = { ...prev };
+      for (const k of keys) {
+        if (prev[k]) {
+          if (latest[k]) updated[k] = latest[k];
+          else delete updated[k];
+        }
+      }
+      return updated;
+    });
+  };
+
+  const handleSelectPricingType = (nextType: WizardPricingType) => {
+    if (nextType === pricingType) return;
+    setPricingType(nextType);
+    if (pickupDate) {
+      const defaultDays = nextType === 'monthly' ? 30 : 2;
+      const nextReturnDate = addDaysToDateInput(pickupDate, defaultDays);
+      setReturnDate(nextReturnDate);
+      setReturnTime(pickupTime);
+      syncStep1ErrorsIfPresent({ returnDate: nextReturnDate, returnTime: pickupTime });
+    }
+  };
+
+  const handleQuickDuration = (count: number) => {
+    const baseDate = pickupDate || formatLocalDateInput(new Date());
+    if (!pickupDate) setPickupDate(baseDate);
+    const daysToAdd = pricingType === 'monthly' ? count * 30 : count;
+    const nextReturnDate = addDaysToDateInput(baseDate, daysToAdd);
+    setReturnDate(nextReturnDate);
+    setReturnTime(pickupTime);
+    syncStep1ErrorsIfPresent({
+      pickupDate: baseDate,
+      returnDate: nextReturnDate,
+      returnTime: pickupTime
+    });
+  };
+
   // Handlers for step navigation
   const handleNextStep1 = () => {
-    if (!isDateTimeValid) {
-      setVehicleConflictError(dateTimeValidationError);
-      return;
-    }
-    if (!selectedVehicleId) {
-      setVehicleConflictError('Vui lòng chọn xe cần thuê');
-      return;
-    }
-    const availability = checkVehicleAvailability(selectedVehicleId, startIsoUtc, endIsoUtc);
-    if (!availability.available) {
-      setVehicleConflictError(availability.conflictReason || 'Xe không khả dụng trong khoảng thời gian này');
-      return;
-    }
-    setVehicleConflictError('');
+    const errors = validateStep1Fields({
+      pickupDate,
+      pickupTime,
+      returnDate,
+      returnTime,
+      selectedVehicleId,
+      checkVehicleAvailability
+    });
 
-    // Pre-fill deposit according to vehicle type
-    if (selectedVehicle?.type === 'car') {
-      setDeposit(5000000);
-    } else {
-      setDeposit(1000000);
+    const firstErr = getFirstErrorField(1, errors);
+    if (firstErr) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        pickupDate: errors.pickupDate,
+        pickupTime: errors.pickupTime,
+        returnDate: errors.returnDate,
+        returnTime: errors.returnTime,
+        vehicle: errors.vehicle
+      }));
+      requestFocusField(1, firstErr);
+      return;
+    }
+
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next.pickupDate;
+      delete next.pickupTime;
+      delete next.returnDate;
+      delete next.returnTime;
+      delete next.vehicle;
+      return next;
+    });
+
+    // Tự điền gợi ý tiền cọc theo loại xe khi chưa nhập hoặc khi đổi loại xe (giữ nguyên nếu người dùng đã tùy chỉnh)
+    if (selectedVehicle) {
+      const suggestedDeposit = selectedVehicle.type === 'car' ? '5000000' : '1000000';
+      const currentDepositEmpty = !depositInput.trim() || depositInput.trim() === '0';
+      if (currentDepositEmpty || (depositAutoVehicleType && depositAutoVehicleType !== selectedVehicle.type)) {
+        setDepositInput(suggestedDeposit);
+        setDepositAutoVehicleType(selectedVehicle.type);
+      }
     }
 
     setStep(2);
   };
 
   const handleNextStep2 = () => {
-    if (isNewCustomer) {
-      if (!custName.trim() || !custPhone.trim()) {
-        showToast('Vui lòng nhập họ tên và số điện thoại khách hàng', 'error');
-        return;
-      }
-    } else {
-      if (!selectedCustomerId) {
-        showToast('Vui lòng chọn khách hàng từ danh sách', 'error');
-        return;
-      }
+    const errors = validateStep2Fields({
+      isNewCustomer,
+      selectedCustomerId,
+      custName,
+      custPhone
+    });
+
+    const firstErr = getFirstErrorField(2, errors);
+    if (firstErr) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        selectedCustomerId: errors.selectedCustomerId,
+        custName: errors.custName,
+        custPhone: errors.custPhone
+      }));
+      requestFocusField(2, firstErr);
+      return;
     }
+
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next.selectedCustomerId;
+      delete next.custName;
+      delete next.custPhone;
+      return next;
+    });
+
     setStep(3);
   };
 
   const handleNextStep3 = () => {
+    // Bước 3 (giấy tờ & ghi chú đối chiếu) không bắt buộc
     setStep(4);
   };
 
   const handleNextStep4 = () => {
+    const errors = validateStep4Fields({
+      surchargeReason,
+      surchargeAmountInput,
+      surchargeAmountTouched,
+      discountInput,
+      depositInput,
+      initialAmountPaidInput,
+      baseRentalFee,
+      totalSurcharges
+    });
+
+    const firstErr = getFirstErrorField(4, errors);
+    if (firstErr) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        surchargeReason: errors.surchargeReason,
+        surchargeAmount: errors.surchargeAmount,
+        discount: errors.discount,
+        deposit: errors.deposit,
+        initialAmountPaid: errors.initialAmountPaid
+      }));
+      requestFocusField(4, firstErr);
+      return;
+    }
+
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next.surchargeReason;
+      delete next.surchargeAmount;
+      delete next.discount;
+      delete next.deposit;
+      delete next.initialAmountPaid;
+      return next;
+    });
+
     setStep(5);
   };
 
   const handleAddSurcharge = () => {
-    if (!surchargeReason.trim() || surchargeAmount <= 0) return;
-    setSurcharges((prev) => [
-      ...prev,
-      { id: `sur-${Date.now()}`, reason: surchargeReason.trim(), amount: surchargeAmount }
-    ]);
+    const errors = validateSurchargeDraftFields({
+      surchargeReason,
+      surchargeAmountInput,
+      surchargeAmountTouched,
+      mode: 'add'
+    });
+
+    if (errors.surchargeReason || errors.surchargeAmount) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        surchargeReason: errors.surchargeReason,
+        surchargeAmount: errors.surchargeAmount
+      }));
+      requestFocusField(4, errors.surchargeReason ? 'surchargeReason' : 'surchargeAmount');
+      return;
+    }
+
+    const amountNum = parseStrictFiniteNumber(surchargeAmountInput);
+    if (amountNum === null || amountNum <= 0) return;
+
+    const nextSurcharges = [
+      ...surcharges,
+      { id: `sur-${Date.now()}`, reason: surchargeReason.trim(), amount: amountNum }
+    ];
+    setSurcharges(nextSurcharges);
     setSurchargeReason('');
-    setSurchargeAmount(50000);
+    setSurchargeAmountInput(DEFAULT_SURCHARGE_AMOUNT_INPUT);
+    setSurchargeAmountTouched(false);
+
+    const nextTotalSurcharges = nextSurcharges.reduce((sum, s) => sum + s.amount, 0);
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next.surchargeReason;
+      delete next.surchargeAmount;
+      return next;
+    });
+    syncStep4ErrorsIfPresent({
+      surchargeReason: '',
+      surchargeAmountInput: DEFAULT_SURCHARGE_AMOUNT_INPUT,
+      surchargeAmountTouched: false,
+      totalSurcharges: nextTotalSurcharges
+    });
   };
 
   const handleRemoveSurcharge = (id: string) => {
-    setSurcharges((prev) => prev.filter((s) => s.id !== id));
+    const nextSurcharges = surcharges.filter((s) => s.id !== id);
+    setSurcharges(nextSurcharges);
+    const nextTotalSurcharges = nextSurcharges.reduce((sum, s) => sum + s.amount, 0);
+    syncStep4ErrorsIfPresent({ totalSurcharges: nextTotalSurcharges });
   };
 
   const handleConfirmCreateContract = () => {
+    // Kiểm tra lại toàn bộ các bước 1, 2, 4 trước khi thực hiện bất kỳ side effect nào (addCustomer / createContract)
+    const step1Errors = validateStep1Fields({
+      pickupDate,
+      pickupTime,
+      returnDate,
+      returnTime,
+      selectedVehicleId,
+      checkVehicleAvailability
+    });
+    const step2Errors = validateStep2Fields({
+      isNewCustomer,
+      selectedCustomerId,
+      custName,
+      custPhone
+    });
+    const step4Errors = validateStep4Fields({
+      surchargeReason,
+      surchargeAmountInput,
+      surchargeAmountTouched,
+      discountInput,
+      depositInput,
+      initialAmountPaidInput,
+      baseRentalFee,
+      totalSurcharges
+    });
+
+    const firstStep1Err = getFirstErrorField(1, step1Errors);
+    const firstStep2Err = getFirstErrorField(2, step2Errors);
+    const firstStep4Err = getFirstErrorField(4, step4Errors);
+
+    if (firstStep1Err || firstStep2Err || firstStep4Err) {
+      setFieldErrors({
+        ...step1Errors,
+        ...step2Errors,
+        ...step4Errors
+      });
+      if (firstStep1Err) {
+        setStep(1);
+        requestFocusField(1, firstStep1Err);
+      } else if (firstStep2Err) {
+        setStep(2);
+        requestFocusField(2, firstStep2Err);
+      } else if (firstStep4Err) {
+        setStep(4);
+        requestFocusField(4, firstStep4Err);
+      }
+      return;
+    }
+
+    const finalDiscount = parseStrictFiniteNumber(discountInput) ?? 0;
+    const finalDeposit = parseStrictFiniteNumber(depositInput) ?? 0;
+    const finalPaid = parseStrictFiniteNumber(initialAmountPaidInput) ?? 0;
+
     let finalCustId = selectedCustomerId;
     if (isNewCustomer) {
       const created = addCustomer({
@@ -282,11 +606,6 @@ export const CreateContractWizard: React.FC = () => {
       finalCustId = created.id;
     }
 
-    if (!isDateTimeValid) {
-      showToast(dateTimeValidationError, 'error');
-      return;
-    }
-
     const createdContract = createContract({
       vehicleId: selectedVehicleId,
       customerId: finalCustId,
@@ -297,11 +616,11 @@ export const CreateContractWizard: React.FC = () => {
       rate: unitRate,
       units,
       baseRentalFee,
-      deposit,
-      discount,
+      deposit: finalDeposit,
+      discount: finalDiscount,
       surcharges,
-      totalServiceFee,
-      amountPaid: initialAmountPaid,
+      totalServiceFee: Math.max(0, baseRentalFee + totalSurcharges - finalDiscount),
+      amountPaid: finalPaid,
       note: contractNote
     });
 
@@ -310,13 +629,30 @@ export const CreateContractWizard: React.FC = () => {
       // Reset form
       setStep(1);
       const defaults = getDefaultDateTimeParts();
+      setSelectedVehicleId('');
       setPricingType('daily');
       setPickupDate(defaults.pickupDate);
       setPickupTime(defaults.pickupTime);
       setReturnDate(defaults.returnDate);
       setReturnTime(defaults.returnTime);
+      setDepositInput('');
+      setDepositAutoVehicleType(null);
+      setDiscountInput('0');
+      setSurcharges([]);
+      setSurchargeReason('');
+      setSurchargeAmountInput(DEFAULT_SURCHARGE_AMOUNT_INPUT);
+      setSurchargeAmountTouched(false);
+      setInitialAmountPaidInput('0');
+      setContractNote('');
+      setFieldErrors({});
+      setFocusRequest(null);
     }
   };
+
+  const getInputBorderClass = (key: WizardFieldKey, defaultClass: string) =>
+    fieldErrors[key]
+      ? 'border-rose-500 ring-2 ring-rose-500/20 focus:border-rose-500'
+      : defaultClass;
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 overflow-hidden">
@@ -324,8 +660,12 @@ export const CreateContractWizard: React.FC = () => {
         {/* Header */}
         <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-white shrink-0">
           <div className="min-w-0">
-            <h3 className="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Tạo hợp đồng cho thuê xe mới</h3>
-            <p className="text-xs text-slate-500 mt-0.5">Quy trình 5 bước xác thực và kiểm tra khả dụng</p>
+            <h3 className="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">
+              Tạo hợp đồng cho thuê xe mới
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Quy trình 5 bước xác thực và kiểm tra khả dụng
+            </p>
           </div>
           <button
             type="button"
@@ -380,20 +720,16 @@ export const CreateContractWizard: React.FC = () => {
         </div>
 
         {/* Wizard Content - Single inner scroll region */}
-        <div className="p-4 sm:p-5 flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-4 sm:space-y-5">
+        <div
+          ref={bodyScrollRef}
+          className="p-4 sm:p-5 flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-4 sm:space-y-5"
+        >
           {/* STEP 1: Select Vehicle & Duration */}
           {step === 1 && (
             <div className="space-y-4">
               <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
                 Bước 1: Chọn thời gian và phương tiện
               </h4>
-
-              {(vehicleConflictError || dateTimeValidationError) && (
-                <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                  <span>{vehicleConflictError || dateTimeValidationError}</span>
-                </div>
-              )}
 
               {/* Package Toggle + Separate Date & 24h Time Pickers */}
               <div className="bg-slate-50 p-3.5 sm:p-4 rounded-xl border border-slate-200 space-y-3.5">
@@ -436,55 +772,113 @@ export const CreateContractWizard: React.FC = () => {
                     </div>
                     <div className="grid grid-cols-5 gap-2">
                       <div className="col-span-3">
-                        <label htmlFor="wizard-pickup-date" className="block text-[10px] font-semibold text-slate-500 mb-1">
+                        <label
+                          htmlFor="wizard-pickup-date"
+                          className="block text-[10px] font-semibold text-slate-500 mb-1"
+                        >
                           Ngày nhận
                         </label>
                         <input
+                          ref={setFieldRef('pickupDate')}
                           id="wizard-pickup-date"
                           type="date"
                           value={pickupDate}
+                          aria-invalid={Boolean(fieldErrors.pickupDate)}
+                          aria-describedby={
+                            fieldErrors.pickupDate ? 'wizard-pickupDate-error' : undefined
+                          }
                           onChange={(e) => {
                             const nextDate = e.target.value;
                             setPickupDate(nextDate);
+                            let nextReturnDate = returnDate;
+                            let nextReturnTime = returnTime;
                             if (activeQuickCount !== null && nextDate) {
                               const daysToAdd =
-                                pricingType === 'monthly' ? activeQuickCount * 30 : activeQuickCount;
-                              setReturnDate(addDaysToDateInput(nextDate, daysToAdd));
-                              setReturnTime(pickupTime);
+                                pricingType === 'monthly'
+                                  ? activeQuickCount * 30
+                                  : activeQuickCount;
+                              nextReturnDate = addDaysToDateInput(nextDate, daysToAdd);
+                              nextReturnTime = pickupTime;
+                              setReturnDate(nextReturnDate);
+                              setReturnTime(nextReturnTime);
                             }
-                            setVehicleConflictError('');
+                            syncStep1ErrorsIfPresent({
+                              pickupDate: nextDate,
+                              returnDate: nextReturnDate,
+                              returnTime: nextReturnTime
+                            });
                           }}
-                          className="w-full text-xs font-semibold px-2.5 py-2 border border-slate-200 rounded-lg bg-slate-50/70 focus:bg-white focus:border-sky-500 focus:outline-hidden"
+                          className={`w-full text-xs font-semibold px-2.5 py-2 border rounded-lg bg-slate-50/70 focus:bg-white focus:outline-hidden ${getInputBorderClass(
+                            'pickupDate',
+                            'border-slate-200 focus:border-sky-500'
+                          )}`}
                         />
+                        {fieldErrors.pickupDate && (
+                          <p
+                            id="wizard-pickupDate-error"
+                            role="alert"
+                            className="text-[11px] font-semibold text-rose-600 mt-1 leading-snug"
+                          >
+                            {fieldErrors.pickupDate}
+                          </p>
+                        )}
                       </div>
                       <div className="col-span-2">
-                        <label htmlFor="wizard-pickup-time" className="block text-[10px] font-semibold text-slate-500 mb-1">
+                        <label
+                          htmlFor="wizard-pickup-time"
+                          className="block text-[10px] font-semibold text-slate-500 mb-1"
+                        >
                           Giờ (24h)
                         </label>
-                        <div className="relative">
-                          <select
-                            id="wizard-pickup-time"
-                            value={pickupTime}
-                            onChange={(e) => {
-                              const nextTime = e.target.value;
-                              setPickupTime(nextTime);
-                              if (activeQuickCount !== null && pickupDate) {
-                                const daysToAdd =
-                                  pricingType === 'monthly' ? activeQuickCount * 30 : activeQuickCount;
-                                setReturnDate(addDaysToDateInput(pickupDate, daysToAdd));
-                                setReturnTime(nextTime);
-                              }
-                              setVehicleConflictError('');
-                            }}
-                            className="w-full text-xs font-mono font-bold px-2.5 py-2 border border-slate-200 rounded-lg bg-slate-50/70 focus:bg-white focus:border-sky-500 focus:outline-hidden cursor-pointer"
+                        <select
+                          ref={setFieldRef('pickupTime')}
+                          id="wizard-pickup-time"
+                          value={pickupTime}
+                          aria-invalid={Boolean(fieldErrors.pickupTime)}
+                          aria-describedby={
+                            fieldErrors.pickupTime ? 'wizard-pickupTime-error' : undefined
+                          }
+                          onChange={(e) => {
+                            const nextTime = e.target.value;
+                            setPickupTime(nextTime);
+                            let nextReturnDate = returnDate;
+                            let nextReturnTime = returnTime;
+                            if (activeQuickCount !== null && pickupDate) {
+                              const daysToAdd =
+                                pricingType === 'monthly'
+                                  ? activeQuickCount * 30
+                                  : activeQuickCount;
+                              nextReturnDate = addDaysToDateInput(pickupDate, daysToAdd);
+                              nextReturnTime = nextTime;
+                              setReturnDate(nextReturnDate);
+                              setReturnTime(nextReturnTime);
+                            }
+                            syncStep1ErrorsIfPresent({
+                              pickupTime: nextTime,
+                              returnDate: nextReturnDate,
+                              returnTime: nextReturnTime
+                            });
+                          }}
+                          className={`w-full text-xs font-mono font-bold px-2.5 py-2 border rounded-lg bg-slate-50/70 focus:bg-white focus:outline-hidden cursor-pointer ${getInputBorderClass(
+                            'pickupTime',
+                            'border-slate-200 focus:border-sky-500'
+                          )}`}
+                        >
+                          {TIME_SLOTS_24H.map((slot) => (
+                            <option key={slot} value={slot}>
+                              {slot}
+                            </option>
+                          ))}
+                        </select>
+                        {fieldErrors.pickupTime && (
+                          <p
+                            id="wizard-pickupTime-error"
+                            role="alert"
+                            className="text-[11px] font-semibold text-rose-600 mt-1 leading-snug"
                           >
-                            {TIME_SLOTS_24H.map((slot) => (
-                              <option key={slot} value={slot}>
-                                {slot}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
+                            {fieldErrors.pickupTime}
+                          </p>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -497,33 +891,66 @@ export const CreateContractWizard: React.FC = () => {
                     </div>
                     <div className="grid grid-cols-5 gap-2">
                       <div className="col-span-3">
-                        <label htmlFor="wizard-return-date" className="block text-[10px] font-semibold text-slate-500 mb-1">
+                        <label
+                          htmlFor="wizard-return-date"
+                          className="block text-[10px] font-semibold text-slate-500 mb-1"
+                        >
                           Ngày trả
                         </label>
                         <input
+                          ref={setFieldRef('returnDate')}
                           id="wizard-return-date"
                           type="date"
                           min={pickupDate || undefined}
                           value={returnDate}
+                          aria-invalid={Boolean(fieldErrors.returnDate)}
+                          aria-describedby={
+                            fieldErrors.returnDate ? 'wizard-returnDate-error' : undefined
+                          }
                           onChange={(e) => {
-                            setReturnDate(e.target.value);
-                            setVehicleConflictError('');
+                            const nextDate = e.target.value;
+                            setReturnDate(nextDate);
+                            syncStep1ErrorsIfPresent({ returnDate: nextDate });
                           }}
-                          className="w-full text-xs font-semibold px-2.5 py-2 border border-slate-200 rounded-lg bg-slate-50/70 focus:bg-white focus:border-sky-500 focus:outline-hidden"
+                          className={`w-full text-xs font-semibold px-2.5 py-2 border rounded-lg bg-slate-50/70 focus:bg-white focus:outline-hidden ${getInputBorderClass(
+                            'returnDate',
+                            'border-slate-200 focus:border-sky-500'
+                          )}`}
                         />
+                        {fieldErrors.returnDate && (
+                          <p
+                            id="wizard-returnDate-error"
+                            role="alert"
+                            className="text-[11px] font-semibold text-rose-600 mt-1 leading-snug"
+                          >
+                            {fieldErrors.returnDate}
+                          </p>
+                        )}
                       </div>
                       <div className="col-span-2">
-                        <label htmlFor="wizard-return-time" className="block text-[10px] font-semibold text-slate-500 mb-1">
+                        <label
+                          htmlFor="wizard-return-time"
+                          className="block text-[10px] font-semibold text-slate-500 mb-1"
+                        >
                           Giờ (24h)
                         </label>
                         <select
+                          ref={setFieldRef('returnTime')}
                           id="wizard-return-time"
                           value={returnTime}
+                          aria-invalid={Boolean(fieldErrors.returnTime)}
+                          aria-describedby={
+                            fieldErrors.returnTime ? 'wizard-returnTime-error' : undefined
+                          }
                           onChange={(e) => {
-                            setReturnTime(e.target.value);
-                            setVehicleConflictError('');
+                            const nextTime = e.target.value;
+                            setReturnTime(nextTime);
+                            syncStep1ErrorsIfPresent({ returnTime: nextTime });
                           }}
-                          className="w-full text-xs font-mono font-bold px-2.5 py-2 border border-slate-200 rounded-lg bg-slate-50/70 focus:bg-white focus:border-sky-500 focus:outline-hidden cursor-pointer"
+                          className={`w-full text-xs font-mono font-bold px-2.5 py-2 border rounded-lg bg-slate-50/70 focus:bg-white focus:outline-hidden cursor-pointer ${getInputBorderClass(
+                            'returnTime',
+                            'border-slate-200 focus:border-sky-500'
+                          )}`}
                         >
                           {TIME_SLOTS_24H.map((slot) => (
                             <option key={slot} value={slot}>
@@ -531,6 +958,15 @@ export const CreateContractWizard: React.FC = () => {
                             </option>
                           ))}
                         </select>
+                        {fieldErrors.returnTime && (
+                          <p
+                            id="wizard-returnTime-error"
+                            role="alert"
+                            className="text-[11px] font-semibold text-rose-600 mt-1 leading-snug"
+                          >
+                            {fieldErrors.returnTime}
+                          </p>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -539,23 +975,25 @@ export const CreateContractWizard: React.FC = () => {
                 {/* 3. Chọn nhanh số ngày / số tháng */}
                 <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                   <span className="text-[11px] font-semibold text-slate-500 mr-1">Chọn nhanh:</span>
-                  {(pricingType === 'daily' ? DAILY_QUICK_OPTIONS : MONTHLY_QUICK_OPTIONS).map((num) => {
-                    const isActiveQuick = activeQuickCount === num;
-                    return (
-                      <button
-                        key={num}
-                        type="button"
-                        onClick={() => handleQuickDuration(num)}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
-                          isActiveQuick
-                            ? 'bg-sky-50 text-sky-800 border-sky-300'
-                            : 'bg-white text-slate-600 border-slate-200 hover:border-sky-300 hover:text-sky-700'
-                        }`}
-                      >
-                        {num} {pricingType === 'monthly' ? 'tháng' : 'ngày'}
-                      </button>
-                    );
-                  })}
+                  {(pricingType === 'daily' ? DAILY_QUICK_OPTIONS : MONTHLY_QUICK_OPTIONS).map(
+                    (num) => {
+                      const isActiveQuick = activeQuickCount === num;
+                      return (
+                        <button
+                          key={num}
+                          type="button"
+                          onClick={() => handleQuickDuration(num)}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                            isActiveQuick
+                              ? 'bg-sky-50 text-sky-800 border-sky-300'
+                              : 'bg-white text-slate-600 border-slate-200 hover:border-sky-300 hover:text-sky-700'
+                          }`}
+                        >
+                          {num} {pricingType === 'monthly' ? 'tháng' : 'ngày'}
+                        </button>
+                      );
+                    }
+                  )}
                 </div>
               </div>
 
@@ -568,7 +1006,8 @@ export const CreateContractWizard: React.FC = () => {
                   </strong>
                   {selectedVehicle && isDateTimeValid && (
                     <span className="text-slate-500">
-                      {' '}· Đơn giá{' '}
+                      {' '}
+                      · Đơn giá{' '}
                       <strong className="text-sky-700 font-mono">
                         {formatVND(unitRate)}/{getPricingUnitLabel(pricingType)}
                       </strong>
@@ -582,68 +1021,94 @@ export const CreateContractWizard: React.FC = () => {
                 )}
               </div>
 
-              {/* Vehicle Selection List */}
+              {/* Vehicle Selection List (focusable group with inline error) */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                  Chọn xe còn trống trong thời gian trên:
+                  Chọn xe còn trống trong thời gian trên: *
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
-                  {vehicles.map((v) => {
-                    const check = isDateTimeValid
-                      ? checkVehicleAvailability(v.id, startIsoUtc, endIsoUtc)
-                      : { available: false, conflictReason: dateTimeValidationError };
-                    const isSelected = selectedVehicleId === v.id;
-                    const isAvailable = check.available;
-                    const displayRate = getVehicleRateForPackage(v, pricingType);
+                <div
+                  ref={setFieldRef('vehicle')}
+                  tabIndex={-1}
+                  role="radiogroup"
+                  aria-label="Danh sách phương tiện khả dụng"
+                  aria-invalid={Boolean(fieldErrors.vehicle)}
+                  aria-describedby={fieldErrors.vehicle ? 'wizard-vehicle-error' : undefined}
+                  className={`rounded-xl transition-all focus:outline-hidden ${
+                    fieldErrors.vehicle
+                      ? 'p-2.5 border border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/30 space-y-2'
+                      : ''
+                  }`}
+                >
+                  {fieldErrors.vehicle && (
+                    <p
+                      id="wizard-vehicle-error"
+                      role="alert"
+                      className="text-xs font-semibold text-rose-600 leading-snug"
+                    >
+                      {fieldErrors.vehicle}
+                    </p>
+                  )}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+                    {vehicles.map((v) => {
+                      const check = isDateTimeValid
+                        ? checkVehicleAvailability(v.id, startIsoUtc, endIsoUtc)
+                        : { available: false, conflictReason: 'Chưa chọn lịch nhận/trả hợp lệ' };
+                      const isSelected = selectedVehicleId === v.id;
+                      const isAvailable = check.available;
+                      const displayRate = getVehicleRateForPackage(v, pricingType);
 
-                    return (
-                      <div
-                        key={v.id}
-                        onClick={() => {
-                          if (isAvailable) {
-                            setSelectedVehicleId(v.id);
-                            setVehicleConflictError('');
-                          }
-                        }}
-                        className={`p-2.5 sm:p-3 rounded-xl border flex items-center gap-3 transition-all ${
-                          !isAvailable
-                            ? 'opacity-40 bg-slate-100 border-slate-200 cursor-not-allowed'
-                            : isSelected
-                            ? 'border-blue-600 bg-blue-50/70 shadow-xs cursor-pointer ring-2 ring-blue-500/20'
-                            : 'border-slate-200 hover:border-blue-300 bg-white cursor-pointer'
-                        }`}
-                      >
-                        <div className="w-20 h-14 sm:w-24 sm:h-16 rounded-xl bg-slate-50 border border-slate-200/80 p-1.5 flex items-center justify-center shrink-0 overflow-hidden">
-                          <img
-                            src={v.image}
-                            alt={v.name}
-                            referrerPolicy="no-referrer"
-                            className="max-w-full max-h-full w-auto h-auto object-contain"
-                          />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-start justify-between gap-1.5">
-                            <p className="font-bold text-xs text-slate-900 truncate">{v.name}</p>
-                            <span className="font-mono text-[10.5px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
-                              {v.plateNumber}
-                            </span>
+                      return (
+                        <div
+                          key={v.id}
+                          role="radio"
+                          aria-checked={isSelected}
+                          aria-disabled={!isAvailable}
+                          onClick={() => {
+                            if (isAvailable) {
+                              setSelectedVehicleId(v.id);
+                              syncStep1ErrorsIfPresent({ selectedVehicleId: v.id });
+                            }
+                          }}
+                          className={`p-2.5 sm:p-3 rounded-xl border flex items-center gap-3 transition-all ${
+                            !isAvailable
+                              ? 'opacity-40 bg-slate-100 border-slate-200 cursor-not-allowed'
+                              : isSelected
+                              ? 'border-blue-600 bg-blue-50/70 shadow-xs cursor-pointer ring-2 ring-blue-500/20'
+                              : 'border-slate-200 hover:border-blue-300 bg-white cursor-pointer'
+                          }`}
+                        >
+                          <div className="w-20 h-14 sm:w-24 sm:h-16 rounded-xl bg-slate-50 border border-slate-200/80 p-1.5 flex items-center justify-center shrink-0 overflow-hidden">
+                            <img
+                              src={v.image}
+                              alt={v.name}
+                              referrerPolicy="no-referrer"
+                              className="max-w-full max-h-full w-auto h-auto object-contain"
+                            />
                           </div>
-                          <p className="text-[11px] text-slate-500 truncate">{v.category}</p>
-                          <p className="text-xs font-bold text-blue-700 font-mono mt-0.5">
-                            {formatVND(displayRate)}
-                            <span className="text-[10px] text-slate-400 font-normal">
-                              /{getPricingUnitLabel(pricingType)}
-                            </span>
-                          </p>
-                          {!isAvailable && (
-                            <p className="text-[10px] text-rose-600 font-medium truncate mt-0.5">
-                              {check.conflictReason}
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-start justify-between gap-1.5">
+                              <p className="font-bold text-xs text-slate-900 truncate">{v.name}</p>
+                              <span className="font-mono text-[10.5px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
+                                {v.plateNumber}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-slate-500 truncate">{v.category}</p>
+                            <p className="text-xs font-bold text-blue-700 font-mono mt-0.5">
+                              {formatVND(displayRate)}
+                              <span className="text-[10px] text-slate-400 font-normal">
+                                /{getPricingUnitLabel(pricingType)}
+                              </span>
                             </p>
-                          )}
+                            {!isAvailable && (
+                              <p className="text-[10px] text-rose-600 font-medium truncate mt-0.5">
+                                {check.conflictReason}
+                              </p>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </div>
@@ -659,8 +1124,16 @@ export const CreateContractWizard: React.FC = () => {
                 <div className="flex items-center gap-2 text-xs">
                   <button
                     type="button"
-                    onClick={() => setIsNewCustomer(false)}
-                    className={`px-3 py-1 rounded-md font-bold transition-all ${
+                    onClick={() => {
+                      setIsNewCustomer(false);
+                      setFieldErrors((prev) => {
+                        const next = { ...prev };
+                        delete next.custName;
+                        delete next.custPhone;
+                        return next;
+                      });
+                    }}
+                    className={`px-3 py-1 rounded-md font-bold transition-all cursor-pointer ${
                       !isNewCustomer ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'
                     }`}
                   >
@@ -668,8 +1141,15 @@ export const CreateContractWizard: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setIsNewCustomer(true)}
-                    className={`px-3 py-1 rounded-md font-bold transition-all ${
+                    onClick={() => {
+                      setIsNewCustomer(true);
+                      setFieldErrors((prev) => {
+                        const next = { ...prev };
+                        delete next.selectedCustomerId;
+                        return next;
+                      });
+                    }}
+                    className={`px-3 py-1 rounded-md font-bold transition-all cursor-pointer ${
                       isNewCustomer ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'
                     }`}
                   >
@@ -680,13 +1160,29 @@ export const CreateContractWizard: React.FC = () => {
 
               {!isNewCustomer ? (
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Chọn khách hàng từ hệ thống:
+                  <label
+                    htmlFor="wizard-existing-customer"
+                    className="block text-xs font-bold text-slate-700 mb-1"
+                  >
+                    Chọn khách hàng từ hệ thống: *
                   </label>
                   <select
+                    ref={setFieldRef('selectedCustomerId')}
+                    id="wizard-existing-customer"
                     value={selectedCustomerId}
-                    onChange={(e) => setSelectedCustomerId(e.target.value)}
-                    className="w-full text-sm px-3 py-2 border border-slate-200 rounded-lg bg-white focus:ring-2 focus:ring-blue-500"
+                    aria-invalid={Boolean(fieldErrors.selectedCustomerId)}
+                    aria-describedby={
+                      fieldErrors.selectedCustomerId ? 'wizard-selectedCustomerId-error' : undefined
+                    }
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      setSelectedCustomerId(nextId);
+                      syncStep2ErrorIfPresent({ selectedCustomerId: nextId });
+                    }}
+                    className={`w-full text-sm px-3 py-2 border rounded-lg bg-white focus:outline-hidden ${getInputBorderClass(
+                      'selectedCustomerId',
+                      'border-slate-200 focus:ring-2 focus:ring-blue-500'
+                    )}`}
                   >
                     <option value="">-- Chọn khách hàng --</option>
                     {customers.map((c) => (
@@ -695,6 +1191,15 @@ export const CreateContractWizard: React.FC = () => {
                       </option>
                     ))}
                   </select>
+                  {fieldErrors.selectedCustomerId && (
+                    <p
+                      id="wizard-selectedCustomerId-error"
+                      role="alert"
+                      className="text-[11px] font-semibold text-rose-600 mt-1 leading-snug"
+                    >
+                      {fieldErrors.selectedCustomerId}
+                    </p>
+                  )}
 
                   {selectedCustomerId && (
                     <div className="mt-3 p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1">
@@ -702,11 +1207,21 @@ export const CreateContractWizard: React.FC = () => {
                         const cust = customers.find((c) => c.id === selectedCustomerId);
                         return (
                           <>
-                            <p><strong>Họ tên:</strong> {cust?.fullName}</p>
-                            <p><strong>Số điện thoại:</strong> {cust?.phone}</p>
-                            <p><strong>Số CCCD/Hộ chiếu:</strong> {cust?.identityNumber}</p>
-                            <p><strong>Giấy phép lái xe:</strong> {cust?.driverLicense}</p>
-                            <p><strong>Địa chỉ / Nơi lưu trú:</strong> {cust?.address}</p>
+                            <p>
+                              <strong>Họ tên:</strong> {cust?.fullName}
+                            </p>
+                            <p>
+                              <strong>Số điện thoại:</strong> {cust?.phone}
+                            </p>
+                            <p>
+                              <strong>Số CCCD/Hộ chiếu:</strong> {cust?.identityNumber}
+                            </p>
+                            <p>
+                              <strong>Giấy phép lái xe:</strong> {cust?.driverLicense}
+                            </p>
+                            <p>
+                              <strong>Địa chỉ / Nơi lưu trú:</strong> {cust?.address}
+                            </p>
                           </>
                         );
                       })()}
@@ -717,32 +1232,86 @@ export const CreateContractWizard: React.FC = () => {
                 <div className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Họ và tên khách hàng *</label>
+                      <label
+                        htmlFor="wizard-cust-name"
+                        className="block text-xs font-bold text-slate-700 mb-1"
+                      >
+                        Họ và tên khách hàng *
+                      </label>
                       <input
+                        ref={setFieldRef('custName')}
+                        id="wizard-cust-name"
                         type="text"
-                        required
                         value={custName}
-                        onChange={(e) => setCustName(e.target.value)}
+                        aria-invalid={Boolean(fieldErrors.custName)}
+                        aria-describedby={
+                          fieldErrors.custName ? 'wizard-custName-error' : undefined
+                        }
+                        onChange={(e) => {
+                          const nextVal = e.target.value;
+                          setCustName(nextVal);
+                          syncStep2ErrorIfPresent({ custName: nextVal });
+                        }}
                         placeholder="VD: Nguyễn Văn An"
-                        className="w-full text-sm px-3 py-2 border border-slate-200 rounded-lg"
+                        className={`w-full text-sm px-3 py-2 border rounded-lg focus:outline-hidden ${getInputBorderClass(
+                          'custName',
+                          'border-slate-200 focus:border-blue-500'
+                        )}`}
                       />
+                      {fieldErrors.custName && (
+                        <p
+                          id="wizard-custName-error"
+                          role="alert"
+                          className="text-[11px] font-semibold text-rose-600 mt-1 leading-snug"
+                        >
+                          {fieldErrors.custName}
+                        </p>
+                      )}
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Số điện thoại liên hệ *</label>
+                      <label
+                        htmlFor="wizard-cust-phone"
+                        className="block text-xs font-bold text-slate-700 mb-1"
+                      >
+                        Số điện thoại liên hệ *
+                      </label>
                       <input
+                        ref={setFieldRef('custPhone')}
+                        id="wizard-cust-phone"
                         type="tel"
-                        required
                         value={custPhone}
-                        onChange={(e) => setCustPhone(e.target.value)}
+                        aria-invalid={Boolean(fieldErrors.custPhone)}
+                        aria-describedby={
+                          fieldErrors.custPhone ? 'wizard-custPhone-error' : undefined
+                        }
+                        onChange={(e) => {
+                          const nextVal = e.target.value;
+                          setCustPhone(nextVal);
+                          syncStep2ErrorIfPresent({ custPhone: nextVal });
+                        }}
                         placeholder="VD: 0905 123 456"
-                        className="w-full text-sm px-3 py-2 border border-slate-200 rounded-lg"
+                        className={`w-full text-sm px-3 py-2 border rounded-lg focus:outline-hidden ${getInputBorderClass(
+                          'custPhone',
+                          'border-slate-200 focus:border-blue-500'
+                        )}`}
                       />
+                      {fieldErrors.custPhone && (
+                        <p
+                          id="wizard-custPhone-error"
+                          role="alert"
+                          className="text-[11px] font-semibold text-rose-600 mt-1 leading-snug"
+                        >
+                          {fieldErrors.custPhone}
+                        </p>
+                      )}
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Số CCCD / Hộ chiếu</label>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">
+                        Số CCCD / Hộ chiếu
+                      </label>
                       <input
                         type="text"
                         value={custIdNumber}
@@ -764,7 +1333,9 @@ export const CreateContractWizard: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Địa chỉ / Khách sạn lưu trú tại TP. Nha Trang</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Địa chỉ / Khách sạn lưu trú tại TP. Nha Trang
+                    </label>
                     <input
                       type="text"
                       value={custAddress}
@@ -792,7 +1363,9 @@ export const CreateContractWizard: React.FC = () => {
                 {/* ID Card Box */}
                 <div className="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-800">Ảnh CCCD / Hộ chiếu (Mặt trước)</span>
+                    <span className="text-xs font-bold text-slate-800">
+                      Ảnh CCCD / Hộ chiếu (Mặt trước)
+                    </span>
                     <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
                       Đã xác thực
                     </span>
@@ -800,13 +1373,15 @@ export const CreateContractWizard: React.FC = () => {
                   <div className="aspect-16/9 bg-white border border-slate-200 rounded-lg flex flex-col items-center justify-center p-3 text-center">
                     <ShieldCheck className="w-8 h-8 text-blue-600 mb-1" />
                     <span className="text-xs font-bold text-slate-800">CĂN CƯỚC CÔNG DÂN</span>
-                    <span className="text-[10px] text-slate-500 font-mono">Bản mẫu số hóa bảo mật</span>
+                    <span className="text-[10px] text-slate-500 font-mono">
+                      Bản mẫu số hóa bảo mật
+                    </span>
                   </div>
                   <div className="flex items-center justify-between text-xs">
                     <button
                       type="button"
                       onClick={() => showToast('Mô phỏng: Đã tải lại ảnh CCCD mới', 'info')}
-                      className="text-blue-600 hover:underline font-semibold"
+                      className="text-blue-600 hover:underline font-semibold cursor-pointer"
                     >
                       Tải lại ảnh
                     </button>
@@ -825,13 +1400,15 @@ export const CreateContractWizard: React.FC = () => {
                   <div className="aspect-16/9 bg-white border border-slate-200 rounded-lg flex flex-col items-center justify-center p-3 text-center">
                     <Car className="w-8 h-8 text-indigo-600 mb-1" />
                     <span className="text-xs font-bold text-slate-800">GIẤY PHÉP LÁI XE</span>
-                    <span className="text-[10px] text-slate-500 font-mono">Bản mẫu số hóa hợp lệ</span>
+                    <span className="text-[10px] text-slate-500 font-mono">
+                      Bản mẫu số hóa hợp lệ
+                    </span>
                   </div>
                   <div className="flex items-center justify-between text-xs">
                     <button
                       type="button"
                       onClick={() => showToast('Mô phỏng: Đã tải lại ảnh GPLX mới', 'info')}
-                      className="text-blue-600 hover:underline font-semibold"
+                      className="text-blue-600 hover:underline font-semibold cursor-pointer"
                     >
                       Tải lại ảnh
                     </button>
@@ -841,7 +1418,9 @@ export const CreateContractWizard: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Ghi chú đối chiếu giấy tờ</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Ghi chú đối chiếu giấy tờ
+                </label>
                 <input
                   type="text"
                   value={documentNotes}
@@ -865,119 +1444,260 @@ export const CreateContractWizard: React.FC = () => {
                   <span className="text-slate-600">
                     Tiền thuê xe ({units} {getPricingUnitLabel(pricingType)} × {formatVND(unitRate)}):
                   </span>
-                  <span className="font-mono font-bold text-slate-900">{formatVND(baseRentalFee)}</span>
+                  <span className="font-mono font-bold text-slate-900">
+                    {formatVND(baseRentalFee)}
+                  </span>
                 </div>
 
                 {/* Surcharges list */}
                 {surcharges.map((s) => (
-                  <div key={s.id} className="flex items-center justify-between text-xs text-slate-600">
+                  <div
+                    key={s.id}
+                    className="flex items-center justify-between text-xs text-slate-600"
+                  >
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => handleRemoveSurcharge(s.id)}
-                        className="text-rose-500 hover:text-rose-700"
+                        aria-label={`Xóa phụ phí ${s.reason}`}
+                        className="text-rose-500 hover:text-rose-700 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                       <span>{s.reason}</span>
                     </div>
-                    <span className="font-mono font-semibold text-slate-800">+{formatVND(s.amount)}</span>
+                    <span className="font-mono font-semibold text-slate-800">
+                      +{formatVND(s.amount)}
+                    </span>
                   </div>
                 ))}
 
                 {/* Add surcharge item */}
-                <div className="pt-2 border-t border-slate-200 flex flex-wrap sm:flex-nowrap items-center gap-2">
-                  <input
-                    type="text"
-                    value={surchargeReason}
-                    onChange={(e) => setSurchargeReason(e.target.value)}
-                    placeholder="Thêm phụ phí (VD: Rửa xe bẩn, Giao xe tận nơi...)"
-                    className="flex-1 min-w-[160px] text-xs px-2.5 py-1.5 bg-white border border-slate-200 rounded-md"
-                  />
-                  <input
-                    type="number"
-                    step="10000"
-                    value={surchargeAmount}
-                    onChange={(e) => setSurchargeAmount(Number(e.target.value))}
-                    className="w-28 text-xs px-2.5 py-1.5 bg-white border border-slate-200 rounded-md font-mono"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleAddSurcharge}
-                    className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 rounded-md text-xs font-bold text-slate-700"
-                  >
-                    Thêm
-                  </button>
+                <div className="pt-2 border-t border-slate-200 space-y-1.5">
+                  <div className="flex flex-wrap sm:flex-nowrap items-start gap-2">
+                    <div className="flex-1 min-w-[160px]">
+                      <input
+                        ref={setFieldRef('surchargeReason')}
+                        id="wizard-surcharge-reason"
+                        type="text"
+                        value={surchargeReason}
+                        aria-label="Tên phụ phí"
+                        aria-invalid={Boolean(fieldErrors.surchargeReason)}
+                        aria-describedby={
+                          fieldErrors.surchargeReason ? 'wizard-surchargeReason-error' : undefined
+                        }
+                        onChange={(e) => {
+                          const nextReason = e.target.value;
+                          setSurchargeReason(nextReason);
+                          syncStep4ErrorsIfPresent({ surchargeReason: nextReason });
+                        }}
+                        placeholder="Thêm phụ phí (VD: Rửa xe bẩn, Giao xe tận nơi...)"
+                        className={`w-full text-xs px-2.5 py-1.5 bg-white border rounded-md focus:outline-hidden ${getInputBorderClass(
+                          'surchargeReason',
+                          'border-slate-200 focus:border-sky-500'
+                        )}`}
+                      />
+                      {fieldErrors.surchargeReason && (
+                        <p
+                          id="wizard-surchargeReason-error"
+                          role="alert"
+                          className="text-[11px] font-semibold text-rose-600 mt-1 leading-snug"
+                        >
+                          {fieldErrors.surchargeReason}
+                        </p>
+                      )}
+                    </div>
+                    <div className="w-32 shrink-0">
+                      <input
+                        ref={setFieldRef('surchargeAmount')}
+                        id="wizard-surcharge-amount"
+                        type="text"
+                        inputMode="numeric"
+                        value={surchargeAmountInput}
+                        aria-label="Số tiền phụ phí"
+                        aria-invalid={Boolean(fieldErrors.surchargeAmount)}
+                        aria-describedby={
+                          fieldErrors.surchargeAmount ? 'wizard-surchargeAmount-error' : undefined
+                        }
+                        onChange={(e) => {
+                          const nextAmount = e.target.value;
+                          setSurchargeAmountInput(nextAmount);
+                          setSurchargeAmountTouched(true);
+                          syncStep4ErrorsIfPresent({
+                            surchargeAmountInput: nextAmount,
+                            surchargeAmountTouched: true
+                          });
+                        }}
+                        className={`w-full text-xs px-2.5 py-1.5 bg-white border rounded-md font-mono focus:outline-hidden ${getInputBorderClass(
+                          'surchargeAmount',
+                          'border-slate-200 focus:border-sky-500'
+                        )}`}
+                      />
+                      {fieldErrors.surchargeAmount && (
+                        <p
+                          id="wizard-surchargeAmount-error"
+                          role="alert"
+                          className="text-[11px] font-semibold text-rose-600 mt-1 leading-snug"
+                        >
+                          {fieldErrors.surchargeAmount}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAddSurcharge}
+                      className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 rounded-md text-xs font-bold text-slate-700 shrink-0 cursor-pointer"
+                    >
+                      Thêm
+                    </button>
+                  </div>
                 </div>
 
                 {/* Discount */}
-                <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-200">
-                  <span className="text-slate-600">Chiết khấu / Giảm giá:</span>
-                  <div className="flex items-center gap-1">
-                    <input
-                      type="number"
-                      step="50000"
-                      min="0"
-                      value={discount}
-                      onChange={(e) => setDiscount(Number(e.target.value))}
-                      className="w-32 text-xs px-2 py-1 bg-white border border-slate-200 rounded-md font-mono text-right"
-                    />
-                    <span className="text-slate-500">đ</span>
+                <div className="pt-2 border-t border-slate-200 space-y-1">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <label htmlFor="wizard-discount" className="text-slate-600">
+                      Chiết khấu / Giảm giá:
+                    </label>
+                    <div className="flex items-center gap-1">
+                      <input
+                        ref={setFieldRef('discount')}
+                        id="wizard-discount"
+                        type="text"
+                        inputMode="numeric"
+                        value={discountInput}
+                        aria-invalid={Boolean(fieldErrors.discount)}
+                        aria-describedby={
+                          fieldErrors.discount ? 'wizard-discount-error' : undefined
+                        }
+                        onChange={(e) => {
+                          const nextVal = e.target.value;
+                          setDiscountInput(nextVal);
+                          syncStep4ErrorsIfPresent({ discountInput: nextVal });
+                        }}
+                        className={`w-32 text-xs px-2 py-1 bg-white border rounded-md font-mono text-right focus:outline-hidden ${getInputBorderClass(
+                          'discount',
+                          'border-slate-200 focus:border-sky-500'
+                        )}`}
+                      />
+                      <span className="text-slate-500">đ</span>
+                    </div>
                   </div>
+                  {fieldErrors.discount && (
+                    <p
+                      id="wizard-discount-error"
+                      role="alert"
+                      className="text-[11px] font-semibold text-rose-600 text-right leading-snug"
+                    >
+                      {fieldErrors.discount}
+                    </p>
+                  )}
                 </div>
 
                 {/* Total Service Fee */}
                 <div className="flex items-center justify-between text-sm font-extrabold pt-2 border-t border-slate-300">
                   <span className="text-slate-900">TỔNG TIỀN DỊCH VỤ THUÊ:</span>
-                  <span className="font-mono text-blue-700 text-base">{formatVND(totalServiceFee)}</span>
+                  <span className="font-mono text-blue-700 text-base">
+                    {formatVND(totalServiceFee)}
+                  </span>
                 </div>
               </div>
 
               {/* Deposit Section (Explicitly separated!) */}
               <div className="p-4 bg-indigo-50/70 rounded-xl border border-indigo-200 space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <div>
-                    <span className="text-xs font-bold text-indigo-900 uppercase tracking-wider block">
-                      Tiền cọc đảm bảo hợp đồng (Bắt buộc)
-                    </span>
+                    <label
+                      htmlFor="wizard-deposit"
+                      className="text-xs font-bold text-indigo-900 uppercase tracking-wider block"
+                    >
+                      Tiền cọc đảm bảo hợp đồng (Bắt buộc) *
+                    </label>
                     <span className="text-[11px] text-indigo-700">
                       Khoản tiền cọc này được giữ độc lập, không tính vào doanh thu thuê xe.
                     </span>
                   </div>
-                  <span className="text-xs bg-indigo-200 text-indigo-900 font-bold px-2 py-0.5 rounded">
+                  <span className="text-xs bg-indigo-200 text-indigo-900 font-bold px-2 py-0.5 rounded shrink-0">
                     Tách riêng
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   <input
-                    type="number"
-                    step="500000"
-                    min="0"
-                    value={deposit}
-                    onChange={(e) => setDeposit(Number(e.target.value))}
-                    className="w-full sm:w-48 text-base font-extrabold font-mono px-3 py-1.5 bg-white border border-indigo-300 rounded-lg text-indigo-800"
+                    ref={setFieldRef('deposit')}
+                    id="wizard-deposit"
+                    type="text"
+                    inputMode="numeric"
+                    value={depositInput}
+                    aria-invalid={Boolean(fieldErrors.deposit)}
+                    aria-describedby={fieldErrors.deposit ? 'wizard-deposit-error' : undefined}
+                    onChange={(e) => {
+                      const nextVal = e.target.value;
+                      setDepositInput(nextVal);
+                      setDepositAutoVehicleType(null);
+                      syncStep4ErrorsIfPresent({ depositInput: nextVal });
+                    }}
+                    className={`w-full sm:w-48 text-base font-extrabold font-mono px-3 py-1.5 bg-white border rounded-lg text-indigo-800 focus:outline-hidden ${getInputBorderClass(
+                      'deposit',
+                      'border-indigo-300 focus:border-indigo-500'
+                    )}`}
                   />
                   <span className="text-xs text-indigo-900 font-semibold">
                     (Gợi ý: Ô tô 5.000.000 đ, Xe máy 1.000.000 đ)
                   </span>
                 </div>
+                {fieldErrors.deposit && (
+                  <p
+                    id="wizard-deposit-error"
+                    role="alert"
+                    className="text-[11px] font-semibold text-rose-600 leading-snug"
+                  >
+                    {fieldErrors.deposit}
+                  </p>
+                )}
               </div>
 
               {/* Initial Paid Amount */}
-              <div className="flex items-center justify-between text-xs bg-white p-3 rounded-lg border border-slate-200">
-                <span className="font-bold text-slate-700">Khách thanh toán trước tiền thuê:</span>
-                <input
-                  type="number"
-                  step="100000"
-                  min="0"
-                  value={initialAmountPaid}
-                  onChange={(e) => setInitialAmountPaid(Number(e.target.value))}
-                  className="w-36 text-xs px-2.5 py-1.5 border border-slate-200 rounded-md font-mono text-right"
-                />
+              <div className="bg-white p-3 rounded-lg border border-slate-200 space-y-1">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <label htmlFor="wizard-initial-paid" className="font-bold text-slate-700">
+                    Khách thanh toán trước tiền thuê:
+                  </label>
+                  <input
+                    ref={setFieldRef('initialAmountPaid')}
+                    id="wizard-initial-paid"
+                    type="text"
+                    inputMode="numeric"
+                    value={initialAmountPaidInput}
+                    aria-invalid={Boolean(fieldErrors.initialAmountPaid)}
+                    aria-describedby={
+                      fieldErrors.initialAmountPaid ? 'wizard-initialAmountPaid-error' : undefined
+                    }
+                    onChange={(e) => {
+                      const nextVal = e.target.value;
+                      setInitialAmountPaidInput(nextVal);
+                      syncStep4ErrorsIfPresent({ initialAmountPaidInput: nextVal });
+                    }}
+                    className={`w-36 text-xs px-2.5 py-1.5 border rounded-md font-mono text-right focus:outline-hidden ${getInputBorderClass(
+                      'initialAmountPaid',
+                      'border-slate-200 focus:border-sky-500'
+                    )}`}
+                  />
+                </div>
+                {fieldErrors.initialAmountPaid && (
+                  <p
+                    id="wizard-initialAmountPaid-error"
+                    role="alert"
+                    className="text-[11px] font-semibold text-rose-600 text-right leading-snug"
+                  >
+                    {fieldErrors.initialAmountPaid}
+                  </p>
+                )}
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Ghi chú hợp đồng</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Ghi chú hợp đồng
+                </label>
                 <input
                   type="text"
                   value={contractNote}
@@ -1000,15 +1720,21 @@ export const CreateContractWizard: React.FC = () => {
                   <div>
                     <span className="text-slate-400 block">Phương tiện:</span>
                     <strong className="text-slate-900 text-sm">{selectedVehicle?.name}</strong>
-                    <p className="font-mono text-slate-600 font-bold">{selectedVehicle?.plateNumber}</p>
+                    <p className="font-mono text-slate-600 font-bold">
+                      {selectedVehicle?.plateNumber}
+                    </p>
                   </div>
                   <div>
                     <span className="text-slate-400 block">Khách hàng:</span>
                     <strong className="text-slate-900 text-sm">
-                      {isNewCustomer ? custName : customers.find((c) => c.id === selectedCustomerId)?.fullName}
+                      {isNewCustomer
+                        ? custName
+                        : customers.find((c) => c.id === selectedCustomerId)?.fullName}
                     </strong>
                     <p className="text-slate-600 font-mono">
-                      {isNewCustomer ? custPhone : customers.find((c) => c.id === selectedCustomerId)?.phone}
+                      {isNewCustomer
+                        ? custPhone
+                        : customers.find((c) => c.id === selectedCustomerId)?.phone}
                     </p>
                   </div>
                 </div>
@@ -1032,21 +1758,27 @@ export const CreateContractWizard: React.FC = () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 pt-1">
                   <div className="p-2.5 rounded-lg bg-white border border-slate-200">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Tiền dịch vụ</span>
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                      Tiền dịch vụ
+                    </span>
                     <span className="text-base font-extrabold text-blue-700 font-mono">
                       {formatVND(totalServiceFee)}
                     </span>
                   </div>
                   <div className="p-2.5 rounded-lg bg-indigo-50 border border-indigo-200">
-                    <span className="text-[10px] uppercase font-bold text-indigo-700 block">Tiền cọc giữ</span>
+                    <span className="text-[10px] uppercase font-bold text-indigo-700 block">
+                      Tiền cọc giữ
+                    </span>
                     <span className="text-base font-extrabold text-indigo-800 font-mono">
-                      {formatVND(deposit)}
+                      {formatVND(depositValue)}
                     </span>
                   </div>
                   <div className="p-2.5 rounded-lg bg-white border border-slate-200">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Khách trả trước</span>
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                      Khách trả trước
+                    </span>
                     <span className="text-base font-extrabold text-emerald-700 font-mono">
-                      {formatVND(initialAmountPaid)}
+                      {formatVND(initialAmountPaidValue)}
                     </span>
                   </div>
                 </div>
@@ -1055,7 +1787,8 @@ export const CreateContractWizard: React.FC = () => {
               <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-xs text-emerald-900 flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span>
-                  Hợp đồng sau khi tạo sẽ chuyển sang trạng thái <strong>Đã xác nhận</strong> và xe sẽ được giữ chỗ sẵn sàng bàn giao cho khách.
+                  Hợp đồng sau khi tạo sẽ chuyển sang trạng thái <strong>Đã xác nhận</strong> và xe
+                  sẽ được giữ chỗ sẵn sàng bàn giao cho khách.
                 </span>
               </div>
             </div>
@@ -1069,7 +1802,7 @@ export const CreateContractWizard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setStep((s) => s - 1)}
-                className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 flex items-center gap-1.5"
+                className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Quay lại</span>
@@ -1081,7 +1814,7 @@ export const CreateContractWizard: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsCreateContractOpen(false)}
-              className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg"
+              className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
             >
               Hủy
             </button>
