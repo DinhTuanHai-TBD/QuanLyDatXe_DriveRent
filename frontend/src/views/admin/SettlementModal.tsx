@@ -57,9 +57,14 @@ export const SettlementModal: React.FC = () => {
   const unitRate = contract.rate;
   const actualRentalFee = actualUnitsBilled * unitRate;
 
-  // Existing surcharges + damage fee from return record
+  // Existing surcharges (deliveryFee + otherSurcharges counted once) + damage fee from return record
   const damageFee = contract.returnRecord?.damageFee || 0;
-  const surchargesTotal = contract.surcharges.reduce((sum, s) => sum + s.amount, 0);
+  const deliveryFee = contract.deliveryFee || 0;
+  const otherSurcharges =
+    contract.surcharges.length > 0
+      ? contract.surcharges.reduce((sum, s) => sum + s.amount, 0)
+      : contract.otherSurcharges || 0;
+  const surchargesTotal = deliveryFee + otherSurcharges;
   const discount = contract.discount || 0;
 
   // Service Fee = actualRentalFee + surchargesTotal + damageFee - discount

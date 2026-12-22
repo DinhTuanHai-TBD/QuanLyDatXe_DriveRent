@@ -181,6 +181,23 @@ using (var scope = app.Services.CreateScope())
     try
     {
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        // Bổ sung cột cho Supabase đã triển khai, giữ nguyên hợp đồng cũ.
+        if (context.Database.IsNpgsql())
+        {
+            await context.Database.ExecuteSqlRawAsync("""
+                DO $$
+                BEGIN
+                    IF (SELECT count(*) FROM information_schema.columns
+                        WHERE table_schema = 'public' AND table_name = 'rental_contracts'
+                        AND column_name IN ('pickup_location', 'return_location', 'delivery_fee')) < 3 THEN
+                        ALTER TABLE public.rental_contracts
+                            ADD COLUMN IF NOT EXISTS pickup_location varchar(500),
+                            ADD COLUMN IF NOT EXISTS return_location varchar(500),
+                            ADD COLUMN IF NOT EXISTS delivery_fee numeric(18,2) NOT NULL DEFAULT 0;
+                    END IF;
+                END $$;
+                """);
+        }
         await DbInitializer.SeedAsync(context);
     }
     catch (Exception ex)

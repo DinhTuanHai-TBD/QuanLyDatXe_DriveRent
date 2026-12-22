@@ -1,10 +1,50 @@
 import { formatVND } from '../../utils/formatters';
 
+export type WizardLocationType = 'store' | 'airport' | 'hotel' | 'other';
+
+export const MAX_LOCATION_LENGTH = 500;
+export const MAX_FEE_VND = 1_000_000_000;
+
+export function formatWizardLocationString(
+  type: WizardLocationType,
+  address: string,
+  storeAddress?: string
+): string {
+  const cleanAddr = address.trim();
+  switch (type) {
+    case 'store': {
+      const storeAddr = (storeAddress || '25 Lê Lợi, TP. Nha Trang').trim();
+      return storeAddr ? `Tại cửa hàng (${storeAddr})` : 'Tại cửa hàng';
+    }
+    case 'airport':
+      return 'Sân bay Cam Ranh';
+    case 'hotel':
+      return cleanAddr ? `Khách sạn / Nơi lưu trú: ${cleanAddr}` : 'Khách sạn / Nơi lưu trú';
+    case 'other':
+      return cleanAddr ? `Địa chỉ khác: ${cleanAddr}` : 'Địa chỉ khác';
+  }
+}
+
+export function locationRequiresAddress(type: WizardLocationType): boolean {
+  return type === 'hotel' || type === 'other';
+}
+
+export function parseStrictNonNegativeInt(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return 0;
+  if (!/^\d+$/.test(trimmed)) return null;
+  const n = Number(trimmed);
+  return Number.isSafeInteger(n) && n >= 0 ? n : null;
+}
+
 export type WizardFieldKey =
   | 'pickupDate'
   | 'pickupTime'
   | 'returnDate'
   | 'returnTime'
+  | 'pickupAddress'
+  | 'returnAddress'
+  | 'deliveryFee'
   | 'vehicle'
   | 'selectedCustomerId'
   | 'custName'
@@ -18,7 +58,16 @@ export type WizardFieldKey =
 export type WizardFieldErrors = Partial<Record<WizardFieldKey, string>>;
 
 export const STEP_FIELD_ORDER: Record<1 | 2 | 4, WizardFieldKey[]> = {
-  1: ['pickupDate', 'pickupTime', 'returnDate', 'returnTime', 'vehicle'],
+  1: [
+    'pickupDate',
+    'pickupTime',
+    'returnDate',
+    'returnTime',
+    'pickupAddress',
+    'returnAddress',
+    'deliveryFee',
+    'vehicle'
+  ],
   2: ['selectedCustomerId', 'custName', 'custPhone'],
   4: ['surchargeReason', 'surchargeAmount', 'discount', 'deposit', 'initialAmountPaid']
 };
@@ -89,6 +138,13 @@ export function validateStep1Fields(params: {
   pickupTime: string;
   returnDate: string;
   returnTime: string;
+  pickupLocationType: WizardLocationType;
+  pickupAddress: string;
+  sameReturnLocation: boolean;
+  returnLocationType: WizardLocationType;
+  returnAddress: string;
+  deliveryFeeInput: string;
+  storeAddress?: string;
   selectedVehicleId: string;
   checkVehicleAvailability: (
     vehicleId: string,
@@ -101,6 +157,13 @@ export function validateStep1Fields(params: {
     pickupTime,
     returnDate,
     returnTime,
+    pickupLocationType,
+    pickupAddress,
+    sameReturnLocation,
+    returnLocationType,
+    returnAddress,
+    deliveryFeeInput,
+    storeAddress,
     selectedVehicleId,
     checkVehicleAvailability
   } = params;
@@ -128,6 +191,48 @@ export function validateStep1Fields(params: {
       errors.returnDate = 'Ngày trả xe phải bằng hoặc sau ngày nhận xe.';
     } else {
       errors.returnTime = 'Giờ trả xe phải sau thời điểm nhận xe.';
+    }
+  }
+
+  // Kiểm tra địa chỉ nơi nhận khi chọn khách sạn/nơi lưu trú hoặc địa chỉ khác
+  if (locationRequiresAddress(pickupLocationType)) {
+    if (!pickupAddress.trim()) {
+      errors.pickupAddress =
+        pickupLocationType === 'hotel'
+          ? 'Vui lòng nhập tên khách sạn hoặc địa chỉ nơi lưu trú để nhận xe.'
+          : 'Vui lòng nhập địa chỉ nhận xe cụ thể.';
+    } else if (
+      formatWizardLocationString(pickupLocationType, pickupAddress, storeAddress).length >
+      MAX_LOCATION_LENGTH
+    ) {
+      errors.pickupAddress = `Địa điểm nhận xe không được vượt quá ${MAX_LOCATION_LENGTH} ký tự.`;
+    }
+  }
+
+  // Kiểm tra địa chỉ nơi trả khi chọn riêng và thuộc loại cần địa chỉ
+  if (!sameReturnLocation && locationRequiresAddress(returnLocationType)) {
+    if (!returnAddress.trim()) {
+      errors.returnAddress =
+        returnLocationType === 'hotel'
+          ? 'Vui lòng nhập tên khách sạn hoặc địa chỉ nơi lưu trú để trả xe.'
+          : 'Vui lòng nhập địa chỉ trả xe cụ thể.';
+    } else if (
+      formatWizardLocationString(returnLocationType, returnAddress, storeAddress).length >
+      MAX_LOCATION_LENGTH
+    ) {
+      errors.returnAddress = `Địa điểm trả xe không được vượt quá ${MAX_LOCATION_LENGTH} ký tự.`;
+    }
+  }
+
+  // Phí giao nhận tùy chọn khi có ít nhất 1 điểm ngoài cửa hàng (số nguyên VND 0..1 tỷ)
+  const hasOutsideStoreLocation =
+    pickupLocationType !== 'store' || (!sameReturnLocation && returnLocationType !== 'store');
+  if (hasOutsideStoreLocation) {
+    const parsedDelivery = parseStrictNonNegativeInt(deliveryFeeInput);
+    if (parsedDelivery === null) {
+      errors.deliveryFee = 'Phí giao nhận phải là số nguyên không âm (VND).';
+    } else if (parsedDelivery > MAX_FEE_VND) {
+      errors.deliveryFee = `Phí giao nhận không được vượt quá ${formatVND(MAX_FEE_VND)}.`;
     }
   }
 
@@ -294,6 +399,7 @@ export function validateStep4Fields(params: {
   depositInput: string;
   initialAmountPaidInput: string;
   baseRentalFee: number;
+  deliveryFee?: number;
   totalSurcharges: number;
 }): WizardFieldErrors {
   const {
@@ -304,6 +410,7 @@ export function validateStep4Fields(params: {
     depositInput,
     initialAmountPaidInput,
     baseRentalFee,
+    deliveryFee = 0,
     totalSurcharges
   } = params;
 
@@ -316,7 +423,11 @@ export function validateStep4Fields(params: {
     })
   };
 
-  const maxDiscount = Math.max(0, baseRentalFee + totalSurcharges);
+  if (totalSurcharges > MAX_FEE_VND) {
+    errors.surchargeAmount = `Tổng phụ phí khác không được vượt quá ${formatVND(MAX_FEE_VND)}.`;
+  }
+
+  const maxDiscount = Math.max(0, baseRentalFee + deliveryFee + totalSurcharges);
   const parsedDiscount = parseStrictFiniteNumber(discountInput);
   if (parsedDiscount === null) {
     errors.discount = 'Vui lòng nhập số tiền giảm giá hợp lệ (từ 0 đ trở lên).';

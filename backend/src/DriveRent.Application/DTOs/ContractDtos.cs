@@ -47,6 +47,18 @@ public class CreateContractRequest
     /// <summary>Số tiền khách hàng đã thanh toán trước (VNĐ)</summary>
     public decimal InitialAmountPaid { get; set; }
 
+    /// <summary>Địa điểm nhận xe kèm địa chỉ cụ thể nếu giao tận nơi.</summary>
+    public string? PickupLocation { get; set; }
+
+    /// <summary>Địa điểm trả xe đã xác định khi lập hợp đồng.</summary>
+    public string? ReturnLocation { get; set; }
+
+    /// <summary>Phí giao nhận hai chiều tính một lần, đơn vị đồng.</summary>
+    public decimal DeliveryFee { get; set; }
+
+    /// <summary>Tổng các phụ phí khác, chưa bao gồm giao nhận.</summary>
+    public decimal OtherSurcharges { get; set; }
+
     /// <summary>Ghi chú của hợp đồng</summary>
     public string? Note { get; set; }
 }

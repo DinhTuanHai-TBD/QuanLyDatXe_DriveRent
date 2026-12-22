@@ -144,11 +144,31 @@ export const PrintContractModal: React.FC = () => {
                 - <strong>Thời gian trả xe dự kiến:</strong> {formatDateTime(contract.endDate)}
               </p>
               <p>
+                - <strong>Nơi nhận xe:</strong> {contract.pickupLocation || 'Chưa cập nhật'}
+              </p>
+              <p>
+                - <strong>Nơi trả xe:</strong> {contract.returnLocation || 'Chưa cập nhật'}
+              </p>
+              <p>
                 - <strong>Gói tính cước:</strong> Tính {getPricingTypeLabel(contract.pricingType).toLowerCase()} · Số lượng: <strong>{contract.units} {getPricingUnitLabel(contract.pricingType)}</strong>
               </p>
               <p>
                 - <strong>Đơn giá:</strong> {formatVND(contract.rate)} / {getPricingUnitLabel(contract.pricingType)}
               </p>
+              <p>
+                - <strong>Phí giao nhận xe:</strong> <span className="font-mono font-semibold text-slate-900">{formatVND(contract.deliveryFee || 0)}</span>
+              </p>
+              {(() => {
+                const otherFee =
+                  contract.surcharges.length > 0
+                    ? contract.surcharges.reduce((sum, s) => sum + s.amount, 0)
+                    : contract.otherSurcharges || 0;
+                return otherFee > 0 ? (
+                  <p>
+                    - <strong>Phụ phí khác:</strong> <span className="font-mono font-semibold text-slate-900">{formatVND(otherFee)}</span>
+                  </p>
+                ) : null;
+              })()}
               <p>
                 - <strong>Tiền thuê dịch vụ:</strong> <span className="font-mono font-bold text-slate-900">{formatVND(contract.totalServiceFee)}</span>
               </p>

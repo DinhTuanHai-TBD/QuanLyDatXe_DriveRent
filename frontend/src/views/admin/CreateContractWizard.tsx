@@ -17,7 +17,8 @@ import {
   AlertCircle,
   Upload,
   Image as ImageIcon,
-  Info
+  Info,
+  MapPin
 } from 'lucide-react';
 import {
   formatVND,
@@ -35,9 +36,13 @@ import {
 import {
   WizardFieldKey,
   WizardFieldErrors,
+  WizardLocationType,
   DEFAULT_SURCHARGE_AMOUNT_INPUT,
   parseLocalDateTime,
   parseStrictFiniteNumber,
+  parseStrictNonNegativeInt,
+  formatWizardLocationString,
+  locationRequiresAddress,
   matchesCustomerOption,
   normalizeSearchName,
   validateStep1Fields,
@@ -46,6 +51,13 @@ import {
   validateStep4Fields,
   getFirstErrorField
 } from './createContractValidation';
+
+const LOCATION_TYPE_OPTIONS: Array<{ value: WizardLocationType; label: string }> = [
+  { value: 'store', label: 'Tại cửa hàng' },
+  { value: 'airport', label: 'Sân bay Cam Ranh' },
+  { value: 'hotel', label: 'Khách sạn / Nơi lưu trú' },
+  { value: 'other', label: 'Địa chỉ khác' }
+];
 
 type WizardPricingType = 'daily' | 'monthly';
 
@@ -115,10 +127,10 @@ export const CreateContractWizard: React.FC = () => {
     isCreateContractOpen,
     setIsCreateContractOpen,
     vehicles,
-    addCustomer,
+    settings,
+    addCustomerAsync,
     createContract,
-    checkVehicleAvailability,
-    showToast
+    checkVehicleAvailability
   } = useApp();
 
   const getDefaultDateTimeParts = () => {
@@ -143,6 +155,13 @@ export const CreateContractWizard: React.FC = () => {
   const [pickupTime, setPickupTime] = useState<string>(() => getDefaultDateTimeParts().pickupTime);
   const [returnDate, setReturnDate] = useState<string>(() => getDefaultDateTimeParts().returnDate);
   const [returnTime, setReturnTime] = useState<string>(() => getDefaultDateTimeParts().returnTime);
+  const [pickupLocationType, setPickupLocationType] = useState<WizardLocationType>('store');
+  const [pickupAddress, setPickupAddress] = useState<string>('');
+  const [sameReturnLocation, setSameReturnLocation] = useState<boolean>(true);
+  const [returnLocationType, setReturnLocationType] = useState<WizardLocationType>('store');
+  const [returnAddress, setReturnAddress] = useState<string>('');
+  const [deliveryFeeInput, setDeliveryFeeInput] = useState<string>('0');
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   // Step 2: Customer (Combobox tìm kiếm khách từ DB qua /api/customers/options & /api/customers/{id})
   const [isNewCustomer, setIsNewCustomer] = useState<boolean>(false);
@@ -488,6 +507,26 @@ export const CreateContractWizard: React.FC = () => {
   const unitRate = selectedVehicle ? getVehicleRateForPackage(selectedVehicle, pricingType) : 0;
 
   const baseRentalFee = units * unitRate;
+  const hasOutsideStoreLocation =
+    pickupLocationType !== 'store' || (!sameReturnLocation && returnLocationType !== 'store');
+  const parsedDeliveryFeeForPreview = hasOutsideStoreLocation
+    ? parseStrictNonNegativeInt(deliveryFeeInput)
+    : 0;
+  const deliveryFeeValue =
+    hasOutsideStoreLocation &&
+    parsedDeliveryFeeForPreview !== null &&
+    parsedDeliveryFeeForPreview >= 0
+      ? parsedDeliveryFeeForPreview
+      : 0;
+  const formattedPickupLocation = formatWizardLocationString(
+    pickupLocationType,
+    pickupAddress,
+    settings.address
+  );
+  const formattedReturnLocation = sameReturnLocation
+    ? formattedPickupLocation
+    : formatWizardLocationString(returnLocationType, returnAddress, settings.address);
+
   const totalSurcharges = surcharges.reduce((sum, s) => sum + s.amount, 0);
   const parsedDiscountForPreview = parseStrictFiniteNumber(discountInput);
   const discountValue =
@@ -500,7 +539,10 @@ export const CreateContractWizard: React.FC = () => {
   const parsedPaidForPreview = parseStrictFiniteNumber(initialAmountPaidInput);
   const initialAmountPaidValue =
     parsedPaidForPreview !== null && parsedPaidForPreview >= 0 ? parsedPaidForPreview : 0;
-  const totalServiceFee = Math.max(0, baseRentalFee + totalSurcharges - discountValue);
+  const totalServiceFee = Math.max(
+    0,
+    baseRentalFee + deliveryFeeValue + totalSurcharges - discountValue
+  );
 
   // Kiểm tra nút chọn nhanh nào đang khớp chính xác khoảng thời gian hiện tại
   const activeQuickCount = (() => {
@@ -518,15 +560,30 @@ export const CreateContractWizard: React.FC = () => {
     return null;
   })();
 
-  // Cập nhật lại lỗi Step 1 khi người dùng chỉnh ngày/giờ/xe (chỉ xóa lỗi đã sửa đúng, không cuộn trang)
+  // Cập nhật lại lỗi Step 1 khi người dùng chỉnh ngày/giờ/địa điểm/phí/xe (chỉ xóa lỗi đã sửa đúng, không cuộn trang)
   const syncStep1ErrorsIfPresent = (next: {
     pickupDate?: string;
     pickupTime?: string;
     returnDate?: string;
     returnTime?: string;
+    pickupLocationType?: WizardLocationType;
+    pickupAddress?: string;
+    sameReturnLocation?: boolean;
+    returnLocationType?: WizardLocationType;
+    returnAddress?: string;
+    deliveryFeeInput?: string;
     selectedVehicleId?: string;
   }) => {
-    const keys: WizardFieldKey[] = ['pickupDate', 'pickupTime', 'returnDate', 'returnTime', 'vehicle'];
+    const keys: WizardFieldKey[] = [
+      'pickupDate',
+      'pickupTime',
+      'returnDate',
+      'returnTime',
+      'pickupAddress',
+      'returnAddress',
+      'deliveryFee',
+      'vehicle'
+    ];
     if (!keys.some((k) => fieldErrors[k])) return;
 
     const latest = validateStep1Fields({
@@ -534,6 +591,13 @@ export const CreateContractWizard: React.FC = () => {
       pickupTime: next.pickupTime ?? pickupTime,
       returnDate: next.returnDate ?? returnDate,
       returnTime: next.returnTime ?? returnTime,
+      pickupLocationType: next.pickupLocationType ?? pickupLocationType,
+      pickupAddress: next.pickupAddress ?? pickupAddress,
+      sameReturnLocation: next.sameReturnLocation ?? sameReturnLocation,
+      returnLocationType: next.returnLocationType ?? returnLocationType,
+      returnAddress: next.returnAddress ?? returnAddress,
+      deliveryFeeInput: next.deliveryFeeInput ?? deliveryFeeInput,
+      storeAddress: settings.address,
       selectedVehicleId: next.selectedVehicleId ?? selectedVehicleId,
       checkVehicleAvailability
     });
@@ -734,6 +798,7 @@ export const CreateContractWizard: React.FC = () => {
       depositInput: next.depositInput ?? depositInput,
       initialAmountPaidInput: next.initialAmountPaidInput ?? initialAmountPaidInput,
       baseRentalFee,
+      deliveryFee: deliveryFeeValue,
       totalSurcharges: next.totalSurcharges ?? totalSurcharges
     });
 
@@ -775,6 +840,64 @@ export const CreateContractWizard: React.FC = () => {
     });
   };
 
+  // Handlers for location & delivery fee in Step 1
+  const handleSelectPickupLocationType = (nextType: WizardLocationType) => {
+    setPickupLocationType(nextType);
+    const nextOutside = nextType !== 'store' || (!sameReturnLocation && returnLocationType !== 'store');
+    const nextDeliveryFeeInput = nextOutside ? deliveryFeeInput : '0';
+    if (!nextOutside) {
+      setDeliveryFeeInput('0');
+    }
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      if (!locationRequiresAddress(nextType)) delete next.pickupAddress;
+      if (!nextOutside) delete next.deliveryFee;
+      return next;
+    });
+    syncStep1ErrorsIfPresent({
+      pickupLocationType: nextType,
+      deliveryFeeInput: nextDeliveryFeeInput
+    });
+  };
+
+  const handleToggleSameReturnLocation = (checked: boolean) => {
+    setSameReturnLocation(checked);
+    const nextOutside = pickupLocationType !== 'store' || (!checked && returnLocationType !== 'store');
+    const nextDeliveryFeeInput = nextOutside ? deliveryFeeInput : '0';
+    if (!nextOutside) {
+      setDeliveryFeeInput('0');
+    }
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      if (checked) delete next.returnAddress;
+      if (!nextOutside) delete next.deliveryFee;
+      return next;
+    });
+    syncStep1ErrorsIfPresent({
+      sameReturnLocation: checked,
+      deliveryFeeInput: nextDeliveryFeeInput
+    });
+  };
+
+  const handleSelectReturnLocationType = (nextType: WizardLocationType) => {
+    setReturnLocationType(nextType);
+    const nextOutside = pickupLocationType !== 'store' || (!sameReturnLocation && nextType !== 'store');
+    const nextDeliveryFeeInput = nextOutside ? deliveryFeeInput : '0';
+    if (!nextOutside) {
+      setDeliveryFeeInput('0');
+    }
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      if (!locationRequiresAddress(nextType)) delete next.returnAddress;
+      if (!nextOutside) delete next.deliveryFee;
+      return next;
+    });
+    syncStep1ErrorsIfPresent({
+      returnLocationType: nextType,
+      deliveryFeeInput: nextDeliveryFeeInput
+    });
+  };
+
   // Handlers for step navigation
   const handleNextStep1 = () => {
     const errors = validateStep1Fields({
@@ -782,6 +905,13 @@ export const CreateContractWizard: React.FC = () => {
       pickupTime,
       returnDate,
       returnTime,
+      pickupLocationType,
+      pickupAddress,
+      sameReturnLocation,
+      returnLocationType,
+      returnAddress,
+      deliveryFeeInput,
+      storeAddress: settings.address,
       selectedVehicleId,
       checkVehicleAvailability
     });
@@ -794,6 +924,9 @@ export const CreateContractWizard: React.FC = () => {
         pickupTime: errors.pickupTime,
         returnDate: errors.returnDate,
         returnTime: errors.returnTime,
+        pickupAddress: errors.pickupAddress,
+        returnAddress: errors.returnAddress,
+        deliveryFee: errors.deliveryFee,
         vehicle: errors.vehicle
       }));
       requestFocusField(1, firstErr);
@@ -806,6 +939,9 @@ export const CreateContractWizard: React.FC = () => {
       delete next.pickupTime;
       delete next.returnDate;
       delete next.returnTime;
+      delete next.pickupAddress;
+      delete next.returnAddress;
+      delete next.deliveryFee;
       delete next.vehicle;
       return next;
     });
@@ -869,6 +1005,7 @@ export const CreateContractWizard: React.FC = () => {
       depositInput,
       initialAmountPaidInput,
       baseRentalFee,
+      deliveryFee: deliveryFeeValue,
       totalSurcharges
     });
 
@@ -951,13 +1088,22 @@ export const CreateContractWizard: React.FC = () => {
     syncStep4ErrorsIfPresent({ totalSurcharges: nextTotalSurcharges });
   };
 
-  const handleConfirmCreateContract = () => {
+  const handleConfirmCreateContract = async () => {
+    if (isSubmitting) return;
+
     // Kiểm tra lại toàn bộ các bước 1, 2, 4 trước khi thực hiện bất kỳ side effect nào (addCustomer / createContract)
     const step1Errors = validateStep1Fields({
       pickupDate,
       pickupTime,
       returnDate,
       returnTime,
+      pickupLocationType,
+      pickupAddress,
+      sameReturnLocation,
+      returnLocationType,
+      returnAddress,
+      deliveryFeeInput,
+      storeAddress: settings.address,
       selectedVehicleId,
       checkVehicleAvailability
     });
@@ -976,6 +1122,7 @@ export const CreateContractWizard: React.FC = () => {
       depositInput,
       initialAmountPaidInput,
       baseRentalFee,
+      deliveryFee: deliveryFeeValue,
       totalSurcharges
     });
 
@@ -1005,72 +1152,94 @@ export const CreateContractWizard: React.FC = () => {
     const finalDiscount = parseStrictFiniteNumber(discountInput) ?? 0;
     const finalDeposit = parseStrictFiniteNumber(depositInput) ?? 0;
     const finalPaid = parseStrictFiniteNumber(initialAmountPaidInput) ?? 0;
+    const finalDeliveryFee = hasOutsideStoreLocation
+      ? parseStrictNonNegativeInt(deliveryFeeInput) ?? 0
+      : 0;
 
-    let finalCustId = selectedCustomerId;
-    if (isNewCustomer) {
-      const created = addCustomer({
-        fullName: custName.trim(),
-        phone: custPhone.trim(),
-        identityNumber: custIdNumber.trim() || 'Chưa cập nhật',
-        driverLicense: custLicense.trim() || 'Chưa cập nhật',
-        address: custAddress.trim(),
-        city: 'Nha Trang',
-        notes: documentNotes
+    setIsSubmitting(true);
+    try {
+      let finalCustId = selectedCustomerId;
+      if (isNewCustomer) {
+        const created = await addCustomerAsync({
+          fullName: custName.trim(),
+          phone: custPhone.trim(),
+          identityNumber: custIdNumber.trim() || 'Chưa cập nhật',
+          driverLicense: custLicense.trim() || 'Chưa cập nhật',
+          address: custAddress.trim(),
+          city: 'Nha Trang',
+          notes: documentNotes
+        });
+        if (!created) {
+          return;
+        }
+        finalCustId = created.id;
+      }
+
+      const createdContract = await createContract({
+        vehicleId: selectedVehicleId,
+        customerId: finalCustId,
+        pricingType,
+        status: 'confirmed',
+        startDate: startIsoUtc,
+        endDate: endIsoUtc,
+        pickupLocation: formattedPickupLocation,
+        returnLocation: formattedReturnLocation,
+        rate: unitRate,
+        units,
+        baseRentalFee,
+        deliveryFee: finalDeliveryFee,
+        otherSurcharges: totalSurcharges,
+        surchargesTotal: finalDeliveryFee + totalSurcharges,
+        deposit: finalDeposit,
+        discount: finalDiscount,
+        surcharges,
+        totalServiceFee: Math.max(0, baseRentalFee + finalDeliveryFee + totalSurcharges - finalDiscount),
+        amountPaid: finalPaid,
+        note: contractNote
       });
-      finalCustId = created.id;
-    }
 
-    const createdContract = createContract({
-      vehicleId: selectedVehicleId,
-      customerId: finalCustId,
-      pricingType,
-      status: 'confirmed',
-      startDate: startIsoUtc,
-      endDate: endIsoUtc,
-      rate: unitRate,
-      units,
-      baseRentalFee,
-      deposit: finalDeposit,
-      discount: finalDiscount,
-      surcharges,
-      totalServiceFee: Math.max(0, baseRentalFee + totalSurcharges - finalDiscount),
-      amountPaid: finalPaid,
-      note: contractNote
-    });
-
-    if (createdContract) {
-      setIsCreateContractOpen(false);
-      // Reset form
-      setStep(1);
-      const defaults = getDefaultDateTimeParts();
-      setSelectedVehicleId('');
-      setSelectedCustomerId('');
-      setSelectedCustomerOption(null);
-      setSelectedCustomerDetail(null);
-      setCustomerDetailState('idle');
-      setCustomerDetailError('');
-      setCustomerSearchInput('');
-      setCustomerSearchResults([]);
-      setCustomerOptionsState('idle');
-      setCustomerOptionsError('');
-      setCustomerNotFoundMessage('');
-      setIsCustomerDropdownOpen(false);
-      setPricingType('daily');
-      setPickupDate(defaults.pickupDate);
-      setPickupTime(defaults.pickupTime);
-      setReturnDate(defaults.returnDate);
-      setReturnTime(defaults.returnTime);
-      setDepositInput('');
-      setDepositAutoVehicleType(null);
-      setDiscountInput('0');
-      setSurcharges([]);
-      setSurchargeReason('');
-      setSurchargeAmountInput(DEFAULT_SURCHARGE_AMOUNT_INPUT);
-      setSurchargeAmountTouched(false);
-      setInitialAmountPaidInput('0');
-      setContractNote('');
-      setFieldErrors({});
-      setFocusRequest(null);
+      if (createdContract) {
+        setIsCreateContractOpen(false);
+        // Reset form
+        setStep(1);
+        const defaults = getDefaultDateTimeParts();
+        setSelectedVehicleId('');
+        setSelectedCustomerId('');
+        setSelectedCustomerOption(null);
+        setSelectedCustomerDetail(null);
+        setCustomerDetailState('idle');
+        setCustomerDetailError('');
+        setCustomerSearchInput('');
+        setCustomerSearchResults([]);
+        setCustomerOptionsState('idle');
+        setCustomerOptionsError('');
+        setCustomerNotFoundMessage('');
+        setIsCustomerDropdownOpen(false);
+        setPricingType('daily');
+        setPickupDate(defaults.pickupDate);
+        setPickupTime(defaults.pickupTime);
+        setReturnDate(defaults.returnDate);
+        setReturnTime(defaults.returnTime);
+        setPickupLocationType('store');
+        setPickupAddress('');
+        setSameReturnLocation(true);
+        setReturnLocationType('store');
+        setReturnAddress('');
+        setDeliveryFeeInput('0');
+        setDepositInput('');
+        setDepositAutoVehicleType(null);
+        setDiscountInput('0');
+        setSurcharges([]);
+        setSurchargeReason('');
+        setSurchargeAmountInput(DEFAULT_SURCHARGE_AMOUNT_INPUT);
+        setSurchargeAmountTouched(false);
+        setInitialAmountPaidInput('0');
+        setContractNote('');
+        setFieldErrors({});
+        setFocusRequest(null);
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -1450,6 +1619,234 @@ export const CreateContractWizard: React.FC = () => {
                     Mỗi tháng 30 ngày, phần lẻ tính thêm một tháng.
                   </span>
                 )}
+              </div>
+
+              {/* 4. Nơi nhận xe, nơi trả xe & Phí giao nhận */}
+              <div className="bg-slate-50 p-3.5 sm:p-4 rounded-xl border border-slate-200 space-y-3">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                  <MapPin className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                  <span>Nơi nhận, nơi trả xe &amp; Phí giao nhận</span>
+                </div>
+
+                {/* Nơi nhận xe */}
+                <div className="space-y-2">
+                  <span className="block text-[11px] font-bold text-slate-700">
+                    Nơi nhận xe *
+                  </span>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    {LOCATION_TYPE_OPTIONS.map((opt) => {
+                      const active = pickupLocationType === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => handleSelectPickupLocationType(opt.value)}
+                          aria-pressed={active}
+                          className={`px-2.5 py-2 rounded-lg text-xs font-semibold border transition-colors text-left sm:text-center cursor-pointer ${
+                            active
+                              ? 'bg-sky-700 text-white border-sky-700 shadow-2xs'
+                              : 'bg-white text-slate-700 border-slate-200 hover:border-sky-300 hover:text-sky-700'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {locationRequiresAddress(pickupLocationType) && (
+                    <div>
+                      <label
+                        htmlFor="wizard-pickup-address"
+                        className="block text-[11px] font-semibold text-slate-600 mb-1"
+                      >
+                        {pickupLocationType === 'hotel'
+                          ? 'Tên khách sạn / địa chỉ nơi lưu trú nhận xe *'
+                          : 'Địa chỉ nhận xe cụ thể *'}
+                      </label>
+                      <input
+                        ref={setFieldRef('pickupAddress')}
+                        id="wizard-pickup-address"
+                        type="text"
+                        value={pickupAddress}
+                        aria-invalid={Boolean(fieldErrors.pickupAddress)}
+                        aria-describedby={
+                          fieldErrors.pickupAddress ? 'wizard-pickupAddress-error' : undefined
+                        }
+                        onChange={(e) => {
+                          const nextVal = e.target.value;
+                          setPickupAddress(nextVal);
+                          syncStep1ErrorsIfPresent({ pickupAddress: nextVal });
+                        }}
+                        placeholder={
+                          pickupLocationType === 'hotel'
+                            ? 'VD: Khách sạn Sheraton, 28 Trần Phú, Nha Trang'
+                            : 'VD: Ga Nha Trang / 12 Nguyễn Thị Minh Khai...'
+                        }
+                        className={`w-full text-xs px-3 py-2 bg-white border rounded-lg focus:outline-hidden ${getInputBorderClass(
+                          'pickupAddress',
+                          'border-slate-200 focus:border-sky-500'
+                        )}`}
+                      />
+                      {fieldErrors.pickupAddress && (
+                        <p
+                          id="wizard-pickupAddress-error"
+                          role="alert"
+                          className="text-[11px] font-semibold text-rose-600 mt-1 leading-snug"
+                        >
+                          {fieldErrors.pickupAddress}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Nơi trả xe */}
+                <div className="pt-2 border-t border-slate-200/80 space-y-2">
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                    <input
+                      id="wizard-same-return-location"
+                      type="checkbox"
+                      checked={sameReturnLocation}
+                      onChange={(e) => handleToggleSameReturnLocation(e.target.checked)}
+                      className="w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500 cursor-pointer"
+                    />
+                    <span>Nơi trả xe giống nơi nhận</span>
+                  </label>
+
+                  {!sameReturnLocation && (
+                    <div className="space-y-2 pt-1">
+                      <span className="block text-[11px] font-bold text-slate-700">
+                        Nơi trả xe *
+                      </span>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                        {LOCATION_TYPE_OPTIONS.map((opt) => {
+                          const active = returnLocationType === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => handleSelectReturnLocationType(opt.value)}
+                              aria-pressed={active}
+                              className={`px-2.5 py-2 rounded-lg text-xs font-semibold border transition-colors text-left sm:text-center cursor-pointer ${
+                                active
+                                  ? 'bg-sky-700 text-white border-sky-700 shadow-2xs'
+                                  : 'bg-white text-slate-700 border-slate-200 hover:border-sky-300 hover:text-sky-700'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {locationRequiresAddress(returnLocationType) && (
+                        <div>
+                          <label
+                            htmlFor="wizard-return-address"
+                            className="block text-[11px] font-semibold text-slate-600 mb-1"
+                          >
+                            {returnLocationType === 'hotel'
+                              ? 'Tên khách sạn / địa chỉ nơi lưu trú trả xe *'
+                              : 'Địa chỉ trả xe cụ thể *'}
+                          </label>
+                          <input
+                            ref={setFieldRef('returnAddress')}
+                            id="wizard-return-address"
+                            type="text"
+                            value={returnAddress}
+                            aria-invalid={Boolean(fieldErrors.returnAddress)}
+                            aria-describedby={
+                              fieldErrors.returnAddress ? 'wizard-returnAddress-error' : undefined
+                            }
+                            onChange={(e) => {
+                              const nextVal = e.target.value;
+                              setReturnAddress(nextVal);
+                              syncStep1ErrorsIfPresent({ returnAddress: nextVal });
+                            }}
+                            placeholder={
+                              returnLocationType === 'hotel'
+                                ? 'VD: Khách sạn InterContinental, 32-34 Trần Phú'
+                                : 'VD: Sân bay / địa chỉ hẹn trả xe...'
+                            }
+                            className={`w-full text-xs px-3 py-2 bg-white border rounded-lg focus:outline-hidden ${getInputBorderClass(
+                              'returnAddress',
+                              'border-slate-200 focus:border-sky-500'
+                            )}`}
+                          />
+                          {fieldErrors.returnAddress && (
+                            <p
+                              id="wizard-returnAddress-error"
+                              role="alert"
+                              className="text-[11px] font-semibold text-rose-600 mt-1 leading-snug"
+                            >
+                              {fieldErrors.returnAddress}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Phí giao nhận xe */}
+                <div className="pt-2 border-t border-slate-200/80">
+                  {hasOutsideStoreLocation ? (
+                    <div className="space-y-1">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                          <label
+                            htmlFor="wizard-delivery-fee"
+                            className="block text-xs font-bold text-slate-700"
+                          >
+                            Phí giao nhận xe (tùy chọn)
+                          </label>
+                          <span className="text-[11px] text-slate-500">
+                            Nhập 0 hoặc để trống nếu miễn phí giao nhận.
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            ref={setFieldRef('deliveryFee')}
+                            id="wizard-delivery-fee"
+                            type="text"
+                            inputMode="numeric"
+                            value={deliveryFeeInput}
+                            aria-invalid={Boolean(fieldErrors.deliveryFee)}
+                            aria-describedby={
+                              fieldErrors.deliveryFee ? 'wizard-deliveryFee-error' : undefined
+                            }
+                            onChange={(e) => {
+                              const nextVal = e.target.value;
+                              setDeliveryFeeInput(nextVal);
+                              syncStep1ErrorsIfPresent({ deliveryFeeInput: nextVal });
+                            }}
+                            placeholder="0"
+                            className={`w-36 text-xs px-2.5 py-1.5 bg-white border rounded-lg font-mono text-right focus:outline-hidden ${getInputBorderClass(
+                              'deliveryFee',
+                              'border-slate-200 focus:border-sky-500'
+                            )}`}
+                          />
+                          <span className="text-xs text-slate-500 font-semibold">đ</span>
+                        </div>
+                      </div>
+                      {fieldErrors.deliveryFee && (
+                        <p
+                          id="wizard-deliveryFee-error"
+                          role="alert"
+                          className="text-[11px] font-semibold text-rose-600 sm:text-right leading-snug"
+                        >
+                          {fieldErrors.deliveryFee}
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between text-xs text-slate-600">
+                      <span>Phí giao nhận (nhận &amp; trả tại cửa hàng):</span>
+                      <span className="font-mono font-bold text-emerald-700">0 đ (Miễn phí)</span>
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Vehicle Selection List (focusable group with inline error) */}
@@ -2143,6 +2540,16 @@ export const CreateContractWizard: React.FC = () => {
                   </span>
                 </div>
 
+                {/* Phí giao nhận xe (tính tách riêng đúng 1 lần) */}
+                {(deliveryFeeValue > 0 || hasOutsideStoreLocation) && (
+                  <div className="flex items-center justify-between text-xs text-slate-700">
+                    <span>Phí giao nhận xe:</span>
+                    <span className="font-mono font-semibold text-slate-900">
+                      {deliveryFeeValue > 0 ? `+${formatVND(deliveryFeeValue)}` : '0 đ'}
+                    </span>
+                  </div>
+                )}
+
                 {/* Surcharges list */}
                 {surcharges.map((s) => (
                   <div
@@ -2443,9 +2850,26 @@ export const CreateContractWizard: React.FC = () => {
                     <strong className="text-slate-800">{formatDateTime(endIsoUtc)}</strong>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Gói & Thời lượng:</span>
+                    <span className="text-slate-400 block">Gói &amp; Thời lượng:</span>
                     <strong className="text-sky-700">
                       {getPricingTypeLabel(pricingType)} · {durationText}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pb-3 border-b border-slate-200">
+                  <div>
+                    <span className="text-slate-400 block">Nơi nhận xe:</span>
+                    <strong className="text-slate-800 break-words">{formattedPickupLocation}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block">Nơi trả xe:</span>
+                    <strong className="text-slate-800 break-words">{formattedReturnLocation}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block">Phí giao nhận xe:</span>
+                    <strong className="font-mono text-slate-900">
+                      {formatVND(deliveryFeeValue)}
                     </strong>
                   </div>
                 </div>
@@ -2559,11 +2983,16 @@ export const CreateContractWizard: React.FC = () => {
             {step === 5 && (
               <button
                 type="button"
-                onClick={handleConfirmCreateContract}
-                className="px-6 py-2.5 text-xs font-bold text-white bg-orange-500 hover:bg-orange-600 active:bg-orange-700 rounded-xl shadow-sm shadow-orange-500/25 flex items-center gap-1.5 transition-all cursor-pointer"
+                disabled={isSubmitting}
+                onClick={() => void handleConfirmCreateContract()}
+                className="px-6 py-2.5 text-xs font-bold text-white bg-orange-500 hover:bg-orange-600 active:bg-orange-700 disabled:opacity-60 disabled:cursor-not-allowed rounded-xl shadow-sm shadow-orange-500/25 flex items-center gap-1.5 transition-all cursor-pointer"
               >
-                <Check className="w-4 h-4" />
-                <span>Hoàn tất & Ký hợp đồng</span>
+                {isSubmitting ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Check className="w-4 h-4" />
+                )}
+                <span>{isSubmitting ? 'Đang lưu hợp đồng...' : 'Hoàn tất & Ký hợp đồng'}</span>
               </button>
             )}
           </div>

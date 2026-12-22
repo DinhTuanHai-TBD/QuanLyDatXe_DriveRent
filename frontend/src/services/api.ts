@@ -282,6 +282,20 @@ export function mapBackendContract(bc: any): RentalContract {
     Cancelled: 'cancelled'
   };
 
+  const deliveryFee = Math.max(0, Number(bc.deliveryFee || 0));
+  const rawSurchargesTotal =
+    bc.surchargesTotal !== undefined && bc.surchargesTotal !== null
+      ? Math.max(0, Number(bc.surchargesTotal || 0))
+      : undefined;
+  const otherSurcharges =
+    bc.otherSurcharges !== undefined && bc.otherSurcharges !== null
+      ? Math.max(0, Number(bc.otherSurcharges || 0))
+      : rawSurchargesTotal !== undefined
+        ? Math.max(0, rawSurchargesTotal - deliveryFee)
+        : 0;
+  const surchargesTotal =
+    rawSurchargesTotal !== undefined ? rawSurchargesTotal : deliveryFee + otherSurcharges;
+
   return {
     id: bc.id,
     vehicleId: bc.vehicleId,
@@ -290,9 +304,14 @@ export function mapBackendContract(bc: any): RentalContract {
     status: statusMap[bc.status] || 'confirmed',
     startDate: bc.startDate ? new Date(bc.startDate).toISOString() : '',
     endDate: bc.endDate ? new Date(bc.endDate).toISOString() : '',
+    pickupLocation: typeof bc.pickupLocation === 'string' ? bc.pickupLocation : '',
+    returnLocation: typeof bc.returnLocation === 'string' ? bc.returnLocation : '',
     rate: Number(bc.rate || 0),
     units: Number(bc.units || 1),
     baseRentalFee: Number(bc.baseRentalFee || 0),
+    deliveryFee,
+    otherSurcharges,
+    surchargesTotal,
     deposit: Number(bc.deposit || 0),
     discount: Number(bc.discount || 0),
     surcharges: [],
@@ -308,22 +327,42 @@ export function mapBackendContract(bc: any): RentalContract {
 }
 
 export async function fetchContractsFromApi(): Promise<RentalContract[]> {
-  const res = await fetch(`${API_BASE_URL}/contracts`);
+  const token = getAuthToken();
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  const res = await fetch(`${API_BASE_URL}/contracts`, { headers });
   if (!res.ok) throw new Error('Failed to fetch contracts');
   const data = await res.json();
   return data.map(mapBackendContract);
 }
 
 export async function createContractApi(contract: any): Promise<RentalContract> {
+  const deliveryFee = Math.max(0, Math.round(Number(contract.deliveryFee || 0)));
+  const otherFromItems = Array.isArray(contract.surcharges)
+    ? contract.surcharges.reduce((sum: number, s: { amount?: number }) => sum + Number(s?.amount || 0), 0)
+    : 0;
+  const otherSurcharges = Math.max(
+    0,
+    Math.round(
+      contract.otherSurcharges !== undefined ? Number(contract.otherSurcharges) : otherFromItems
+    )
+  );
+
   const body = {
     vehicleId: contract.vehicleId,
     customerId: contract.customerId,
     pricingType: toBackendPricingType(contract.pricingType),
     startDate: new Date(contract.startDate).toISOString(),
     endDate: new Date(contract.endDate).toISOString(),
+    pickupLocation: typeof contract.pickupLocation === 'string' ? contract.pickupLocation.trim() : '',
+    returnLocation: typeof contract.returnLocation === 'string' ? contract.returnLocation.trim() : '',
+    deliveryFee,
+    otherSurcharges,
     deposit: contract.deposit,
     discount: contract.discount || 0,
-    amountPaid: contract.amountPaid || 0,
+    initialAmountPaid: contract.amountPaid || 0,
     note: contract.note || ''
   };
 
@@ -338,7 +377,16 @@ export async function createContractApi(contract: any): Promise<RentalContract> 
     headers,
     body: JSON.stringify(body)
   });
-  if (!res.ok) throw new Error('Failed to create contract');
+  if (res.status === 401) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new UnauthorizedError(
+      errorData.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+    );
+  }
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || 'Không thể tạo hợp đồng trên máy chủ. Vui lòng thử lại.');
+  }
   const data = await res.json();
   return mapBackendContract(data);
 }
@@ -574,7 +622,12 @@ function mapBackendCustomer(c: any): Customer {
 }
 
 export async function fetchCustomersFromApi(): Promise<Customer[]> {
-  const res = await fetch(`${API_BASE_URL}/customers`);
+  const token = getAuthToken();
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  const res = await fetch(`${API_BASE_URL}/customers`, { headers });
   if (!res.ok) throw new Error('Failed to fetch customers');
   const data = await res.json();
   return data.map(mapBackendCustomer);
@@ -671,13 +724,27 @@ export async function fetchCustomerByIdApi(id: string, signal?: AbortSignal): Pr
 }
 
 export async function createCustomerApi(customer: Partial<Customer>): Promise<Customer> {
+  const token = getAuthToken();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
   const res = await fetch(`${API_BASE_URL}/customers`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(customer)
   });
-  if (!res.ok) throw new Error('Failed to create customer');
-  return res.json();
+  if (res.status === 401) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new UnauthorizedError(
+      errorData.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+    );
+  }
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || 'Không thể tạo hồ sơ khách hàng mới. Vui lòng thử lại.');
+  }
+  return mapBackendCustomer(await res.json());
 }
 
 // ---------------- USERS & AUTH ----------------

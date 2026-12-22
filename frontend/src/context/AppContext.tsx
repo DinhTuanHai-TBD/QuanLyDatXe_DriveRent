@@ -173,9 +173,14 @@ interface AppContextType {
 
   // Customer operations
   addCustomer: (customer: Omit<Customer, 'id' | 'rentalCount' | 'rating'>) => Customer;
+  addCustomerAsync: (
+    customer: Omit<Customer, 'id' | 'rentalCount' | 'rating'>
+  ) => Promise<Customer | null>;
 
   // Contract operations
-  createContract: (contract: Omit<RentalContract, 'id' | 'createdAt' | 'createdBy'>) => RentalContract | null;
+  createContract: (
+    contract: Omit<RentalContract, 'id' | 'createdAt' | 'createdBy'>
+  ) => Promise<RentalContract | null>;
   handoverVehicle: (contractId: string, record: HandoverRecord) => boolean;
   returnVehicle: (contractId: string, record: ReturnRecord) => boolean;
   settleContract: (contractId: string, settlement: FinalSettlement) => boolean;
@@ -1384,6 +1389,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setAuthSessionVersion((v) => v + 1);
       showToast(`Đăng nhập thành công! Chào mừng ${user.name}`, 'success');
       addLog('Đăng nhập', `Tài khoản ${user.name} (${user.roleTitle}) đã đăng nhập hệ thống`, 'system');
+      if (user.role === 'admin' || user.role === 'staff' || user.role === 'technician') {
+        void refreshData();
+      }
       return user;
     } catch (err: any) {
       const msg = err.message || 'Tên đăng nhập hoặc mật khẩu không chính xác.';
@@ -1823,8 +1831,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return newCust;
   };
 
+  const addCustomerAsync = async (
+    data: Omit<Customer, 'id' | 'rentalCount' | 'rating'>
+  ): Promise<Customer | null> => {
+    if (!isBackendConnected) {
+      return addCustomer(data);
+    }
+
+    try {
+      const created = await createCustomerApi(data);
+      setCustomers((prev) => [created, ...prev.filter((c) => c.id !== created.id)]);
+      showToast(`Đã thêm hồ sơ khách hàng: ${created.fullName}`, 'success');
+      addLog(
+        'Thêm khách hàng',
+        `Thêm khách hàng mới ${created.fullName} (${created.phone})`,
+        'system'
+      );
+      return created;
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Không thể lưu hồ sơ khách hàng mới lên máy chủ. Vui lòng thử lại.';
+      showToast(msg, 'error');
+      return null;
+    }
+  };
+
   // Contract operations
-  const createContract = (data: Omit<RentalContract, 'id' | 'createdAt' | 'createdBy'>): RentalContract | null => {
+  const createContract = async (
+    data: Omit<RentalContract, 'id' | 'createdAt' | 'createdBy'>
+  ): Promise<RentalContract | null> => {
     // Conflict check
     const availability = checkVehicleAvailability(data.vehicleId, data.startDate, data.endDate);
     if (!availability.available) {
@@ -1832,41 +1869,69 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return null;
     }
 
-    const nextIndex = contracts.length + 1;
-    const contractId = `HD-${new Date().getFullYear()}-${String(nextIndex).padStart(3, '0')}`;
-    const newContract: RentalContract = {
-      ...data,
-      id: contractId,
-      createdAt: new Date().toISOString(),
-      createdBy: currentUser.name
-    };
+    const deliveryFee = Math.max(0, Math.round(Number(data.deliveryFee || 0)));
+    const otherSurcharges =
+      data.otherSurcharges !== undefined
+        ? Math.max(0, Math.round(Number(data.otherSurcharges || 0)))
+        : data.surcharges.reduce((sum, s) => sum + Number(s.amount || 0), 0);
 
-    setContracts((prev) => [newContract, ...prev]);
+    let savedContract: RentalContract;
+
+    if (isBackendConnected) {
+      try {
+        const createdFromServer = await createContractApi({
+          ...data,
+          deliveryFee,
+          otherSurcharges
+        });
+        savedContract = {
+          ...createdFromServer,
+          surcharges: data.surcharges
+        };
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Không thể lưu hợp đồng lên máy chủ. Vui lòng thử lại.';
+        showToast(msg, 'error');
+        return null;
+      }
+    } else {
+      const nextIndex = contracts.length + 1;
+      const contractId = `HD-${new Date().getFullYear()}-${String(nextIndex).padStart(3, '0')}`;
+      savedContract = {
+        ...data,
+        id: contractId,
+        deliveryFee,
+        otherSurcharges,
+        surchargesTotal: deliveryFee + otherSurcharges,
+        createdAt: new Date().toISOString(),
+        createdBy: currentUser.name
+      };
+    }
+
+    setContracts((prev) => [savedContract, ...prev]);
 
     // If created directly in confirmed or rented, update vehicle
-    if (newContract.status === 'rented') {
-      setVehicles((prev) => prev.map((v) => (v.id === newContract.vehicleId ? { ...v, status: 'rented' } : v)));
+    if (savedContract.status === 'rented') {
+      setVehicles((prev) =>
+        prev.map((v) => (v.id === savedContract.vehicleId ? { ...v, status: 'rented' } : v))
+      );
     }
 
     // Update customer rental count
     setCustomers((prev) =>
-      prev.map((c) => (c.id === newContract.customerId ? { ...c, rentalCount: c.rentalCount + 1 } : c))
+      prev.map((c) => (c.id === savedContract.customerId ? { ...c, rentalCount: c.rentalCount + 1 } : c))
     );
 
-    showToast(`Đã tạo hợp đồng ${contractId} thành công!`, 'success');
+    showToast(`Đã tạo hợp đồng ${savedContract.id} thành công!`, 'success');
     addLog(
       'Tạo hợp đồng',
-      `Tạo mới hợp đồng ${contractId} cho xe ${vehicles.find((v) => v.id === data.vehicleId)?.name || data.vehicleId}`,
+      `Tạo mới hợp đồng ${savedContract.id} cho xe ${vehicles.find((v) => v.id === data.vehicleId)?.name || data.vehicleId}`,
       'contract'
     );
 
-    if (isBackendConnected) {
-      createContractApi(newContract).catch((err) =>
-        console.error('[DriveRent] Failed to sync contract to backend:', err)
-      );
-    }
-
-    return newContract;
+    return savedContract;
   };
 
   const handoverVehicle = (contractId: string, record: HandoverRecord): boolean => {
@@ -2285,6 +2350,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addVehicle,
         updateVehicle,
         addCustomer,
+        addCustomerAsync,
         createContract,
         handoverVehicle,
         returnVehicle,

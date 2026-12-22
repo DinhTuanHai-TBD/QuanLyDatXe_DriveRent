@@ -70,6 +70,9 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
             entity.Property(e => e.BaseRentalFee).HasPrecision(18, 2);
             entity.Property(e => e.Deposit).HasPrecision(18, 2);
             entity.Property(e => e.Discount).HasPrecision(18, 2);
+            entity.Property(e => e.PickupLocation).HasMaxLength(500);
+            entity.Property(e => e.ReturnLocation).HasMaxLength(500);
+            entity.Property(e => e.DeliveryFee).HasPrecision(18, 2);
             entity.Property(e => e.SurchargesTotal).HasPrecision(18, 2);
             entity.Property(e => e.TotalServiceFee).HasPrecision(18, 2);
             entity.Property(e => e.AmountPaid).HasPrecision(18, 2);

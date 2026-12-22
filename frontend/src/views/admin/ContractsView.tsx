@@ -319,9 +319,23 @@ export const ContractsView: React.FC = () => {
                     <strong className="text-slate-900">{formatDateTime(selectedContract.endDate)}</strong>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Gói & Số lượng:</span>
+                    <span className="text-slate-500 block">Gói &amp; Số lượng:</span>
                     <strong className="text-blue-700">
                       {selectedContract.units} {getPricingUnitLabel(selectedContract.pricingType)}
+                    </strong>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200/80">
+                  <div>
+                    <span className="text-slate-500 block">Nơi nhận xe:</span>
+                    <strong className="text-slate-900 break-words">
+                      {selectedContract.pickupLocation || 'Chưa cập nhật'}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 block">Nơi trả xe:</span>
+                    <strong className="text-slate-900 break-words">
+                      {selectedContract.returnLocation || 'Chưa cập nhật'}
                     </strong>
                   </div>
                 </div>
@@ -401,12 +415,29 @@ export const ContractsView: React.FC = () => {
                     <span className="text-slate-600">Tiền thuê cơ bản:</span>
                     <span className="font-mono font-bold text-slate-900">{formatVND(selectedContract.baseRentalFee)}</span>
                   </div>
-                  {selectedContract.surcharges.map((s) => (
-                    <div key={s.id} className="flex justify-between text-slate-600">
-                      <span>+ {s.reason}:</span>
-                      <span className="font-mono">+{formatVND(s.amount)}</span>
-                    </div>
-                  ))}
+                  <div className="flex justify-between text-slate-600">
+                    <span>Phí giao nhận xe:</span>
+                    <span className="font-mono">
+                      {(selectedContract.deliveryFee || 0) > 0
+                        ? `+${formatVND(selectedContract.deliveryFee || 0)}`
+                        : '0 đ'}
+                    </span>
+                  </div>
+                  {selectedContract.surcharges.length > 0
+                    ? selectedContract.surcharges.map((s) => (
+                        <div key={s.id} className="flex justify-between text-slate-600">
+                          <span>+ {s.reason}:</span>
+                          <span className="font-mono">+{formatVND(s.amount)}</span>
+                        </div>
+                      ))
+                    : (selectedContract.otherSurcharges || 0) > 0 && (
+                        <div className="flex justify-between text-slate-600">
+                          <span>+ Phụ phí khác:</span>
+                          <span className="font-mono">
+                            +{formatVND(selectedContract.otherSurcharges || 0)}
+                          </span>
+                        </div>
+                      )}
                   {selectedContract.discount > 0 && (
                     <div className="flex justify-between text-emerald-700">
                       <span>- Chiết khấu:</span>

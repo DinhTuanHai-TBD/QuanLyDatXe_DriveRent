@@ -43,6 +43,18 @@ public class RentalContract
     /// <summary>Số tiền chiết khấu / giảm giá (VNĐ)</summary>
     public decimal Discount { get; set; }
 
+    /// <summary>Địa điểm nhận xe kèm địa chỉ cụ thể nếu giao tận nơi.</summary>
+    public string? PickupLocation { get; set; }
+
+    /// <summary>Địa điểm trả xe đã xác định khi lập hợp đồng.</summary>
+    public string? ReturnLocation { get; set; }
+
+    /// <summary>Phí giao nhận hai chiều tính một lần, đơn vị đồng.</summary>
+    public decimal DeliveryFee { get; set; }
+
+    /// <summary>Phụ phí ngoài giao nhận, suy ra từ tổng để tránh cộng trùng.</summary>
+    public decimal OtherSurcharges => SurchargesTotal - DeliveryFee;
+
     /// <summary>Tổng các khoản phụ phí phát sinh (Giao xe tận nơi, phụ trội giờ, xăng...)</summary>
     public decimal SurchargesTotal { get; set; }
 

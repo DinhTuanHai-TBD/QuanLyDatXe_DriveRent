@@ -84,6 +84,19 @@ public class ContractService : IContractService
         if (endUtc <= startUtc)
             throw new ArgumentException("Thời điểm kết thúc hợp đồng phải sau thời điểm bắt đầu.");
 
+        // Hợp đồng từ ứng dụng cũ có thể bỏ qua cả hai địa điểm.
+        var pickup = request.PickupLocation?.Trim();
+        var dropoff = request.ReturnLocation?.Trim() ?? pickup;
+        if (pickup is { Length: 0 or > 500 } || dropoff is { Length: 0 or > 500 } ||
+            (pickup is null && (dropoff is not null || request.DeliveryFee > 0)))
+            throw new ArgumentException("Vui lòng nhập đúng địa điểm nhận và trả xe (tối đa 500 ký tự).");
+
+        // Kiểm tra trước khi tạo khách, không cộng phí giao nhận lần nữa khi quyết toán.
+        if (request.DeliveryFee is < 0 or > 1_000_000_000 || request.DeliveryFee % 1 != 0 ||
+            request.OtherSurcharges is < 0 or > 1_000_000_000 || request.OtherSurcharges % 1 != 0)
+            throw new ArgumentException("Phí giao nhận và tổng phụ phí khác phải là số nguyên từ 0 đến 1 tỷ đồng.");
+        var surcharges = request.DeliveryFee + request.OtherSurcharges;
+
         // 1. Kiểm tra xe có tồn tại không
         var vehicle = await _context.Vehicles.FirstOrDefaultAsync(v => v.Id == request.VehicleId)
             ?? throw new ArgumentException("Không tìm thấy phương tiện.");
@@ -117,7 +130,7 @@ public class ContractService : IContractService
         var baseRentalFee = units * rate;
         // Tiền đặt cọc mặc định: 5.000.000đ cho ô tô, 1.000.000đ cho xe máy (nếu chưa chỉ định)
         var deposit = request.Deposit > 0 ? request.Deposit : (vehicle.Type == VehicleType.Car ? 5000000m : 1000000m);
-        var totalServiceFee = Math.Max(0, baseRentalFee - request.Discount);
+        var totalServiceFee = Math.Max(0, baseRentalFee + surcharges - request.Discount);
 
         // 5. Khởi tạo thực thể hợp đồng và lưu vào CSDL
         var contract = new RentalContract
@@ -134,7 +147,10 @@ public class ContractService : IContractService
             BaseRentalFee = baseRentalFee,
             Deposit = deposit,
             Discount = request.Discount,
-            SurchargesTotal = 0,
+            PickupLocation = pickup,
+            ReturnLocation = dropoff,
+            DeliveryFee = request.DeliveryFee,
+            SurchargesTotal = surcharges,
             TotalServiceFee = totalServiceFee,
             AmountPaid = request.InitialAmountPaid,
             Note = request.Note,

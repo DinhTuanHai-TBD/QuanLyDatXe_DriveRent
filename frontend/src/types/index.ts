@@ -137,9 +137,14 @@ export interface RentalContract {
   status: ContractStatus;
   startDate: string; // YYYY-MM-DDTHH:mm
   endDate: string;   // YYYY-MM-DDTHH:mm
+  pickupLocation?: string;
+  returnLocation?: string;
   rate: number;
   units: number;
   baseRentalFee: number;
+  deliveryFee?: number;     // Phí giao nhận xe (VND, tách riêng khỏi otherSurcharges)
+  otherSurcharges?: number; // Tổng phụ phí khác (không gồm deliveryFee)
+  surchargesTotal?: number; // Tổng phụ phí từ server (gồm cả deliveryFee + otherSurcharges)
   deposit: number; // Tiền cọc - strictly isolated
   discount: number;
   surcharges: SurchargeItem[];
