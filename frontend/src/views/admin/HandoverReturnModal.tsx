@@ -128,7 +128,7 @@ export const HandoverReturnModal: React.FC = () => {
   };
 
   // Submit Handover
-  const handleSubmitHandover = (e: React.FormEvent) => {
+  const handleSubmitHandover = async (e: React.FormEvent) => {
     e.preventDefault();
     if (handoverOdo <= 0) {
       showToast('Vui lòng nhập số km lúc bàn giao xe', 'error');
@@ -145,14 +145,14 @@ export const HandoverReturnModal: React.FC = () => {
       performedBy: currentUser.name
     };
 
-    const ok = handoverVehicle(contract.id, record);
+    const ok = await handoverVehicle(contract.id, record);
     if (ok) {
       handleClose();
     }
   };
 
   // Submit Return
-  const handleSubmitReturn = (e: React.FormEvent) => {
+  const handleSubmitReturn = async (e: React.FormEvent) => {
     e.preventDefault();
     const startOdo = contract.handoverRecord?.odometer || 0;
     if (returnOdo < startOdo) {
@@ -172,7 +172,7 @@ export const HandoverReturnModal: React.FC = () => {
       performedBy: currentUser.name
     };
 
-    const ok = returnVehicle(contract.id, record);
+    const ok = await returnVehicle(contract.id, record);
     if (ok) {
       handleClose();
       // Ask user to settle immediately

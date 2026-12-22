@@ -41,6 +41,7 @@ import {
   handoverContractApi,
   returnContractApi,
   settleContractApi,
+  cancelContractApi,
   createBookingApi,
   confirmBookingPaymentApi,
   startMaintenanceApi,
@@ -181,10 +182,10 @@ interface AppContextType {
   createContract: (
     contract: Omit<RentalContract, 'id' | 'createdAt' | 'createdBy'>
   ) => Promise<RentalContract | null>;
-  handoverVehicle: (contractId: string, record: HandoverRecord) => boolean;
-  returnVehicle: (contractId: string, record: ReturnRecord) => boolean;
-  settleContract: (contractId: string, settlement: FinalSettlement) => boolean;
-  cancelContract: (contractId: string, reason: string) => boolean;
+  handoverVehicle: (contractId: string, record: HandoverRecord) => Promise<boolean>;
+  returnVehicle: (contractId: string, record: ReturnRecord) => Promise<boolean>;
+  settleContract: (contractId: string, settlement: FinalSettlement) => Promise<boolean>;
+  cancelContract: (contractId: string, reason: string) => Promise<boolean>;
   extendContract: (contractId: string, newEndDate: string, extraUnits: number, extraFee: number) => boolean;
 
   // Maintenance operations
@@ -1934,11 +1935,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return savedContract;
   };
 
-  const handoverVehicle = (contractId: string, record: HandoverRecord): boolean => {
+  const handoverVehicle = async (contractId: string, record: HandoverRecord): Promise<boolean> => {
     const contract = contracts.find((c) => c.id === contractId);
     if (!contract) {
       showToast('Không tìm thấy hợp đồng', 'error');
       return false;
+    }
+
+    let updatedFromServer: RentalContract | null = null;
+    if (isBackendConnected) {
+      try {
+        updatedFromServer = await handoverContractApi(contractId, record);
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Không thể đồng bộ bàn giao xe lên máy chủ. Vui lòng thử lại.';
+        showToast(msg, 'error');
+        return false;
+      }
     }
 
     setContracts((prev) =>
@@ -1946,8 +1961,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         c.id === contractId
           ? {
               ...c,
-              status: 'rented',
-              handoverRecord: record
+              ...(updatedFromServer || {}),
+              status: updatedFromServer?.status || 'rented',
+              handoverRecord: updatedFromServer?.handoverRecord || record
             }
           : c
       )
@@ -1974,16 +1990,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       'contract'
     );
 
-    if (isBackendConnected) {
-      handoverContractApi(contractId, record).catch((err) =>
-        console.error('[DriveRent] Failed to sync handover to backend:', err)
-      );
-    }
-
     return true;
   };
 
-  const returnVehicle = (contractId: string, record: ReturnRecord): boolean => {
+  const returnVehicle = async (contractId: string, record: ReturnRecord): Promise<boolean> => {
     const contract = contracts.find((c) => c.id === contractId);
     if (!contract) {
       showToast('Không tìm thấy hợp đồng', 'error');
@@ -1997,13 +2007,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return false;
     }
 
+    let updatedFromServer: RentalContract | null = null;
+    if (isBackendConnected) {
+      try {
+        updatedFromServer = await returnContractApi(contractId, record);
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Không thể đồng bộ nhận trả xe lên máy chủ. Vui lòng thử lại.';
+        showToast(msg, 'error');
+        return false;
+      }
+    }
+
     setContracts((prev) =>
       prev.map((c) =>
         c.id === contractId
           ? {
               ...c,
-              status: 'pending_settlement',
-              returnRecord: record
+              ...(updatedFromServer || {}),
+              status: updatedFromServer?.status || 'pending_settlement',
+              returnRecord: updatedFromServer?.returnRecord || record
             }
           : c
       )
@@ -2017,7 +2042,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               ...v,
               currentOdometer: record.odometer,
               fuelLevel: record.fuelLevel,
-              // Post status is finalized on settlement or inspection
               status: record.postStatus === 'maintenance' ? 'maintenance' : 'available'
             }
           : v
@@ -2031,20 +2055,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       'contract'
     );
 
-    if (isBackendConnected) {
-      returnContractApi(contractId, record).catch((err) =>
-        console.error('[DriveRent] Failed to sync return to backend:', err)
-      );
-    }
-
     return true;
   };
 
-  const settleContract = (contractId: string, settlement: FinalSettlement): boolean => {
+  const settleContract = async (contractId: string, settlement: FinalSettlement): Promise<boolean> => {
     const contract = contracts.find((c) => c.id === contractId);
     if (!contract) {
       showToast('Không tìm thấy hợp đồng', 'error');
       return false;
+    }
+
+    let updatedFromServer: RentalContract | null = null;
+    if (isBackendConnected) {
+      try {
+        updatedFromServer = await settleContractApi(contractId, settlement);
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Không thể đồng bộ quyết toán hợp đồng lên máy chủ. Vui lòng thử lại.';
+        showToast(msg, 'error');
+        return false;
+      }
     }
 
     setContracts((prev) =>
@@ -2052,8 +2084,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         c.id === contractId
           ? {
               ...c,
-              status: 'completed',
-              finalSettlement: settlement
+              ...(updatedFromServer || {}),
+              status: updatedFromServer?.status || 'completed',
+              finalSettlement: updatedFromServer?.finalSettlement || settlement
             }
           : c
       )
@@ -2079,20 +2112,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       'payment'
     );
 
-    if (isBackendConnected) {
-      settleContractApi(contractId, settlement).catch((err) =>
-        console.error('[DriveRent] Failed to sync settlement to backend:', err)
-      );
-    }
-
     return true;
   };
 
-  const cancelContract = (contractId: string, reason: string): boolean => {
+  const cancelContract = async (contractId: string, reason: string): Promise<boolean> => {
     const contract = contracts.find((c) => c.id === contractId);
     if (!contract) {
       showToast('Không tìm thấy hợp đồng', 'error');
       return false;
+    }
+
+    let updatedFromServer: RentalContract | null = null;
+    if (isBackendConnected) {
+      try {
+        updatedFromServer = await cancelContractApi(contractId, reason);
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Không thể hủy hợp đồng trên máy chủ. Vui lòng thử lại.';
+        showToast(msg, 'error');
+        return false;
+      }
     }
 
     setContracts((prev) =>
@@ -2100,8 +2141,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         c.id === contractId
           ? {
               ...c,
-              status: 'cancelled',
-              note: `${c.note || ''} [Đã hủy: ${reason}]`
+              ...(updatedFromServer || {}),
+              status: updatedFromServer?.status || 'cancelled',
+              note: updatedFromServer?.note || `${c.note || ''} [Đã hủy: ${reason}]`
             }
           : c
       )

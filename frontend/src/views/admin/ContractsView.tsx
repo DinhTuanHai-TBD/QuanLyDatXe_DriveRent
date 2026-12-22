@@ -563,9 +563,11 @@ export const ContractsView: React.FC = () => {
                 Không hủy
               </button>
               <button
-                onClick={() => {
-                  cancelContract(selectedContract.id, cancelReason);
-                  setIsCancelModalOpen(false);
+                onClick={async () => {
+                  const ok = await cancelContract(selectedContract.id, cancelReason);
+                  if (ok) {
+                    setIsCancelModalOpen(false);
+                  }
                 }}
                 className="px-4 py-1.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-lg"
               >

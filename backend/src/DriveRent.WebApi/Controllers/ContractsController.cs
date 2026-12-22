@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using System.Text.RegularExpressions;
 using DriveRent.Application.DTOs;
 using DriveRent.Application.Interfaces;
 using DriveRent.Application.Services;
@@ -39,6 +41,46 @@ public class ContractsController : ControllerBase
     {
         var contracts = await _contractService.GetAllAsync(status);
         return Ok(contracts);
+    }
+
+    /// <summary>Lấy thông tin hợp đồng cần cho lịch sử của khách, không trả hồ sơ và ghi chú nội bộ.</summary>
+    [HttpGet("my/history")]
+    [Authorize(Roles = "Customer")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> GetContractHistory(CancellationToken cancellationToken)
+    {
+        // Đối chiếu tài khoản hiện tại để phiên cũ không đọc được dữ liệu khi đổi số.
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var phone = NormalizePhone(User.FindFirstValue("phone"));
+        if (string.IsNullOrEmpty(userId) || phone.Length == 0) return Forbid();
+        var currentPhone = await _context.Users.AsNoTracking()
+            .Where(u => u.Id == userId && u.Role == UserRole.Customer)
+            .Select(u => u.Phone).SingleOrDefaultAsync(cancellationToken);
+        if (NormalizePhone(currentPhone) != phone) return Forbid();
+
+        // Bao gồm hồ sơ cũ do cửa hàng lập trước khi khách đăng ký, chỉ khớp toàn bộ số.
+        var pattern = @"^\D*" + string.Join(@"\D*", phone.ToCharArray()) + @"\D*$";
+        var history = await (
+            from contract in _context.RentalContracts.AsNoTracking()
+            join customer in _context.Customers on contract.CustomerId equals customer.Id
+            where Regex.IsMatch(customer.Phone, pattern)
+            join vehicle in _context.Vehicles on contract.VehicleId equals vehicle.Id into vehicles
+            from vehicle in vehicles.DefaultIfEmpty()
+            orderby contract.CreatedAt descending
+            select new
+            {
+                contract.Id, contract.VehicleId,
+                VehicleName = vehicle == null ? null : vehicle.Name,
+                PlateNumber = vehicle == null ? null : vehicle.PlateNumber,
+                Image = vehicle == null ? null : vehicle.Image,
+                contract.PricingType, contract.Status, contract.StartDate, contract.EndDate,
+                contract.Units, contract.Rate, contract.Deposit,
+                contract.PickupLocation, contract.ReturnLocation, contract.CreatedAt,
+                // Khi đã quyết toán, hiển thị tổng thực tế thay cho báo giá ban đầu.
+                TotalServiceFee = contract.FinalSettlement == null
+                    ? contract.TotalServiceFee : contract.FinalSettlement.TotalServiceFee
+            }).ToListAsync(cancellationToken);
+        return Ok(history);
     }
 
     /// <summary>

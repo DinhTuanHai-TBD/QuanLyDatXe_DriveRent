@@ -392,34 +392,150 @@ export async function createContractApi(contract: any): Promise<RentalContract> 
 }
 
 export async function handoverContractApi(id: string, record: any): Promise<RentalContract> {
-  const res = await fetch(`${API_BASE_URL}/contracts/${id}/handover`, {
+  const token = getAuthToken();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const body = {
+    actualTime: record.actualTime ? new Date(record.actualTime).toISOString() : new Date().toISOString(),
+    odometer: Math.round(Number(record.odometer || 0)),
+    fuelLevel: Math.round(Number(record.fuelLevel ?? 8)),
+    accessories: Array.isArray(record.accessories)
+      ? record.accessories.join(', ')
+      : String(record.accessories || ''),
+    notes: String(record.notes || ''),
+    photos: Array.isArray(record.photos)
+      ? record.photos.filter(Boolean).join(',')
+      : String(record.photos || ''),
+    performedBy: String(record.performedBy || 'Nhân viên')
+  };
+
+  const res = await fetch(`${API_BASE_URL}/contracts/${encodeURIComponent(id)}/handover`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(record)
+    headers,
+    body: JSON.stringify(body)
   });
-  if (!res.ok) throw new Error('Failed to handover contract');
+  if (res.status === 401) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new UnauthorizedError(
+      errorData.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+    );
+  }
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || 'Không thể bàn giao xe trên máy chủ. Vui lòng thử lại.');
+  }
   const data = await res.json();
   return mapBackendContract(data);
 }
 
 export async function returnContractApi(id: string, record: any): Promise<RentalContract> {
-  const res = await fetch(`${API_BASE_URL}/contracts/${id}/return`, {
+  const token = getAuthToken();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const postStatusRaw = String(record.postStatus || 'available').toLowerCase();
+  const body = {
+    actualTime: record.actualTime ? new Date(record.actualTime).toISOString() : new Date().toISOString(),
+    odometer: Math.round(Number(record.odometer || 0)),
+    fuelLevel: Math.round(Number(record.fuelLevel ?? 8)),
+    checklist: record.checklist || {
+      body: true,
+      tires: true,
+      lights: true,
+      mirrors: true,
+      fuel: true,
+      accessories: true
+    },
+    damageNotes: String(record.damageNotes || ''),
+    damageFee: Math.max(0, Number(record.damageFee || 0)),
+    photos: Array.isArray(record.photos)
+      ? record.photos.filter(Boolean).join(',')
+      : String(record.photos || ''),
+    postStatus: postStatusRaw === 'maintenance' ? 'Maintenance' : 'Available',
+    performedBy: String(record.performedBy || 'Nhân viên')
+  };
+
+  const res = await fetch(`${API_BASE_URL}/contracts/${encodeURIComponent(id)}/return`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(record)
+    headers,
+    body: JSON.stringify(body)
   });
-  if (!res.ok) throw new Error('Failed to return contract');
+  if (res.status === 401) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new UnauthorizedError(
+      errorData.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+    );
+  }
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || 'Không thể nhận trả xe trên máy chủ. Vui lòng thử lại.');
+  }
   const data = await res.json();
   return mapBackendContract(data);
 }
 
 export async function settleContractApi(id: string, settlement: any): Promise<RentalContract> {
-  const res = await fetch(`${API_BASE_URL}/contracts/${id}/settle`, {
+  const token = getAuthToken();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const body = {
+    deductFromDeposit:
+      settlement.deductFromDeposit !== undefined
+        ? Boolean(settlement.deductFromDeposit)
+        : Number(settlement.depositDeducted || 0) > 0,
+    paymentMethod: String(settlement.paymentMethod || 'Tiền mặt'),
+    settledBy: String(settlement.settledBy || 'Nhân viên')
+  };
+
+  const res = await fetch(`${API_BASE_URL}/contracts/${encodeURIComponent(id)}/settle`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(settlement)
+    headers,
+    body: JSON.stringify(body)
   });
-  if (!res.ok) throw new Error('Failed to settle contract');
+  if (res.status === 401) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new UnauthorizedError(
+      errorData.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+    );
+  }
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || 'Không thể quyết toán hợp đồng trên máy chủ. Vui lòng thử lại.');
+  }
+  const data = await res.json();
+  return mapBackendContract(data);
+}
+
+export async function cancelContractApi(id: string, reason: string): Promise<RentalContract> {
+  const token = getAuthToken();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const res = await fetch(`${API_BASE_URL}/contracts/${encodeURIComponent(id)}/cancel`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ reason: reason || '' })
+  });
+  if (res.status === 401) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new UnauthorizedError(
+      errorData.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+    );
+  }
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || 'Không thể hủy hợp đồng trên máy chủ. Vui lòng thử lại.');
+  }
   const data = await res.json();
   return mapBackendContract(data);
 }
@@ -502,6 +618,100 @@ export async function fetchMyBookingsFromApi(signal?: AbortSignal): Promise<Onli
   const data = await res.json();
   if (!Array.isArray(data)) return [];
   return data.map(mapBackendBooking);
+}
+
+export interface CustomerContractHistoryItem {
+  id: string;
+  vehicleId: string;
+  vehicleName: string;
+  plateNumber: string;
+  image: string;
+  pricingType: PricingType;
+  status: ContractStatus;
+  startDate: string;
+  endDate: string;
+  rate: number;
+  units: number;
+  totalServiceFee: number;
+  deposit: number;
+  pickupLocation: string;
+  returnLocation: string;
+  createdAt: string;
+}
+
+function mapBackendContractHistoryItem(item: any): CustomerContractHistoryItem {
+  const statusMap: Record<string, ContractStatus> = {
+    Draft: 'draft',
+    Confirmed: 'confirmed',
+    Rented: 'rented',
+    PendingSettlement: 'pending_settlement',
+    Completed: 'completed',
+    Cancelled: 'cancelled'
+  };
+
+  return {
+    id: item.id || '',
+    vehicleId: item.vehicleId || '',
+    vehicleName: item.vehicleName || '',
+    plateNumber: item.plateNumber || '',
+    image: resolveVehicleImage(item.image),
+    pricingType: mapBackendPricingType(item.pricingType),
+    status: statusMap[item.status] || 'confirmed',
+    startDate: item.startDate ? new Date(item.startDate).toISOString() : '',
+    endDate: item.endDate ? new Date(item.endDate).toISOString() : '',
+    rate: Number(item.rate || 0),
+    units: Number(item.units || 1),
+    totalServiceFee: Number(item.totalServiceFee || 0),
+    deposit: Number(item.deposit || 0),
+    pickupLocation: typeof item.pickupLocation === 'string' ? item.pickupLocation.trim() : '',
+    returnLocation: typeof item.returnLocation === 'string' ? item.returnLocation.trim() : '',
+    createdAt: item.createdAt ? new Date(item.createdAt).toISOString() : new Date().toISOString()
+  };
+}
+
+export async function fetchMyContractHistoryFromApi(
+  signal?: AbortSignal
+): Promise<CustomerContractHistoryItem[]> {
+  const token = getAuthToken();
+  if (!token) {
+    throw new UnauthorizedError(
+      'Phiên đăng nhập đã hết hạn hoặc thiếu mã xác thực. Vui lòng đăng nhập lại.'
+    );
+  }
+
+  const res = await fetch(`${API_BASE_URL}/contracts/my/history`, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json'
+    },
+    signal
+  });
+
+  if (res.status === 401) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new UnauthorizedError(
+      errorData.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để xem lịch sử thuê xe.'
+    );
+  }
+
+  if (res.status === 403) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new ForbiddenError(
+      errorData.message || 'Tài khoản hiện tại không có quyền xem lịch sử hợp đồng khách hàng.'
+    );
+  }
+
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(
+      errorData.message || 'Không thể tải lịch sử hợp đồng của bạn. Vui lòng thử lại.'
+    );
+  }
+
+  const data = await res.json();
+  if (!Array.isArray(data)) return [];
+  return data.map(mapBackendContractHistoryItem);
 }
 
 export async function createBookingApi(booking: any): Promise<OnlineBooking> {

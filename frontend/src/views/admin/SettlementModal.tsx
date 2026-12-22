@@ -122,7 +122,7 @@ export const SettlementModal: React.FC = () => {
     setActiveContractForAction(null);
   };
 
-  const handleConfirmSettlement = () => {
+  const handleConfirmSettlement = async () => {
     const finalData: FinalSettlement = {
       actualUnitsBilled,
       pricingType: contract.pricingType,
@@ -142,7 +142,7 @@ export const SettlementModal: React.FC = () => {
       paymentMethod
     };
 
-    const ok = settleContract(contract.id, finalData);
+    const ok = await settleContract(contract.id, finalData);
     if (ok) {
       handleClose();
       // Offer printing
