@@ -6,6 +6,7 @@ using DriveRent.Application.DTOs;
 using DriveRent.Application.Interfaces;
 using DriveRent.Domain.Entities;
 using DriveRent.Domain.Enums;
+using DriveRent.WebApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -58,6 +59,20 @@ public class UsersController : ControllerBase
             .ToListAsync();
 
         return Ok(users);
+    }
+
+    /// <summary>Ghi nhận thao tác trên giao diện cho đúng phiên đã xác thực, không cấp lại JWT.</summary>
+    [HttpPost("me/activity")]
+    [Authorize]
+    public IActionResult RecordActivity([FromServices] SessionActivity sessions)
+    {
+        var sessionId = User.FindFirstValue("jti");
+        if (sessionId == null || !long.TryParse(User.FindFirstValue("nbf"), out var validFrom))
+            return Unauthorized();
+
+        return sessions.Check(sessionId, DateTimeOffset.FromUnixTimeSeconds(validFrom).UtcDateTime, true)
+            ? NoContent()
+            : Unauthorized();
     }
 
     /// <summary>

@@ -20,8 +20,8 @@ const API_BASE_URL =
     ? 'https://quanlydatxe-driverent.onrender.com/api'
     : 'http://localhost:5075/api');
 
-const AUTH_TOKEN_STORAGE_KEY = 'driverent_live_access_token';
-const AUTH_TOKEN_EXPIRES_KEY = 'driverent_live_token_expires_at';
+export const AUTH_TOKEN_STORAGE_KEY = 'driverent_live_access_token';
+export const AUTH_TOKEN_EXPIRES_KEY = 'driverent_live_token_expires_at';
 
 export class UnauthorizedError extends Error {
   status: number;
@@ -45,6 +45,15 @@ export function getAuthToken(): string | null {
   try {
     const token = localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
     return token && token.trim() ? token : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getAuthTokenExpiresAt(): string | null {
+  try {
+    const expiresAt = localStorage.getItem(AUTH_TOKEN_EXPIRES_KEY);
+    return expiresAt && expiresAt.trim() ? expiresAt.trim() : null;
   } catch {
     return null;
   }
@@ -859,4 +868,34 @@ export async function updateMyProfileApi(
   }
 
   return mapBackendCustomerProfile(await res.json());
+}
+
+export async function confirmUserActivityApi(
+  token: string,
+  signal?: AbortSignal
+): Promise<void> {
+  if (!token) {
+    throw new UnauthorizedError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+  }
+
+  const res = await fetch(`${API_BASE_URL}/users/me/activity`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`
+    },
+    signal
+  });
+
+  if (res.status === 401) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new UnauthorizedError(
+      errorData.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+    );
+  }
+
+  if (res.status === 204 || res.ok) {
+    return;
+  }
+
+  throw new Error(`Activity heartbeat failed with status ${res.status}`);
 }

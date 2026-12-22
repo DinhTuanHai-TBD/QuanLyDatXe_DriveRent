@@ -104,6 +104,14 @@ export const CustomerHeader: React.FC<{ footerVisible: boolean }> = ({ footerVis
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  // Đóng dropdown & modal thông tin cá nhân khi đăng xuất hoặc hết phiên
+  useEffect(() => {
+    if (!isLoggedIn) {
+      setIsProfileModalOpen(false);
+      setIsUserDropdownOpen(false);
+    }
+  }, [isLoggedIn]);
+
   const activeLang = LANGUAGE_OPTIONS.find((l) => l.code === currentLanguage) || LANGUAGE_OPTIONS[0];
 
   const isCustomerLoggedIn = isLoggedIn && currentUser.role === 'customer';

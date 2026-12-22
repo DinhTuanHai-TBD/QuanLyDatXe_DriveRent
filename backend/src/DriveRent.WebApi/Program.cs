@@ -54,6 +54,9 @@ builder.Services.AddScoped<IMaintenanceService, MaintenanceService>();   // Qu�
 builder.Services.AddScoped<IBookingService, BookingService>();           // Quản lý đặt xe trực tuyến
 
 // 4. Cấu hình xác thực JWT Bearer và phân quyền RBAC theo vai trò (Admin, Staff, Technician, Customer)
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<SessionActivity>();
 var jwtSecretKey = builder.Configuration["Jwt:SecretKey"]
     ?? throw new InvalidOperationException("Chưa cấu hình Jwt:SecretKey trong appsettings.json.");
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "DriveRent.WebApi";
@@ -85,6 +88,15 @@ builder.Services
         // Chuẩn hóa phản hồi JSON tiếng Việt cho lỗi 401 (chưa đăng nhập / token hết hạn) và 403 (không đủ quyền)
         options.Events = new JwtBearerEvents
         {
+            // Chặn cả yêu cầu ghi nhận hoạt động nếu phiên đã quá 30 phút không thao tác.
+            OnTokenValidated = context =>
+            {
+                var sessions = context.HttpContext.RequestServices.GetRequiredService<SessionActivity>();
+                var token = context.SecurityToken;
+                if (!sessions.Check(token.Id, token.ValidFrom))
+                    context.Fail("Phiên đã hết hạn do không hoạt động.");
+                return Task.CompletedTask;
+            },
             OnChallenge = async context =>
             {
                 context.HandleResponse();

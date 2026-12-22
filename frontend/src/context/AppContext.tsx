@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import {
   Vehicle,
   Customer,
@@ -28,7 +28,12 @@ import {
   fetchUsersFromApi,
   loginUserApi,
   registerUserApi,
+  confirmUserActivityApi,
+  UnauthorizedError,
+  getAuthToken,
+  getAuthTokenExpiresAt,
   clearAuthToken,
+  AUTH_TOKEN_STORAGE_KEY,
   RegisterUserPayload,
   createVehicleApi,
   updateVehicleStatusApi,
@@ -45,6 +50,23 @@ import {
   initialStoreSettings,
   initialActivityLogs
 } from '../data/initialData';
+import {
+  IDLE_TIMEOUT_MS,
+  HEARTBEAT_THROTTLE_MS,
+  ACTIVITY_STORAGE_THROTTLE_MS,
+  IDLE_SAFETY_CHECK_INTERVAL_MS,
+  SESSION_ACTIVITY_STORAGE_KEY,
+  SESSION_LOGOUT_EVENT_KEY,
+  SessionLogoutReason,
+  generateSessionId,
+  readStoredSessionActivity,
+  writeStoredSessionActivity,
+  clearStoredSessionActivity,
+  writeLogoutBroadcastEvent,
+  readLogoutBroadcastEvent,
+  evaluateSessionStatus,
+  getLogoutToastMessage
+} from '../utils/idleSession';
 
 interface ToastNotification {
   id: string;
@@ -187,6 +209,116 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 const STORAGE_KEY_PREFIX = 'driverent_live_';
 
+const GUEST_USER: User = {
+  id: '',
+  username: '',
+  name: 'Chưa đăng nhập',
+  role: 'staff',
+  roleTitle: 'Nhân viên',
+  phone: ''
+};
+
+interface InitialAuthSnapshot {
+  isLoggedIn: boolean;
+  user: User;
+  expiredReason: 'idle' | 'expired' | null;
+  sessionId: string | null;
+  lastActivityAt: number;
+  lastHeartbeatAt: number;
+}
+
+function resolveInitialAuthSnapshot(): InitialAuthSnapshot {
+  try {
+    const savedAuth = localStorage.getItem(`${STORAGE_KEY_PREFIX}auth`);
+    const wasLoggedIn = savedAuth !== null ? JSON.parse(savedAuth) === true : false;
+    if (!wasLoggedIn) {
+      return {
+        isLoggedIn: false,
+        user: GUEST_USER,
+        expiredReason: null,
+        sessionId: null,
+        lastActivityAt: 0,
+        lastHeartbeatAt: 0
+      };
+    }
+
+    const token = getAuthToken();
+    const storedExpiresAt = getAuthTokenExpiresAt();
+    const storedActivity = readStoredSessionActivity();
+    const evaluation = evaluateSessionStatus({
+      token,
+      storedExpiresAt,
+      storedActivity,
+      now: Date.now()
+    });
+
+    if (!evaluation.valid) {
+      clearAuthToken();
+      clearStoredSessionActivity();
+      localStorage.removeItem(`${STORAGE_KEY_PREFIX}auth`);
+      localStorage.removeItem(`${STORAGE_KEY_PREFIX}user`);
+      return {
+        isLoggedIn: false,
+        user: GUEST_USER,
+        expiredReason: evaluation.reason,
+        sessionId: null,
+        lastActivityAt: 0,
+        lastHeartbeatAt: 0
+      };
+    }
+
+    if (evaluation.needsPersistActivity) {
+      writeStoredSessionActivity({
+        sessionId: evaluation.sessionId,
+        lastActivityAt: evaluation.lastActivityAt
+      });
+    }
+
+    const savedUser = localStorage.getItem(`${STORAGE_KEY_PREFIX}user`);
+    const parsedUser: User = savedUser ? JSON.parse(savedUser) : GUEST_USER;
+    if (!parsedUser || !parsedUser.id) {
+      clearAuthToken();
+      clearStoredSessionActivity();
+      localStorage.removeItem(`${STORAGE_KEY_PREFIX}auth`);
+      localStorage.removeItem(`${STORAGE_KEY_PREFIX}user`);
+      return {
+        isLoggedIn: false,
+        user: GUEST_USER,
+        expiredReason: 'expired',
+        sessionId: null,
+        lastActivityAt: 0,
+        lastHeartbeatAt: 0
+      };
+    }
+
+    return {
+      isLoggedIn: true,
+      user: parsedUser,
+      expiredReason: null,
+      sessionId: evaluation.sessionId,
+      lastActivityAt: evaluation.lastActivityAt,
+      lastHeartbeatAt: storedActivity?.lastHeartbeatAt ?? 0
+    };
+  } catch {
+    clearAuthToken();
+    clearStoredSessionActivity();
+    try {
+      localStorage.removeItem(`${STORAGE_KEY_PREFIX}auth`);
+      localStorage.removeItem(`${STORAGE_KEY_PREFIX}user`);
+    } catch {
+      // ignore
+    }
+    return {
+      isLoggedIn: false,
+      user: GUEST_USER,
+      expiredReason: null,
+      sessionId: null,
+      lastActivityAt: 0,
+      lastHeartbeatAt: 0
+    };
+  }
+}
+
 // Tự động dọn dẹp các cache dữ liệu mẫu cũ trong LocalStorage của trình duyệt
 try {
   const staleKeys = Object.keys(localStorage).filter(
@@ -198,16 +330,16 @@ try {
 }
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Initialize state from LocalStorage or defaults
-  const [currentUser, setCurrentUser] = useState<User>(() => {
-    const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}user`);
-    return saved ? JSON.parse(saved) : { id: '', username: '', name: 'Chưa đăng nhập', role: 'staff', roleTitle: 'Nhân viên', phone: '' };
-  });
+  // Kiểm tra phiên trước lần render đầu tiên để không lộ dữ liệu nếu đã quá hạn 30 phút hoặc hết hạn token
+  const initialAuthRef = useRef<InitialAuthSnapshot | null>(null);
+  if (initialAuthRef.current === null) {
+    initialAuthRef.current = resolveInitialAuthSnapshot();
+  }
+  const initialAuth = initialAuthRef.current;
 
-  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
-    const saved = localStorage.getItem(`${STORAGE_KEY_PREFIX}auth`);
-    return saved !== null ? JSON.parse(saved) : false;
-  });
+  const [currentUser, setCurrentUser] = useState<User>(() => initialAuth.user);
+
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => initialAuth.isLoggedIn);
 
   const [authSessionVersion, setAuthSessionVersion] = useState<number>(0);
 
@@ -561,13 +693,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch {}
   }, []);
 
-  // Sync session and UI state changes with localStorage
+  // Sync session and UI state changes with localStorage (xóa sạch auth & user khi đăng xuất)
   useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY_PREFIX}user`, JSON.stringify(currentUser));
-  }, [currentUser]);
+    try {
+      if (isLoggedIn) {
+        localStorage.setItem(`${STORAGE_KEY_PREFIX}user`, JSON.stringify(currentUser));
+      } else {
+        localStorage.removeItem(`${STORAGE_KEY_PREFIX}user`);
+      }
+    } catch {
+      // ignore
+    }
+  }, [currentUser, isLoggedIn]);
 
   useEffect(() => {
-    localStorage.setItem(`${STORAGE_KEY_PREFIX}auth`, JSON.stringify(isLoggedIn));
+    try {
+      if (isLoggedIn) {
+        localStorage.setItem(`${STORAGE_KEY_PREFIX}auth`, JSON.stringify(true));
+      } else {
+        localStorage.removeItem(`${STORAGE_KEY_PREFIX}auth`);
+      }
+    } catch {
+      // ignore
+    }
   }, [isLoggedIn]);
 
   useEffect(() => {
@@ -625,17 +773,570 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   // Toast helper
-  const showToast = (message: string, type: 'success' | 'error' | 'info' | 'warning' = 'info') => {
-    const id = Date.now().toString() + Math.random().toString(36).substring(2, 5);
-    setToasts((prev) => [...prev, { id, type, message }]);
-    setTimeout(() => {
-      removeToast(id);
-    }, 4500);
-  };
-
-  const removeToast = (id: string) => {
+  const removeToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
-  };
+  }, []);
+
+  const showToast = useCallback(
+    (message: string, type: 'success' | 'error' | 'info' | 'warning' = 'info') => {
+      const id = Date.now().toString() + Math.random().toString(36).substring(2, 5);
+      setToasts((prev) => [...prev, { id, type, message }]);
+      setTimeout(() => {
+        removeToast(id);
+      }, 4500);
+    },
+    [removeToast]
+  );
+
+  // Refs quản lý phiên & tự đăng xuất sau 30 phút không thao tác (không gây re-render liên tục)
+  const isLoggedInRef = useRef<boolean>(isLoggedIn);
+  const appModeRef = useRef<AppMode>(appMode);
+  const customerTabRef = useRef<CustomerTab>(customerTab);
+  const setCustomerTabRef = useRef(setCustomerTab);
+  const showToastRef = useRef(showToast);
+
+  isLoggedInRef.current = isLoggedIn;
+  appModeRef.current = appMode;
+  customerTabRef.current = customerTab;
+  setCustomerTabRef.current = setCustomerTab;
+  showToastRef.current = showToast;
+
+  const activeSessionIdRef = useRef<string | null>(initialAuth.sessionId);
+  const lastActivityAtRef = useRef<number>(initialAuth.lastActivityAt);
+  const lastActivityPersistedAtRef = useRef<number>(initialAuth.lastActivityAt);
+  const lastHeartbeatSentAtRef = useRef<number>(initialAuth.lastHeartbeatAt);
+  const absoluteExpiryMsRef = useRef<number | null>(null);
+  const pendingTrailingHeartbeatRef = useRef<boolean>(false);
+  const heartbeatInFlightRef = useRef<boolean>(false);
+
+  const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const safetyIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const trailingHeartbeatTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const activityPersistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const heartbeatAbortRef = useRef<AbortController | null>(null);
+  const initialExpiredNoticeShownRef = useRef<boolean>(false);
+
+  const clearSessionTimers = useCallback(() => {
+    if (idleTimerRef.current) {
+      clearTimeout(idleTimerRef.current);
+      idleTimerRef.current = null;
+    }
+    if (safetyIntervalRef.current) {
+      clearInterval(safetyIntervalRef.current);
+      safetyIntervalRef.current = null;
+    }
+    if (trailingHeartbeatTimerRef.current) {
+      clearTimeout(trailingHeartbeatTimerRef.current);
+      trailingHeartbeatTimerRef.current = null;
+    }
+    if (activityPersistTimerRef.current) {
+      clearTimeout(activityPersistTimerRef.current);
+      activityPersistTimerRef.current = null;
+    }
+    if (heartbeatAbortRef.current) {
+      heartbeatAbortRef.current.abort();
+      heartbeatAbortRef.current = null;
+    }
+    pendingTrailingHeartbeatRef.current = false;
+    heartbeatInFlightRef.current = false;
+  }, []);
+
+  const performSessionLogout = useCallback(
+    (
+      reason: SessionLogoutReason,
+      options?: {
+        expectedToken?: string;
+        broadcast?: boolean;
+        showMessage?: boolean;
+      }
+    ) => {
+      // Bảo vệ phiên mới: nếu token hoặc sessionId trong localStorage đã đổi sang phiên khác thì không đăng xuất nhầm
+      const currentToken = getAuthToken();
+      if (options?.expectedToken && currentToken && currentToken !== options.expectedToken) {
+        return;
+      }
+
+      if (!isLoggedInRef.current) {
+        return;
+      }
+
+      const closingSessionId = activeSessionIdRef.current || undefined;
+      if (options?.broadcast !== false && closingSessionId && currentToken) {
+        const storedAct = readStoredSessionActivity();
+        if (storedAct?.sessionId && storedAct.sessionId !== closingSessionId) {
+          return;
+        }
+      }
+      clearSessionTimers();
+
+      isLoggedInRef.current = false;
+      activeSessionIdRef.current = null;
+      lastActivityAtRef.current = 0;
+      lastActivityPersistedAtRef.current = 0;
+      lastHeartbeatSentAtRef.current = 0;
+      absoluteExpiryMsRef.current = null;
+
+      if (options?.broadcast !== false) {
+        // Ghi sự kiện logout trước khi xóa token để tab cùng origin nhận đúng lý do (idle/expired/unauthorized/manual)
+        writeLogoutBroadcastEvent(reason, closingSessionId);
+        clearAuthToken();
+        clearStoredSessionActivity();
+        try {
+          localStorage.removeItem(`${STORAGE_KEY_PREFIX}auth`);
+          localStorage.removeItem(`${STORAGE_KEY_PREFIX}user`);
+        } catch {
+          // ignore
+        }
+      }
+
+      // Đóng toàn bộ modal và xóa trạng thái nhạy cảm
+      setIsCreateContractOpen(false);
+      setIsHandoverModalOpen(false);
+      setIsReturnModalOpen(false);
+      setIsSettlementModalOpen(false);
+      setIsPrintContractOpen(false);
+      setIsAddVehicleOpen(false);
+      setIsMaintenanceModalOpen(false);
+      setActiveContractForAction(null);
+      setSelectedVehicleId(null);
+      setSelectedContractId(null);
+      setActiveCheckoutBooking(null);
+      setActiveDetailVehicle(null);
+      setIsAdminLoginModalOpen(false);
+      setIsCustomerAuthModalOpen(false);
+      setActiveTab('dashboard');
+
+      // Chuyển khỏi trang riêng tư của khách hàng về trang công khai
+      if (appModeRef.current === 'customer' && customerTabRef.current === 'my_bookings') {
+        setCustomerTabRef.current('home');
+      }
+
+      setIsLoggedIn(false);
+      setAuthSessionVersion((v) => v + 1);
+      setCurrentUser(GUEST_USER);
+
+      if (options?.showMessage !== false) {
+        const toast = getLogoutToastMessage(reason);
+        showToastRef.current(toast.message, toast.type);
+      }
+    },
+    [clearSessionTimers]
+  );
+
+  // Thông báo nếu phiên cũ đã quá hạn ngay khi mở/tải lại trang
+  useEffect(() => {
+    if (initialExpiredNoticeShownRef.current) return;
+    if (initialAuth.expiredReason) {
+      initialExpiredNoticeShownRef.current = true;
+      if (appModeRef.current === 'customer' && customerTabRef.current === 'my_bookings') {
+        setCustomerTabRef.current('home');
+      }
+      const toast = getLogoutToastMessage(initialAuth.expiredReason);
+      showToastRef.current(toast.message, toast.type);
+    }
+  }, [initialAuth.expiredReason]);
+
+  // Theo dõi hoạt động thực, đếm ngược 30 phút idle, kiểm tra hạn tuyệt đối JWT và gửi heartbeat
+  useEffect(() => {
+    if (!isLoggedIn) {
+      clearSessionTimers();
+      return;
+    }
+
+    let isDisposed = false;
+
+    const persistActivityNow = (activityAt: number, heartbeatAt?: number) => {
+      if (!isLoggedInRef.current) return;
+      const sid = activeSessionIdRef.current || generateSessionId();
+      activeSessionIdRef.current = sid;
+      const effectiveHeartbeat =
+        heartbeatAt !== undefined
+          ? heartbeatAt
+          : lastHeartbeatSentAtRef.current > 0
+            ? lastHeartbeatSentAtRef.current
+            : undefined;
+      writeStoredSessionActivity({
+        sessionId: sid,
+        lastActivityAt: activityAt,
+        lastHeartbeatAt: effectiveHeartbeat
+      });
+      lastActivityPersistedAtRef.current = activityAt;
+    };
+
+    const scheduleIdleTimer = (deadlineMs: number) => {
+      if (idleTimerRef.current) {
+        clearTimeout(idleTimerRef.current);
+        idleTimerRef.current = null;
+      }
+      if (isDisposed || !isLoggedInRef.current) return;
+      const delay = Math.max(0, Math.min(deadlineMs - Date.now(), IDLE_TIMEOUT_MS));
+      idleTimerRef.current = setTimeout(() => {
+        idleTimerRef.current = null;
+        checkAndEnforceExpiration();
+      }, delay);
+    };
+
+    const checkAndEnforceExpiration = (): boolean => {
+      if (isDisposed || !isLoggedInRef.current) return false;
+
+      const token = getAuthToken();
+      const storedExpiresAt = getAuthTokenExpiresAt();
+      const storedActivity = readStoredSessionActivity();
+
+      // Đồng bộ thời điểm hoạt động mới hơn từ tab khác nếu cùng phiên, hoặc nhận phiên mới nếu tab khác đã đăng nhập lại
+      let effectiveActivity = storedActivity;
+      if (storedActivity) {
+        if (activeSessionIdRef.current && storedActivity.sessionId === activeSessionIdRef.current) {
+          const latestAt = Math.max(lastActivityAtRef.current, storedActivity.lastActivityAt);
+          effectiveActivity = {
+            ...storedActivity,
+            lastActivityAt: latestAt
+          };
+          if (storedActivity.lastHeartbeatAt && storedActivity.lastHeartbeatAt > lastHeartbeatSentAtRef.current) {
+            lastHeartbeatSentAtRef.current = storedActivity.lastHeartbeatAt;
+          }
+        } else {
+          activeSessionIdRef.current = storedActivity.sessionId;
+          lastActivityAtRef.current = storedActivity.lastActivityAt;
+          lastActivityPersistedAtRef.current = storedActivity.lastActivityAt;
+          if (storedActivity.lastHeartbeatAt) {
+            lastHeartbeatSentAtRef.current = storedActivity.lastHeartbeatAt;
+          }
+        }
+      } else if (lastActivityAtRef.current > 0 && activeSessionIdRef.current) {
+        effectiveActivity = {
+          sessionId: activeSessionIdRef.current,
+          lastActivityAt: lastActivityAtRef.current,
+          lastHeartbeatAt: lastHeartbeatSentAtRef.current || undefined
+        };
+      }
+
+      const evaluation = evaluateSessionStatus({
+        token,
+        storedExpiresAt,
+        storedActivity: effectiveActivity,
+        now: Date.now()
+      });
+
+      if (!evaluation.valid) {
+        performSessionLogout(evaluation.reason, { expectedToken: token ?? undefined });
+        return false;
+      }
+
+      activeSessionIdRef.current = evaluation.sessionId;
+      lastActivityAtRef.current = evaluation.lastActivityAt;
+      absoluteExpiryMsRef.current = evaluation.absoluteExpiryMs;
+
+      if (evaluation.needsPersistActivity) {
+        persistActivityNow(evaluation.lastActivityAt);
+      }
+
+      scheduleIdleTimer(evaluation.deadlineMs);
+      return true;
+    };
+
+    const scheduleTrailingHeartbeat = (waitMs: number) => {
+      if (trailingHeartbeatTimerRef.current || isDisposed || !isLoggedInRef.current) return;
+      trailingHeartbeatTimerRef.current = setTimeout(() => {
+        trailingHeartbeatTimerRef.current = null;
+        if (isDisposed || !isLoggedInRef.current || !pendingTrailingHeartbeatRef.current) return;
+        pendingTrailingHeartbeatRef.current = false;
+        // Bỏ trailing nếu đã trễ quá 30 giây kể từ thao tác thực gần nhất (ví dụ sau sleep / fast-forward)
+        if (
+          lastActivityAtRef.current <= 0 ||
+          Date.now() - lastActivityAtRef.current > HEARTBEAT_THROTTLE_MS
+        ) {
+          return;
+        }
+        if (!checkAndEnforceExpiration()) return;
+        const latestToken = getAuthToken();
+        if (latestToken) {
+          void sendActivityHeartbeat(latestToken);
+        }
+      }, Math.max(0, waitMs));
+    };
+
+    const sendActivityHeartbeat = async (tokenForRequest: string) => {
+      if (isDisposed || !isLoggedInRef.current || heartbeatInFlightRef.current) return;
+      if (getAuthToken() !== tokenForRequest) return;
+      if (
+        lastActivityAtRef.current <= 0 ||
+        Date.now() - lastActivityAtRef.current > HEARTBEAT_THROTTLE_MS
+      ) {
+        return;
+      }
+      if (!checkAndEnforceExpiration()) return;
+
+      if (heartbeatAbortRef.current) {
+        heartbeatAbortRef.current.abort();
+      }
+      const controller = new AbortController();
+      heartbeatAbortRef.current = controller;
+      heartbeatInFlightRef.current = true;
+
+      const sentAt = Date.now();
+      lastHeartbeatSentAtRef.current = sentAt;
+      // Chỉ giữ mốc tương tác thực gần nhất làm lastActivityAt, không lấy sentAt để tránh tự gia hạn phiên
+      persistActivityNow(lastActivityAtRef.current, sentAt);
+
+      try {
+        await confirmUserActivityApi(tokenForRequest, controller.signal);
+      } catch (err: unknown) {
+        if (controller.signal.aborted || isDisposed) return;
+        if (err instanceof UnauthorizedError) {
+          // Chỉ đăng xuất khi token hiện tại vẫn trùng với token bị trả 401
+          if (getAuthToken() === tokenForRequest) {
+            performSessionLogout('unauthorized', { expectedToken: tokenForRequest });
+          }
+        }
+        // Không tự logout do lỗi mạng hoặc lỗi máy chủ tạm thời
+      } finally {
+        if (heartbeatAbortRef.current === controller) {
+          heartbeatAbortRef.current = null;
+        }
+        heartbeatInFlightRef.current = false;
+        if (
+          !isDisposed &&
+          isLoggedInRef.current &&
+          pendingTrailingHeartbeatRef.current &&
+          lastActivityAtRef.current > 0 &&
+          Date.now() - lastActivityAtRef.current <= HEARTBEAT_THROTTLE_MS
+        ) {
+          const remaining = Math.max(0, HEARTBEAT_THROTTLE_MS - (Date.now() - lastHeartbeatSentAtRef.current));
+          scheduleTrailingHeartbeat(remaining);
+        } else {
+          pendingTrailingHeartbeatRef.current = false;
+        }
+      }
+    };
+
+    const recordRealUserActivity = (event: Event) => {
+      if (isDisposed || !isLoggedInRef.current) return;
+      if (!event.isTrusted) return;
+
+      const now = Date.now();
+
+      // Fast-path cho pointermove/touchmove tần suất cao khi vừa có thao tác < 1 giây và chưa hết hạn tuyệt đối
+      if (
+        (event.type === 'pointermove' || event.type === 'touchmove') &&
+        lastActivityAtRef.current > 0 &&
+        now - lastActivityAtRef.current < 1000 &&
+        (absoluteExpiryMsRef.current === null || now < absoluteExpiryMsRef.current)
+      ) {
+        return;
+      }
+
+      // Kiểm tra quá hạn TRƯỚC khi nhận sự kiện để không hồi sinh phiên đã quá hạn
+      if (!checkAndEnforceExpiration()) {
+        return;
+      }
+
+      const activeAt = Date.now();
+      lastActivityAtRef.current = activeAt;
+
+      const idleDeadlineMs = activeAt + IDLE_TIMEOUT_MS;
+      const nextDeadlineMs =
+        absoluteExpiryMsRef.current !== null
+          ? Math.min(idleDeadlineMs, absoluteExpiryMsRef.current)
+          : idleDeadlineMs;
+      scheduleIdleTimer(nextDeadlineMs);
+
+      // Ghi localStorage có throttle để đồng bộ giữa các tab mà không ghi quá dày
+      if (activeAt - lastActivityPersistedAtRef.current >= ACTIVITY_STORAGE_THROTTLE_MS) {
+        if (activityPersistTimerRef.current) {
+          clearTimeout(activityPersistTimerRef.current);
+          activityPersistTimerRef.current = null;
+        }
+        persistActivityNow(activeAt);
+      } else if (!activityPersistTimerRef.current) {
+        const waitPersist = Math.max(
+          0,
+          ACTIVITY_STORAGE_THROTTLE_MS - (activeAt - lastActivityPersistedAtRef.current)
+        );
+        activityPersistTimerRef.current = setTimeout(() => {
+          activityPersistTimerRef.current = null;
+          if (!isDisposed && isLoggedInRef.current && lastActivityAtRef.current > lastActivityPersistedAtRef.current) {
+            persistActivityNow(lastActivityAtRef.current);
+          }
+        }, waitPersist);
+      }
+
+      // Gửi heartbeat xác nhận hoạt động (throttle ~30s kèm trailing cho thao tác cuối)
+      const token = getAuthToken();
+      if (!token) return;
+      const elapsedSinceHeartbeat = activeAt - lastHeartbeatSentAtRef.current;
+      if (elapsedSinceHeartbeat >= HEARTBEAT_THROTTLE_MS && !heartbeatInFlightRef.current) {
+        if (trailingHeartbeatTimerRef.current) {
+          clearTimeout(trailingHeartbeatTimerRef.current);
+          trailingHeartbeatTimerRef.current = null;
+        }
+        pendingTrailingHeartbeatRef.current = false;
+        void sendActivityHeartbeat(token);
+      } else {
+        pendingTrailingHeartbeatRef.current = true;
+        const remaining = Math.max(0, HEARTBEAT_THROTTLE_MS - elapsedSinceHeartbeat);
+        scheduleTrailingHeartbeat(remaining);
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        checkAndEnforceExpiration();
+      }
+    };
+
+    const handleResumeCheck = () => {
+      checkAndEnforceExpiration();
+    };
+
+    const handleBeforeUnload = () => {
+      if (isLoggedInRef.current && lastActivityAtRef.current > lastActivityPersistedAtRef.current) {
+        persistActivityNow(lastActivityAtRef.current);
+      }
+    };
+
+    // Kiểm tra ngay khi kích hoạt theo dõi (KHÔNG reset hoạt động)
+    if (!checkAndEnforceExpiration()) {
+      return;
+    }
+
+    // Chỉ nhận thao tác thực: bàn phím, pointer (click/di chuyển/kéo), touch (chạm/kéo), wheel (cuộn chuột); không nghe scroll để tránh scroll tự động do script
+    const activityEvents: Array<keyof WindowEventMap> = [
+      'keydown',
+      'pointerdown',
+      'pointermove',
+      'click',
+      'touchstart',
+      'touchmove',
+      'wheel'
+    ];
+    activityEvents.forEach((evtName) => {
+      window.addEventListener(evtName, recordRealUserActivity, { capture: true, passive: true });
+    });
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', handleResumeCheck);
+    window.addEventListener('pageshow', handleResumeCheck);
+    window.addEventListener('online', handleResumeCheck);
+    window.addEventListener('pagehide', handleBeforeUnload);
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    safetyIntervalRef.current = setInterval(() => {
+      checkAndEnforceExpiration();
+    }, IDLE_SAFETY_CHECK_INTERVAL_MS);
+
+    return () => {
+      isDisposed = true;
+      activityEvents.forEach((evtName) => {
+        window.removeEventListener(evtName, recordRealUserActivity, { capture: true });
+      });
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleResumeCheck);
+      window.removeEventListener('pageshow', handleResumeCheck);
+      window.removeEventListener('online', handleResumeCheck);
+      window.removeEventListener('pagehide', handleBeforeUnload);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      clearSessionTimers();
+    };
+  }, [isLoggedIn, authSessionVersion, clearSessionTimers, performSessionLogout]);
+
+  // Đồng bộ hoạt động và đăng xuất giữa các tab cùng origin
+  useEffect(() => {
+    const handleStorageSync = (e: StorageEvent) => {
+      if (e.storageArea !== localStorage) return;
+
+      if (e.key === SESSION_ACTIVITY_STORAGE_KEY && e.newValue) {
+        const stored = readStoredSessionActivity();
+        if (!stored || !isLoggedInRef.current) return;
+        if (stored.sessionId === activeSessionIdRef.current) {
+          if (stored.lastActivityAt > lastActivityAtRef.current) {
+            lastActivityAtRef.current = stored.lastActivityAt;
+            lastActivityPersistedAtRef.current = stored.lastActivityAt;
+          }
+          if (stored.lastHeartbeatAt && stored.lastHeartbeatAt > lastHeartbeatSentAtRef.current) {
+            lastHeartbeatSentAtRef.current = stored.lastHeartbeatAt;
+          }
+        } else {
+          // Tab khác đã khởi tạo phiên mới
+          activeSessionIdRef.current = stored.sessionId;
+          lastActivityAtRef.current = stored.lastActivityAt;
+          lastActivityPersistedAtRef.current = stored.lastActivityAt;
+          lastHeartbeatSentAtRef.current = stored.lastHeartbeatAt ?? 0;
+        }
+        return;
+      }
+
+      if (e.key === SESSION_LOGOUT_EVENT_KEY && e.newValue) {
+        const evt = readLogoutBroadcastEvent(e.newValue);
+        if (!evt || !isLoggedInRef.current) return;
+        const currentToken = getAuthToken();
+        const storedAct = readStoredSessionActivity();
+        // Tránh logout nhầm phiên mới nếu tab/storage đã có phiên khác còn token
+        if (
+          currentToken &&
+          evt.sessionId &&
+          ((activeSessionIdRef.current && evt.sessionId !== activeSessionIdRef.current) ||
+            (storedAct?.sessionId && evt.sessionId !== storedAct.sessionId))
+        ) {
+          return;
+        }
+        performSessionLogout(evt.reason, { broadcast: false });
+        return;
+      }
+
+      if (e.key === AUTH_TOKEN_STORAGE_KEY && !e.newValue) {
+        // Tránh xử lý lặp nếu đã đăng xuất từ SESSION_LOGOUT_EVENT_KEY hoặc đã có token phiên mới
+        if (!isLoggedInRef.current || getAuthToken()) return;
+        const recentLogout = readLogoutBroadcastEvent(
+          localStorage.getItem(SESSION_LOGOUT_EVENT_KEY)
+        );
+        const reason: SessionLogoutReason =
+          recentLogout && Date.now() - recentLogout.at < 3000 ? recentLogout.reason : 'manual';
+        performSessionLogout(reason, { broadcast: false });
+        return;
+      }
+
+      if (e.key === `${STORAGE_KEY_PREFIX}auth`) {
+        const nextLoggedIn = e.newValue === 'true';
+        if (!nextLoggedIn && isLoggedInRef.current) {
+          // Không logout phiên mới nếu token hợp lệ vẫn đang tồn tại
+          if (getAuthToken()) return;
+          performSessionLogout('manual', { broadcast: false });
+        } else if (nextLoggedIn) {
+          const token = getAuthToken();
+          const storedExpiresAt = getAuthTokenExpiresAt();
+          const storedActivity = readStoredSessionActivity();
+          const evaluation = evaluateSessionStatus({
+            token,
+            storedExpiresAt,
+            storedActivity,
+            now: Date.now()
+          });
+          if (evaluation.valid) {
+            try {
+              const savedUser = localStorage.getItem(`${STORAGE_KEY_PREFIX}user`);
+              const parsedUser: User | null = savedUser ? JSON.parse(savedUser) : null;
+              if (parsedUser && parsedUser.id) {
+                activeSessionIdRef.current = evaluation.sessionId;
+                lastActivityAtRef.current = evaluation.lastActivityAt;
+                lastActivityPersistedAtRef.current = evaluation.lastActivityAt;
+                lastHeartbeatSentAtRef.current = storedActivity?.lastHeartbeatAt ?? 0;
+                isLoggedInRef.current = true;
+                setCurrentUser(parsedUser);
+                setIsLoggedIn(true);
+                setAuthSessionVersion((v) => v + 1);
+              }
+            } catch {
+              // ignore
+            }
+          }
+        }
+      }
+    };
+
+    window.addEventListener('storage', handleStorageSync);
+    return () => window.removeEventListener('storage', handleStorageSync);
+  }, [performSessionLogout]);
 
   const addLog = (action: string, details: string, type: ActivityLog['type']) => {
     const newLog: ActivityLog = {
@@ -663,6 +1364,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     try {
       const user = await loginUserApi(username, pass);
+      const now = Date.now();
+      const sessionId = generateSessionId();
+      activeSessionIdRef.current = sessionId;
+      lastActivityAtRef.current = now;
+      lastActivityPersistedAtRef.current = now;
+      lastHeartbeatSentAtRef.current = now;
+      pendingTrailingHeartbeatRef.current = false;
+      isLoggedInRef.current = true;
+      writeStoredSessionActivity({ sessionId, lastActivityAt: now, lastHeartbeatAt: now });
+      try {
+        localStorage.setItem(`${STORAGE_KEY_PREFIX}user`, JSON.stringify(user));
+        localStorage.setItem(`${STORAGE_KEY_PREFIX}auth`, JSON.stringify(true));
+      } catch {
+        // ignore
+      }
       setCurrentUser(user);
       setIsLoggedIn(true);
       setAuthSessionVersion((v) => v + 1);
@@ -689,6 +1405,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     try {
       const user = await registerUserApi(payload);
+      const now = Date.now();
+      const sessionId = generateSessionId();
+      activeSessionIdRef.current = sessionId;
+      lastActivityAtRef.current = now;
+      lastActivityPersistedAtRef.current = now;
+      lastHeartbeatSentAtRef.current = now;
+      pendingTrailingHeartbeatRef.current = false;
+      isLoggedInRef.current = true;
+      writeStoredSessionActivity({ sessionId, lastActivityAt: now, lastHeartbeatAt: now });
+      try {
+        localStorage.setItem(`${STORAGE_KEY_PREFIX}user`, JSON.stringify(user));
+        localStorage.setItem(`${STORAGE_KEY_PREFIX}auth`, JSON.stringify(true));
+      } catch {
+        // ignore
+      }
       setCurrentUser(user);
       setIsLoggedIn(true);
       setAuthSessionVersion((v) => v + 1);
@@ -720,18 +1451,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const logout = () => {
-    clearAuthToken();
-    setIsLoggedIn(false);
-    setAuthSessionVersion((v) => v + 1);
-    setCurrentUser({
-      id: '',
-      username: '',
-      name: 'Chưa đăng nhập',
-      role: 'staff',
-      roleTitle: 'Nhân viên',
-      phone: ''
-    });
-    showToast('Đã đăng xuất khỏi phiên làm việc', 'info');
+    performSessionLogout('manual', { broadcast: true, showMessage: true });
   };
 
   const switchUser = (userId: string) => {

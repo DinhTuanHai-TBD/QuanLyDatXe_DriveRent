@@ -71,6 +71,12 @@ const MainLayout: React.FC = () => {
   } = useApp();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
+  React.useEffect(() => {
+    if (!isLoggedIn) {
+      setIsMobileSidebarOpen(false);
+    }
+  }, [isLoggedIn]);
+
   const footerRef = React.useRef<HTMLDivElement>(null);
   const [footerVisible, setFooterVisible] = useState(false);
   const [isVehiclesStickyFilterActive, setIsVehiclesStickyFilterActive] = useState(false);
