@@ -39,7 +39,8 @@ import {
   WizardLocationType,
   DEFAULT_SURCHARGE_AMOUNT_INPUT,
   parseLocalDateTime,
-  parseStrictFiniteNumber,
+  formatVndDigitsInput,
+  parseVndMoneyInput,
   parseStrictNonNegativeInt,
   formatWizardLocationString,
   locationRequiresAddress,
@@ -528,21 +529,51 @@ export const CreateContractWizard: React.FC = () => {
     : formatWizardLocationString(returnLocationType, returnAddress, settings.address);
 
   const totalSurcharges = surcharges.reduce((sum, s) => sum + s.amount, 0);
-  const parsedDiscountForPreview = parseStrictFiniteNumber(discountInput);
+  const parsedDiscountForPreview = parseVndMoneyInput(discountInput);
   const discountValue =
     parsedDiscountForPreview !== null && parsedDiscountForPreview >= 0
       ? parsedDiscountForPreview
       : 0;
-  const parsedDepositForPreview = parseStrictFiniteNumber(depositInput);
+  const parsedDepositForPreview = parseVndMoneyInput(depositInput);
   const depositValue =
     parsedDepositForPreview !== null && parsedDepositForPreview > 0 ? parsedDepositForPreview : 0;
-  const parsedPaidForPreview = parseStrictFiniteNumber(initialAmountPaidInput);
+  const parsedPaidForPreview = parseVndMoneyInput(initialAmountPaidInput);
   const initialAmountPaidValue =
     parsedPaidForPreview !== null && parsedPaidForPreview >= 0 ? parsedPaidForPreview : 0;
   const totalServiceFee = Math.max(
     0,
     baseRentalFee + deliveryFeeValue + totalSurcharges - discountValue
   );
+
+  // Định dạng tiền tệ có dấu chấm hàng nghìn khi nhập/dán và giữ đúng vị trí con trỏ
+  const handleFormattedMoneyInput = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    applyValue: (formatted: string) => void
+  ) => {
+    const input = e.target;
+    const rawValue = input.value;
+    const caretPos = input.selectionStart ?? rawValue.length;
+    const significantBefore = (rawValue.slice(0, caretPos).match(/[\d-]/g) || []).length;
+    const formatted = formatVndDigitsInput(rawValue);
+    applyValue(formatted);
+
+    window.requestAnimationFrame(() => {
+      if (document.activeElement !== input) return;
+      let nextPos = 0;
+      let seen = 0;
+      while (nextPos < formatted.length && seen < significantBefore) {
+        if (/[\d-]/.test(formatted[nextPos])) {
+          seen += 1;
+        }
+        nextPos += 1;
+      }
+      try {
+        input.setSelectionRange(nextPos, nextPos);
+      } catch {
+        // ignore selection errors on unsupported input types
+      }
+    });
+  };
 
   // Kiểm tra nút chọn nhanh nào đang khớp chính xác khoảng thời gian hiện tại
   const activeQuickCount = (() => {
@@ -948,8 +979,8 @@ export const CreateContractWizard: React.FC = () => {
 
     // Tự điền gợi ý tiền cọc theo loại xe khi chưa nhập hoặc khi đổi loại xe (giữ nguyên nếu người dùng đã tùy chỉnh)
     if (selectedVehicle) {
-      const suggestedDeposit = selectedVehicle.type === 'car' ? '5000000' : '1000000';
-      const currentDepositEmpty = !depositInput.trim() || depositInput.trim() === '0';
+      const suggestedDeposit = selectedVehicle.type === 'car' ? '5.000.000' : '1.000.000';
+      const currentDepositEmpty = !depositInput.trim() || parseVndMoneyInput(depositInput) === 0;
       if (currentDepositEmpty || (depositAutoVehicleType && depositAutoVehicleType !== selectedVehicle.type)) {
         setDepositInput(suggestedDeposit);
         setDepositAutoVehicleType(selectedVehicle.type);
@@ -1054,7 +1085,7 @@ export const CreateContractWizard: React.FC = () => {
       return;
     }
 
-    const amountNum = parseStrictFiniteNumber(surchargeAmountInput);
+    const amountNum = parseVndMoneyInput(surchargeAmountInput);
     if (amountNum === null || amountNum <= 0) return;
 
     const nextSurcharges = [
@@ -1149,9 +1180,9 @@ export const CreateContractWizard: React.FC = () => {
       return;
     }
 
-    const finalDiscount = parseStrictFiniteNumber(discountInput) ?? 0;
-    const finalDeposit = parseStrictFiniteNumber(depositInput) ?? 0;
-    const finalPaid = parseStrictFiniteNumber(initialAmountPaidInput) ?? 0;
+    const finalDiscount = parseVndMoneyInput(discountInput) ?? 0;
+    const finalDeposit = parseVndMoneyInput(depositInput) ?? 0;
+    const finalPaid = parseVndMoneyInput(initialAmountPaidInput) ?? 0;
     const finalDeliveryFee = hasOutsideStoreLocation
       ? parseStrictNonNegativeInt(deliveryFeeInput) ?? 0
       : 0;
@@ -1817,9 +1848,10 @@ export const CreateContractWizard: React.FC = () => {
                               fieldErrors.deliveryFee ? 'wizard-deliveryFee-error' : undefined
                             }
                             onChange={(e) => {
-                              const nextVal = e.target.value;
-                              setDeliveryFeeInput(nextVal);
-                              syncStep1ErrorsIfPresent({ deliveryFeeInput: nextVal });
+                              handleFormattedMoneyInput(e, (nextVal) => {
+                                setDeliveryFeeInput(nextVal);
+                                syncStep1ErrorsIfPresent({ deliveryFeeInput: nextVal });
+                              });
                             }}
                             placeholder="0"
                             className={`w-36 text-xs px-2.5 py-1.5 bg-white border rounded-lg font-mono text-right focus:outline-hidden ${getInputBorderClass(
@@ -2621,14 +2653,16 @@ export const CreateContractWizard: React.FC = () => {
                           fieldErrors.surchargeAmount ? 'wizard-surchargeAmount-error' : undefined
                         }
                         onChange={(e) => {
-                          const nextAmount = e.target.value;
-                          setSurchargeAmountInput(nextAmount);
-                          setSurchargeAmountTouched(true);
-                          syncStep4ErrorsIfPresent({
-                            surchargeAmountInput: nextAmount,
-                            surchargeAmountTouched: true
+                          handleFormattedMoneyInput(e, (nextAmount) => {
+                            setSurchargeAmountInput(nextAmount);
+                            setSurchargeAmountTouched(true);
+                            syncStep4ErrorsIfPresent({
+                              surchargeAmountInput: nextAmount,
+                              surchargeAmountTouched: true
+                            });
                           });
                         }}
+                        placeholder="VD: 50.000"
                         className={`w-full text-xs px-2.5 py-1.5 bg-white border rounded-md font-mono focus:outline-hidden ${getInputBorderClass(
                           'surchargeAmount',
                           'border-slate-200 focus:border-sky-500'
@@ -2672,9 +2706,10 @@ export const CreateContractWizard: React.FC = () => {
                           fieldErrors.discount ? 'wizard-discount-error' : undefined
                         }
                         onChange={(e) => {
-                          const nextVal = e.target.value;
-                          setDiscountInput(nextVal);
-                          syncStep4ErrorsIfPresent({ discountInput: nextVal });
+                          handleFormattedMoneyInput(e, (nextVal) => {
+                            setDiscountInput(nextVal);
+                            syncStep4ErrorsIfPresent({ discountInput: nextVal });
+                          });
                         }}
                         className={`w-32 text-xs px-2 py-1 bg-white border rounded-md font-mono text-right focus:outline-hidden ${getInputBorderClass(
                           'discount',
@@ -2732,10 +2767,11 @@ export const CreateContractWizard: React.FC = () => {
                     aria-invalid={Boolean(fieldErrors.deposit)}
                     aria-describedby={fieldErrors.deposit ? 'wizard-deposit-error' : undefined}
                     onChange={(e) => {
-                      const nextVal = e.target.value;
-                      setDepositInput(nextVal);
-                      setDepositAutoVehicleType(null);
-                      syncStep4ErrorsIfPresent({ depositInput: nextVal });
+                      handleFormattedMoneyInput(e, (nextVal) => {
+                        setDepositInput(nextVal);
+                        setDepositAutoVehicleType(null);
+                        syncStep4ErrorsIfPresent({ depositInput: nextVal });
+                      });
                     }}
                     className={`w-full sm:w-48 text-base font-extrabold font-mono px-3 py-1.5 bg-white border rounded-lg text-indigo-800 focus:outline-hidden ${getInputBorderClass(
                       'deposit',
@@ -2774,9 +2810,10 @@ export const CreateContractWizard: React.FC = () => {
                       fieldErrors.initialAmountPaid ? 'wizard-initialAmountPaid-error' : undefined
                     }
                     onChange={(e) => {
-                      const nextVal = e.target.value;
-                      setInitialAmountPaidInput(nextVal);
-                      syncStep4ErrorsIfPresent({ initialAmountPaidInput: nextVal });
+                      handleFormattedMoneyInput(e, (nextVal) => {
+                        setInitialAmountPaidInput(nextVal);
+                        syncStep4ErrorsIfPresent({ initialAmountPaidInput: nextVal });
+                      });
                     }}
                     className={`w-36 text-xs px-2.5 py-1.5 border rounded-md font-mono text-right focus:outline-hidden ${getInputBorderClass(
                       'initialAmountPaid',

@@ -29,12 +29,43 @@ export function locationRequiresAddress(type: WizardLocationType): boolean {
   return type === 'hotel' || type === 'other';
 }
 
+export function formatVndDigitsInput(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  // Nếu chứa ký tự không hợp lệ (chữ cái, ký hiệu lạ...), giữ nguyên để validation báo lỗi thay vì âm thầm xóa
+  if (!/^-?[\d.,\s]*$/.test(trimmed)) {
+    return raw;
+  }
+  const isNegative = trimmed.startsWith('-');
+  const withoutSign = isNegative ? trimmed.slice(1) : trimmed;
+  // Nếu có dấu '-' ở giữa chuỗi thì giữ nguyên để validation báo lỗi
+  if (withoutSign.includes('-')) {
+    return raw;
+  }
+  const digitsOnly = withoutSign.replace(/[.,\s]/g, '');
+  if (!digitsOnly) {
+    return isNegative ? '-' : '';
+  }
+  const normalizedDigits = digitsOnly.replace(/^0+(?=\d)/, '');
+  const grouped = normalizedDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return isNegative ? `-${grouped}` : grouped;
+}
+
+export function parseVndMoneyInput(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (!/^-?[\d.,\s]+$/.test(trimmed)) return null;
+  const cleaned = trimmed.replace(/[.,\s]/g, '');
+  if (!/^-?\d+$/.test(cleaned)) return null;
+  const n = Number(cleaned);
+  return Number.isSafeInteger(n) ? n : null;
+}
+
 export function parseStrictNonNegativeInt(raw: string): number | null {
   const trimmed = raw.trim();
   if (!trimmed) return 0;
-  if (!/^\d+$/.test(trimmed)) return null;
-  const n = Number(trimmed);
-  return Number.isSafeInteger(n) && n >= 0 ? n : null;
+  const n = parseVndMoneyInput(trimmed);
+  return n !== null && n >= 0 ? n : null;
 }
 
 export type WizardFieldKey =
@@ -72,7 +103,7 @@ export const STEP_FIELD_ORDER: Record<1 | 2 | 4, WizardFieldKey[]> = {
   4: ['surchargeReason', 'surchargeAmount', 'discount', 'deposit', 'initialAmountPaid']
 };
 
-export const DEFAULT_SURCHARGE_AMOUNT_INPUT = '50000';
+export const DEFAULT_SURCHARGE_AMOUNT_INPUT = '';
 
 export function isValidDateInput(dateStr: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
@@ -344,7 +375,7 @@ export function validateSurchargeDraftFields(params: {
   const errors: WizardFieldErrors = {};
   const trimmedReason = surchargeReason.trim();
   const trimmedAmount = surchargeAmountInput.trim();
-  const parsedAmount = parseStrictFiniteNumber(surchargeAmountInput);
+  const parsedAmount = parseVndMoneyInput(surchargeAmountInput);
 
   if (mode === 'add') {
     if (!trimmedReason) {
@@ -358,14 +389,9 @@ export function validateSurchargeDraftFields(params: {
     return errors;
   }
 
-  // mode === 'next': bỏ qua khi ô phụ phí chưa được dùng (mặc định chưa sửa hoặc đã xóa trống cả hai)
-  const isUntouchedDefault =
-    trimmedReason === '' &&
-    !surchargeAmountTouched &&
-    trimmedAmount === DEFAULT_SURCHARGE_AMOUNT_INPUT;
+  // mode === 'next': cho qua khi cả hai ô phụ phí đều trống
   const isCompletelyBlank = trimmedReason === '' && trimmedAmount === '';
-
-  if (isUntouchedDefault || isCompletelyBlank) {
+  if (isCompletelyBlank) {
     return errors;
   }
 
@@ -428,7 +454,7 @@ export function validateStep4Fields(params: {
   }
 
   const maxDiscount = Math.max(0, baseRentalFee + deliveryFee + totalSurcharges);
-  const parsedDiscount = parseStrictFiniteNumber(discountInput);
+  const parsedDiscount = parseVndMoneyInput(discountInput);
   if (parsedDiscount === null) {
     errors.discount = 'Vui lòng nhập số tiền giảm giá hợp lệ (từ 0 đ trở lên).';
   } else if (parsedDiscount < 0) {
@@ -437,14 +463,14 @@ export function validateStep4Fields(params: {
     errors.discount = `Giảm giá không được vượt quá tổng tiền thuê và phụ phí (${formatVND(maxDiscount)}).`;
   }
 
-  const parsedDeposit = parseStrictFiniteNumber(depositInput);
+  const parsedDeposit = parseVndMoneyInput(depositInput);
   if (parsedDeposit === null) {
     errors.deposit = 'Vui lòng nhập số tiền cọc đảm bảo hợp lệ.';
   } else if (parsedDeposit <= 0) {
     errors.deposit = 'Tiền cọc đảm bảo là bắt buộc và phải lớn hơn 0 đ.';
   }
 
-  const parsedPaid = parseStrictFiniteNumber(initialAmountPaidInput);
+  const parsedPaid = parseVndMoneyInput(initialAmountPaidInput);
   if (parsedPaid === null) {
     errors.initialAmountPaid = 'Vui lòng nhập số tiền khách trả trước hợp lệ.';
   } else if (parsedPaid < 0) {
