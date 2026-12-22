@@ -14,7 +14,10 @@ import {
   Search,
   Loader2,
   RefreshCw,
-  AlertCircle
+  AlertCircle,
+  Upload,
+  Image as ImageIcon,
+  Info
 } from 'lucide-react';
 import {
   formatVND,
@@ -45,6 +48,40 @@ import {
 } from './createContractValidation';
 
 type WizardPricingType = 'daily' | 'monthly';
+
+type DocumentSlotKey = 'idFront' | 'idBack' | 'licenseFront' | 'licenseBack';
+
+interface DocumentPreviewItem {
+  url: string;
+  fileName: string;
+}
+
+const DOCUMENT_GROUPS: Array<{
+  title: string;
+  slots: Array<{ key: DocumentSlotKey; inputId: string; sideLabel: string }>;
+}> = [
+  {
+    title: 'CCCD / Hộ chiếu',
+    slots: [
+      { key: 'idFront', inputId: 'wizard-doc-id-front', sideLabel: 'Mặt trước' },
+      { key: 'idBack', inputId: 'wizard-doc-id-back', sideLabel: 'Mặt sau' }
+    ]
+  },
+  {
+    title: 'Giấy phép lái xe',
+    slots: [
+      { key: 'licenseFront', inputId: 'wizard-doc-license-front', sideLabel: 'Mặt trước' },
+      { key: 'licenseBack', inputId: 'wizard-doc-license-back', sideLabel: 'Mặt sau' }
+    ]
+  }
+];
+
+const isValidDocumentImageFile = (file: File): boolean => {
+  if (file.type) {
+    return file.type === 'image/jpeg' || file.type === 'image/png';
+  }
+  return /\.(jpe?g|png)$/i.test(file.name);
+};
 
 const TIME_SLOTS_24H: string[] = Array.from({ length: 48 }, (_, idx) => {
   const hour = String(Math.floor(idx / 2)).padStart(2, '0');
@@ -136,7 +173,12 @@ export const CreateContractWizard: React.FC = () => {
   const [custLicense, setCustLicense] = useState<string>('');
   const [custAddress, setCustAddress] = useState<string>('');
 
-  // Step 3: Documents upload preview (tùy chọn)
+  // Step 3: Xem tạm ảnh hai mặt giấy tờ (chỉ dùng object URL tại máy, không upload, không lưu)
+  const [docPreviews, setDocPreviews] = useState<Partial<Record<DocumentSlotKey, DocumentPreviewItem>>>({});
+  const [docErrors, setDocErrors] = useState<Partial<Record<DocumentSlotKey, string>>>({});
+  const docPreviewsRef = useRef<Partial<Record<DocumentSlotKey, DocumentPreviewItem>>>({});
+  const docInputRefs = useRef<Partial<Record<DocumentSlotKey, HTMLInputElement | null>>>({});
+  const prevCustomerIdentityRef = useRef<string>('existing:');
   const [documentNotes, setDocumentNotes] = useState<string>('');
 
   // Step 4: Pricing & Deposit (giữ dạng chuỗi để phát hiện rõ ô rỗng / số không hợp lệ, không nhảy con trỏ khi gõ)
@@ -233,11 +275,128 @@ export const CreateContractWizard: React.FC = () => {
     return () => document.removeEventListener('click', handleClickOutside);
   }, [isCustomerDropdownOpen]);
 
-  // Dọn focusRequest và các request đang chạy khi đóng hộp thoại để không tự focus lỗi cũ khi mở lại
+  const clearAllDocumentPreviews = useCallback(() => {
+    const current = docPreviewsRef.current;
+    (Object.keys(current) as DocumentSlotKey[]).forEach((key) => {
+      const item = current[key];
+      if (item?.url) {
+        URL.revokeObjectURL(item.url);
+      }
+    });
+    docPreviewsRef.current = {};
+    (Object.keys(docInputRefs.current) as DocumentSlotKey[]).forEach((key) => {
+      const inputEl = docInputRefs.current[key];
+      if (inputEl) {
+        inputEl.value = '';
+      }
+    });
+    setDocPreviews({});
+    setDocErrors({});
+  }, []);
+
+  const handleSelectDocumentFile = (slot: DocumentSlotKey, file: File | null) => {
+    const inputEl = docInputRefs.current[slot];
+    if (inputEl) {
+      inputEl.value = '';
+    }
+    if (!file) return;
+
+    if (!isValidDocumentImageFile(file)) {
+      setDocErrors((prev) => ({
+        ...prev,
+        [slot]: 'Chỉ hỗ trợ tệp ảnh định dạng JPG hoặc PNG.'
+      }));
+      return;
+    }
+
+    if (file.size <= 0) {
+      setDocErrors((prev) => ({
+        ...prev,
+        [slot]: 'Tệp ảnh trống hoặc không hợp lệ.'
+      }));
+      return;
+    }
+
+    const oldUrl = docPreviewsRef.current[slot]?.url;
+    if (oldUrl) {
+      URL.revokeObjectURL(oldUrl);
+    }
+
+    const nextItem: DocumentPreviewItem = {
+      url: URL.createObjectURL(file),
+      fileName: file.name
+    };
+    docPreviewsRef.current = {
+      ...docPreviewsRef.current,
+      [slot]: nextItem
+    };
+    setDocPreviews((prev) => ({
+      ...prev,
+      [slot]: nextItem
+    }));
+    setDocErrors((prev) => {
+      if (!prev[slot]) return prev;
+      const next = { ...prev };
+      delete next[slot];
+      return next;
+    });
+  };
+
+  const handleRemoveDocumentFile = (slot: DocumentSlotKey) => {
+    const oldUrl = docPreviewsRef.current[slot]?.url;
+    if (oldUrl) {
+      URL.revokeObjectURL(oldUrl);
+    }
+    const nextRef = { ...docPreviewsRef.current };
+    delete nextRef[slot];
+    docPreviewsRef.current = nextRef;
+
+    const inputEl = docInputRefs.current[slot];
+    if (inputEl) {
+      inputEl.value = '';
+    }
+    setDocPreviews((prev) => {
+      const next = { ...prev };
+      delete next[slot];
+      return next;
+    });
+    setDocErrors((prev) => {
+      if (!prev[slot]) return prev;
+      const next = { ...prev };
+      delete next[slot];
+      return next;
+    });
+  };
+
+  // Xóa toàn bộ ảnh xem tạm khi đổi khách hàng hoặc đổi chế độ khách có sẵn / khách mới
+  useEffect(() => {
+    const nextIdentity = isNewCustomer ? 'new' : `existing:${selectedCustomerId}`;
+    if (prevCustomerIdentityRef.current !== nextIdentity) {
+      prevCustomerIdentityRef.current = nextIdentity;
+      clearAllDocumentPreviews();
+    }
+  }, [isNewCustomer, selectedCustomerId, clearAllDocumentPreviews]);
+
+  // Giải phóng toàn bộ object URL khi unmount component
+  useEffect(() => {
+    return () => {
+      const current = docPreviewsRef.current;
+      (Object.keys(current) as DocumentSlotKey[]).forEach((key) => {
+        const item = current[key];
+        if (item?.url) {
+          URL.revokeObjectURL(item.url);
+        }
+      });
+      docPreviewsRef.current = {};
+    };
+  }, []);
+
+  // Dọn focusRequest, ảnh xem tạm và các request đang chạy khi đóng hộp thoại
   useEffect(() => {
     if (!isCreateContractOpen) {
       setFocusRequest(null);
       setIsCustomerDropdownOpen(false);
+      clearAllDocumentPreviews();
       if (optionsAbortRef.current) {
         optionsAbortRef.current.abort();
         optionsAbortRef.current = null;
@@ -247,7 +406,7 @@ export const CreateContractWizard: React.FC = () => {
         detailAbortRef.current = null;
       }
     }
-  }, [isCreateContractOpen]);
+  }, [isCreateContractOpen, clearAllDocumentPreviews]);
 
   // Phát hiện các tên trùng nhau trong danh sách kết quả để hiển thị thêm mã khách hàng giúp phân biệt rõ
   const duplicateCustomerNames = useMemo(() => {
@@ -1811,83 +1970,156 @@ export const CreateContractWizard: React.FC = () => {
             </div>
           )}
 
-          {/* STEP 3: Documents Upload Illustration */}
+          {/* STEP 3: Temporary Document Preview (Local only, no upload/storage) */}
           {step === 3 && (
             <div className="space-y-4">
-              <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-                Bước 3: Ảnh chụp giấy tờ tùy thân & Bằng lái
-              </h4>
-              <p className="text-xs text-slate-500">
-                Để bảo vệ quyền riêng tư, hệ thống sử dụng ảnh mẫu đối chiếu minh họa mô phỏng giấy tờ khách hàng.
-              </p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* ID Card Box */}
-                <div className="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-800">
-                      Ảnh CCCD / Hộ chiếu (Mặt trước)
-                    </span>
-                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
-                      Đã xác thực
-                    </span>
-                  </div>
-                  <div className="aspect-16/9 bg-white border border-slate-200 rounded-lg flex flex-col items-center justify-center p-3 text-center">
-                    <ShieldCheck className="w-8 h-8 text-blue-600 mb-1" />
-                    <span className="text-xs font-bold text-slate-800">CĂN CƯỚC CÔNG DÂN</span>
-                    <span className="text-[10px] text-slate-500 font-mono">
-                      Bản mẫu số hóa bảo mật
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <button
-                      type="button"
-                      onClick={() => showToast('Mô phỏng: Đã tải lại ảnh CCCD mới', 'info')}
-                      className="text-blue-600 hover:underline font-semibold cursor-pointer"
-                    >
-                      Tải lại ảnh
-                    </button>
-                    <span className="text-slate-400">Định dạng JPG/PNG</span>
-                  </div>
-                </div>
-
-                {/* Driver License Box */}
-                <div className="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-800">Ảnh Giấy phép lái xe</span>
-                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
-                      Đã xác thực
-                    </span>
-                  </div>
-                  <div className="aspect-16/9 bg-white border border-slate-200 rounded-lg flex flex-col items-center justify-center p-3 text-center">
-                    <Car className="w-8 h-8 text-indigo-600 mb-1" />
-                    <span className="text-xs font-bold text-slate-800">GIẤY PHÉP LÁI XE</span>
-                    <span className="text-[10px] text-slate-500 font-mono">
-                      Bản mẫu số hóa hợp lệ
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <button
-                      type="button"
-                      onClick={() => showToast('Mô phỏng: Đã tải lại ảnh GPLX mới', 'info')}
-                      className="text-blue-600 hover:underline font-semibold cursor-pointer"
-                    >
-                      Tải lại ảnh
-                    </button>
-                    <span className="text-slate-400">Định dạng JPG/PNG</span>
-                  </div>
+              <div className="space-y-1.5">
+                <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
+                  Bước 3: Đối chiếu hai mặt giấy tờ tùy thân &amp; Bằng lái
+                </h4>
+                <div className="flex items-start gap-2 rounded-xl border border-sky-200/80 bg-sky-50/70 px-3 py-2 text-xs text-sky-900">
+                  <Info className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
+                  <span>
+                    Ảnh giấy tờ chỉ dùng để <strong>xem tạm đối chiếu trên thiết bị này</strong>, không tải lên máy chủ và không lưu cùng hợp đồng. Bước này là tùy chọn.
+                  </span>
                 </div>
               </div>
 
+              <div className="space-y-3.5">
+                {DOCUMENT_GROUPS.map((group) => (
+                  <div
+                    key={group.title}
+                    className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 sm:p-3.5 space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-slate-800">{group.title}</span>
+                      <span className="text-[11px] text-slate-500">JPG / PNG · Tùy chọn</span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {group.slots.map((slot) => {
+                        const preview = docPreviews[slot.key];
+                        const errorMsg = docErrors[slot.key];
+                        const errorId = `${slot.inputId}-error`;
+
+                        return (
+                          <div
+                            key={slot.key}
+                            className="rounded-lg border border-slate-200 bg-white p-2.5 space-y-2 flex flex-col"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-semibold text-slate-700">
+                                {slot.sideLabel}
+                              </span>
+                              {preview && (
+                                <span className="text-[10px] font-medium text-slate-500 truncate max-w-[140px]" title={preview.fileName}>
+                                  {preview.fileName}
+                                </span>
+                              )}
+                            </div>
+
+                            <input
+                              ref={(el) => {
+                                docInputRefs.current[slot.key] = el;
+                              }}
+                              id={slot.inputId}
+                              type="file"
+                              accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+                              aria-label={`${group.title} - ${slot.sideLabel}`}
+                              aria-invalid={Boolean(errorMsg)}
+                              aria-describedby={errorMsg ? errorId : undefined}
+                              onChange={(e) =>
+                                handleSelectDocumentFile(slot.key, e.target.files?.[0] ?? null)
+                              }
+                              className="sr-only"
+                            />
+
+                            {preview ? (
+                              <div className="h-32 sm:h-36 w-full rounded-lg border border-slate-200 bg-slate-100/80 p-1.5 flex items-center justify-center overflow-hidden">
+                                <img
+                                  src={preview.url}
+                                  alt={`${group.title} - ${slot.sideLabel}`}
+                                  className="w-full h-full object-contain"
+                                />
+                              </div>
+                            ) : (
+                              <label
+                                htmlFor={slot.inputId}
+                                className="h-32 sm:h-36 w-full rounded-lg border border-dashed border-slate-300 bg-slate-50/70 hover:bg-sky-50/40 hover:border-sky-400 transition-colors flex flex-col items-center justify-center gap-1.5 p-3 text-center cursor-pointer"
+                              >
+                                <ImageIcon className="w-6 h-6 text-slate-400" />
+                                <span className="text-xs font-semibold text-slate-600">
+                                  Chọn ảnh {slot.sideLabel.toLowerCase()}
+                                </span>
+                                <span className="text-[10px] text-slate-400">
+                                  Định dạng JPG hoặc PNG
+                                </span>
+                              </label>
+                            )}
+
+                            <div className="flex items-center justify-between gap-2 pt-0.5">
+                              {preview ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => docInputRefs.current[slot.key]?.click()}
+                                    className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:text-sky-800 hover:underline cursor-pointer"
+                                  >
+                                    <Upload className="w-3.5 h-3.5" />
+                                    <span>Đổi ảnh</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemoveDocumentFile(slot.key)}
+                                    className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-700 hover:underline cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                    <span>Xóa ảnh</span>
+                                  </button>
+                                </>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => docInputRefs.current[slot.key]?.click()}
+                                  className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:text-sky-800 hover:underline cursor-pointer"
+                                >
+                                  <Upload className="w-3.5 h-3.5" />
+                                  <span>Chọn ảnh</span>
+                                </button>
+                              )}
+                            </div>
+
+                            {errorMsg && (
+                              <p
+                                id={errorId}
+                                role="alert"
+                                className="text-[11px] font-semibold text-rose-600 leading-snug"
+                              >
+                                {errorMsg}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label
+                  htmlFor="wizard-document-notes"
+                  className="block text-xs font-bold text-slate-700 mb-1"
+                >
                   Ghi chú đối chiếu giấy tờ
                 </label>
                 <input
+                  id="wizard-document-notes"
                   type="text"
                   value={documentNotes}
                   onChange={(e) => setDocumentNotes(e.target.value)}
-                  className="w-full text-xs px-3 py-2 border border-slate-200 rounded-lg"
+                  placeholder="VD: Đã kiểm tra bản gốc CCCD và GPLX hạng B2..."
+                  className="w-full text-xs px-3 py-2 border border-slate-200 rounded-lg focus:outline-hidden focus:border-sky-500"
                 />
               </div>
             </div>
