@@ -240,7 +240,7 @@ export const VehicleDetailCustomerView: React.FC = () => {
                 <p className="text-slate-600 leading-relaxed text-[11px]">
                   • Là khoản thanh toán trước 20% tiền thuê dự kiến để khóa lịch xe trên hệ thống.<br />
                   • <strong>Được đối trừ 100%</strong> vào tiền thuê xe khi quý khách đến nhận xe.<br />
-                  • <strong>Hoàn cọc 100%</strong> nếu quý khách báo hủy trước 24 giờ so với giờ nhận xe.
+                  • <strong>Hoàn cọc giữ chỗ:</strong> áp dụng theo chính sách hiện hành được hiển thị và xác nhận tại bước đặt xe (checkout).
                 </p>
               </div>
 

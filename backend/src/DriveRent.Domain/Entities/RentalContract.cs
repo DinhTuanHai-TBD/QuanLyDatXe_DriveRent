@@ -7,6 +7,10 @@ namespace DriveRent.Domain.Entities;
 /// </summary>
 public class RentalContract
 {
+    /// <summary>Gia hạn chờ nhận xe không làm thay đổi thời gian tính tiền thuê.</summary>
+    public int ExtensionMinutes { get; set; }
+    public bool NoShow { get; set; }
+
     /// <summary>Mã số hợp đồng (ví dụ: HD-2026-001)</summary>
     public string Id { get; set; } = string.Empty;
 

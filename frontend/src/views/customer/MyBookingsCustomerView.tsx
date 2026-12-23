@@ -26,6 +26,7 @@ import { BookingStatus, ContractStatus, OnlineBooking, PricingType } from '../..
 import {
   fetchMyBookingsFromApi,
   fetchMyContractHistoryFromApi,
+  cancelBookingApi,
   CustomerContractHistoryItem,
   UnauthorizedError,
   clearAuthToken
@@ -258,6 +259,7 @@ export const MyBookingsCustomerView: React.FC = () => {
   const [loadState, setLoadState] = useState<LoadState>('idle');
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [cancellingBookingId, setCancellingBookingId] = useState<string | null>(null);
   const requestSeqRef = useRef<number>(0);
 
   const loadRentalHistory = useCallback(async (signal?: AbortSignal) => {
@@ -330,6 +332,34 @@ export const MyBookingsCustomerView: React.FC = () => {
 
   const handleReLogin = () => {
     openCustomerAuthModal('login');
+  };
+
+  const handleCancelBooking = async (bookingId: string) => {
+    if (cancellingBookingId) return;
+    if (!window.confirm(`Bạn có chắc chắn muốn hủy đơn đặt xe ${bookingId}?`)) return;
+    setCancellingBookingId(bookingId);
+    try {
+      const cancelled = await cancelBookingApi(bookingId, 'Khách hàng chủ động hủy đơn');
+      const refundText =
+        cancelled.refundAmount !== undefined && cancelled.refundAmount !== null
+          ? ` Số tiền hoàn: ${formatVND(cancelled.refundAmount)}.`
+          : '';
+      showToast(`Đã hủy đơn ${cancelled.id}.${refundText}`, 'info');
+      await loadRentalHistory();
+    } catch (err: unknown) {
+      if (err instanceof UnauthorizedError) {
+        clearAuthToken();
+        setLoadState('unauthorized');
+        setErrorMessage(err.message);
+        return;
+      }
+      showToast(
+        err instanceof Error && err.message ? err.message : 'Không thể hủy đơn đặt xe. Vui lòng thử lại.',
+        'error'
+      );
+    } finally {
+      setCancellingBookingId(null);
+    }
   };
 
   return (
@@ -614,7 +644,13 @@ export const MyBookingsCustomerView: React.FC = () => {
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 self-start sm:self-center">
+                    <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+                      {(booking?.noShow || contract?.noShow) && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-800 border border-rose-200">
+                          <XCircle className="w-3 h-3 shrink-0" />
+                          <span>Không đến nhận xe</span>
+                        </span>
+                      )}
                       <span
                         className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold border ${statusMeta.badgeClass}`}
                       >
@@ -731,6 +767,14 @@ export const MyBookingsCustomerView: React.FC = () => {
                                 </span>
                               </div>
                             )}
+                            {booking && booking.refundAmount !== undefined && booking.refundAmount !== null && (
+                              <div className="flex items-center justify-between gap-2 text-emerald-700">
+                                <span>Số tiền hoàn cọc:</span>
+                                <span className="font-mono font-bold">
+                                  {formatVND(booking.refundAmount)}
+                                </span>
+                              </div>
+                            )}
                           </div>
                         </>
                       ) : booking ? (
@@ -753,13 +797,37 @@ export const MyBookingsCustomerView: React.FC = () => {
                                 {formatVND(bookingHoldDeposit)}
                               </span>
                             </div>
-                            <div className="flex items-center justify-between gap-2 text-slate-600">
-                              <span>Còn lại khi nhận xe:</span>
-                              <span className="font-mono font-bold text-slate-800">
-                                {formatVND(booking.remainingAmountDue)}
-                              </span>
-                            </div>
+                            {booking.refundAmount !== undefined && booking.refundAmount !== null ? (
+                              <div className="flex items-center justify-between gap-2 text-emerald-700">
+                                <span>Số tiền hoàn cọc:</span>
+                                <span className="font-mono font-bold">
+                                  {formatVND(booking.refundAmount)}
+                                </span>
+                              </div>
+                            ) : (
+                              <div className="flex items-center justify-between gap-2 text-slate-600">
+                                <span>Còn lại khi nhận xe:</span>
+                                <span className="font-mono font-bold text-slate-800">
+                                  {formatVND(booking.remainingAmountDue)}
+                                </span>
+                              </div>
+                            )}
                           </div>
+
+                          {(booking.status === 'pending_payment' ||
+                            booking.status === 'verifying_payment' ||
+                            booking.status === 'confirmed') && (
+                            <div className="pt-2 border-t border-sky-200/60">
+                              <button
+                                type="button"
+                                disabled={cancellingBookingId === booking.id}
+                                onClick={() => void handleCancelBooking(booking.id)}
+                                className="w-full py-1.5 px-2.5 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50"
+                              >
+                                {cancellingBookingId === booking.id ? 'Đang hủy đơn...' : 'Hủy đơn đặt xe'}
+                              </button>
+                            </div>
+                          )}
                         </>
                       ) : null}
                     </div>

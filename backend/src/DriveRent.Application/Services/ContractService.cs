@@ -173,6 +173,10 @@ public class ContractService : IContractService
         var contract = await _context.RentalContracts.FirstOrDefaultAsync(c => c.Id == contractId)
             ?? throw new ArgumentException("Hợp đồng không tồn tại");
 
+        // Không cho thao tác từ màn hình cũ khôi phục hợp đồng khách không đến.
+        if (contract.Status == ContractStatus.Cancelled)
+            throw new ArgumentException("Hợp đồng đã hủy.");
+
         var vehicle = await _context.Vehicles.FirstOrDefaultAsync(v => v.Id == contract.VehicleId)
             ?? throw new ArgumentException("Phương tiện không tồn tại");
 
@@ -206,6 +210,10 @@ public class ContractService : IContractService
     {
         var contract = await _context.RentalContracts.FirstOrDefaultAsync(c => c.Id == contractId)
             ?? throw new ArgumentException("Hợp đồng không tồn tại");
+
+        // Không cho thao tác từ màn hình cũ khôi phục hợp đồng khách không đến.
+        if (contract.Status == ContractStatus.Cancelled)
+            throw new ArgumentException("Hợp đồng đã hủy.");
 
         var vehicle = await _context.Vehicles.FirstOrDefaultAsync(v => v.Id == contract.VehicleId)
             ?? throw new ArgumentException("Phương tiện không tồn tại");
@@ -242,6 +250,10 @@ public class ContractService : IContractService
     {
         var contract = await _context.RentalContracts.FirstOrDefaultAsync(c => c.Id == contractId)
             ?? throw new ArgumentException("Hợp đồng không tồn tại");
+
+        // Không cho thao tác từ màn hình cũ khôi phục hợp đồng khách không đến.
+        if (contract.Status == ContractStatus.Cancelled)
+            throw new ArgumentException("Hợp đồng đã hủy.");
 
         var vehicle = await _context.Vehicles.FirstOrDefaultAsync(v => v.Id == contract.VehicleId)
             ?? throw new ArgumentException("Phương tiện không tồn tại");
@@ -414,9 +426,8 @@ public class ContractService : IContractService
         var linkedBooking = await _context.OnlineBookings.FirstOrDefaultAsync(b => b.ContractId == contract.Id);
         if (linkedBooking != null && linkedBooking.Status != BookingStatus.Cancelled && linkedBooking.Status != BookingStatus.Refunded)
         {
-            linkedBooking.Status = linkedBooking.BookingDepositPaid > 0
-                ? BookingStatus.RefundPending
-                : BookingStatus.Cancelled;
+            linkedBooking.NoShow = contract.NoShow;
+            linkedBooking.ApplyCancellation(DateTime.UtcNow);
             linkedBooking.Notes = string.IsNullOrWhiteSpace(linkedBooking.Notes)
                 ? cancelLog
                 : $"{linkedBooking.Notes}\n{cancelLog}";

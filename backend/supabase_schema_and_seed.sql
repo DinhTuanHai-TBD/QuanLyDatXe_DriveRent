@@ -16,6 +16,8 @@ CREATE TABLE IF NOT EXISTS vehicles (
     current_odometer INT NOT NULL DEFAULT 0,
     fuel_level INT NOT NULL DEFAULT 8,
     image TEXT,
+    interior_image TEXT NOT NULL DEFAULT '',
+    trunk_image TEXT NOT NULL DEFAULT '',
     year INT NOT NULL,
     color VARCHAR(50),
     transmission VARCHAR(50),

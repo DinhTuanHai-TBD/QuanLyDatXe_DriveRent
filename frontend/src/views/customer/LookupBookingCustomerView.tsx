@@ -36,7 +36,7 @@ import {
   UserCheck
 } from 'lucide-react';
 import { formatVND, formatDateTime } from '../../utils/formatters';
-import { fetchBookingsFromApi } from '../../services/api';
+import { fetchBookingsFromApi, fetchMyBookingsFromApi } from '../../services/api';
 import { BookingLookupSkeleton } from '../../components/common/SkeletonLoaders';
 
 export const LookupBookingCustomerView: React.FC = () => {
@@ -120,7 +120,10 @@ export const LookupBookingCustomerView: React.FC = () => {
 
     if (!found && isBackendConnected) {
       try {
-        const freshBookings = await fetchBookingsFromApi();
+        const freshBookings =
+          isLoggedIn && currentUser?.role === 'customer'
+            ? await fetchMyBookingsFromApi()
+            : await fetchBookingsFromApi();
         found = freshBookings.find(
           (b) =>
             b.id.toLowerCase() === query ||
@@ -214,15 +217,14 @@ export const LookupBookingCustomerView: React.FC = () => {
     }
   };
 
-  const handleConfirmCancel = () => {
+  const handleConfirmCancel = async () => {
     if (!selectedBooking) return;
 
-    const ok = cancelOnlineBooking(selectedBooking.id, cancelReason);
+    const ok = await cancelOnlineBooking(selectedBooking.id, cancelReason);
     if (ok) {
       const updated = onlineBookings.find((b) => b.id === selectedBooking.id);
       if (updated) setSelectedBooking({ ...updated, status: 'cancelled' });
       setIsCancelConfirmOpen(false);
-      showToast(t('lookup.status_cancelled', 'Đơn đặt xe đã được hủy theo yêu cầu.'), 'success');
     }
   };
 

@@ -58,6 +58,24 @@ public class MaintenanceTask
 /// </summary>
 public class OnlineBooking
 {
+    /// <summary>Lưu nguyên điều kiện đã đồng ý, không áp hồi tố lên đơn cũ.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? PolicySnapshot { get; set; }
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public PickupPolicy? PickupPolicy => PolicySnapshot == null ? null :
+        System.Text.Json.JsonSerializer.Deserialize<PickupPolicy>(PolicySnapshot);
+    public DateTime? PolicyAcceptedAt { get; set; }
+    public int ExtensionMinutes { get; set; }
+    public bool NoShow { get; set; }
+    public decimal? RefundAmount { get; set; }
+
+    /// <summary>Chỉ ghi nhận số tiền chờ hoàn, không tự thực hiện chuyển khoản.</summary>
+    public void ApplyCancellation(DateTime now)
+    {
+        RefundAmount = PickupPolicy?.Refund(BookingDepositPaid, StartDate - now) ?? BookingDepositPaid;
+        Status = RefundAmount > 0 ? BookingStatus.RefundPending : BookingStatus.Cancelled;
+    }
+
     /// <summary>Mã đơn đặt xe trực tuyến (ví dụ: BK-2026-8812)</summary>
     public string Id { get; set; } = string.Empty;
 

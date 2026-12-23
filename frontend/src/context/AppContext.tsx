@@ -44,6 +44,7 @@ import {
   cancelContractApi,
   createBookingApi,
   confirmBookingPaymentApi,
+  cancelBookingApi,
   startMaintenanceApi,
   completeMaintenanceApi
 } from '../services/api';
@@ -163,8 +164,8 @@ interface AppContextType {
 
   // Online Booking Operations
   createOnlineBooking: (bookingData: Omit<OnlineBooking, 'id' | 'status' | 'createdAt' | 'expiresAt'>) => OnlineBooking | null;
-  verifyOnlineBookingPayment: (bookingId: string, paymentMethod: string) => boolean;
-  cancelOnlineBooking: (bookingId: string, reason: string) => boolean;
+  verifyOnlineBookingPayment: (bookingId: string, paymentMethod: string) => Promise<boolean>;
+  cancelOnlineBooking: (bookingId: string, reason: string) => Promise<boolean>;
   changeOnlineBookingDates: (bookingId: string, newStart: string, newEnd: string) => boolean;
   lookupBooking: (bookingId: string, phone: string) => OnlineBooking | null;
 
@@ -1569,160 +1570,69 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return null;
     }
 
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const bookingId = `BK-${new Date().getFullYear()}-${randomSuffix}`;
+    // Tạo bản nháp để mở hộp thoại đặt cọc; chỉ gửi POST /api/bookings thật sau khi khách điền đủ thông tin & đồng ý chính sách
     const now = new Date();
-    const expiresAt = new Date(now.getTime() + 10 * 60 * 1000).toISOString(); // 10 minutes hold
+    const expiresAt = new Date(now.getTime() + 10 * 60 * 1000).toISOString();
 
-    const newBooking: OnlineBooking = {
+    const draftBooking: OnlineBooking = {
       ...bookingData,
-      id: bookingId,
+      id: `DRAFT-${Date.now()}`,
       status: 'pending_payment',
       createdAt: now.toISOString(),
-      expiresAt
+      expiresAt,
+      isDraft: true
     };
 
-    setOnlineBookings((prev) => [newBooking, ...prev]);
-    setActiveCheckoutBooking(newBooking);
-
-    if (isBackendConnected) {
-      createBookingApi(newBooking).catch((err) =>
-        console.error('[DriveRent] Failed to sync online booking to backend:', err)
-      );
-    }
-    addLog(
-      'Khách đặt xe trực tuyến',
-      `Tạo yêu cầu giữ chỗ ${bookingId} cho xe ${vehicles.find((v) => v.id === bookingData.vehicleId)?.name}`,
-      'contract'
-    );
-    return newBooking;
+    setActiveCheckoutBooking(draftBooking);
+    return draftBooking;
   };
 
-  const verifyOnlineBookingPayment = (bookingId: string, paymentMethod: string): boolean => {
-    const booking = onlineBookings.find((b) => b.id === bookingId);
-    if (!booking) {
-      showToast('Không tìm thấy thông tin đơn đặt xe!', 'error');
+  const verifyOnlineBookingPayment = async (
+    bookingId: string,
+    _paymentMethod: string
+  ): Promise<boolean> => {
+    try {
+      const confirmed = await confirmBookingPaymentApi(bookingId);
+      setOnlineBookings((prev) => {
+        const exists = prev.some((b) => b.id === confirmed.id);
+        return exists
+          ? prev.map((b) => (b.id === confirmed.id ? confirmed : b))
+          : [confirmed, ...prev];
+      });
+      await refreshData();
+      showToast(`Đã xác nhận thanh toán cọc cho đơn ${confirmed.id}!`, 'success');
+      return true;
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Không thể xác nhận thanh toán cọc. Vui lòng thử lại.';
+      showToast(msg, 'error');
       return false;
     }
-
-    // Check if expired and already claimed by another contract
-    const isExpired = new Date(booking.expiresAt).getTime() < Date.now();
-    if (isExpired && booking.status === 'pending_payment') {
-      const check = checkVehicleAvailability(booking.vehicleId, booking.startDate, booking.endDate);
-      if (!check.available) {
-        showToast('Rất tiếc! Đơn đặt xe đã hết hạn giữ chỗ và xe đã được bố trí cho khách khác. Vui lòng liên hệ nhân viên để được hỗ trợ xe tương đương hoặc hoàn tiền.', 'error');
-        setOnlineBookings((prev) =>
-          prev.map((b) => (b.id === bookingId ? { ...b, status: 'expired' } : b))
-        );
-        return false;
-      }
-    }
-
-    const nowIso = new Date().toISOString();
-    const targetVehicle = vehicles.find((v) => v.id === booking.vehicleId);
-
-    // 1. Ensure customer profile exists or create one
-    let targetCust = customers.find(
-      (c) => c.phone.replace(/\s+/g, '') === booking.customerPhone.replace(/\s+/g, '')
-    );
-    if (!targetCust) {
-      targetCust = addCustomer({
-        fullName: booking.customerName,
-        phone: booking.customerPhone,
-        identityNumber: 'Khách đặt online (Kiểm tra khi nhận xe)',
-        driverLicense: 'Khách đặt online (Kiểm tra khi nhận xe)',
-        address: booking.pickupLocation,
-        city: 'Nha Trang',
-        notes: `Khách đặt cọc online ${booking.id}`
-      });
-    }
-
-    // 2. Automatically generate corresponding contract in internal contracts list
-    const nextIndex = contracts.length + 1;
-    const contractId = `HD-${new Date().getFullYear()}-${String(nextIndex).padStart(3, '0')}`;
-    const newContract: RentalContract = {
-      id: contractId,
-      vehicleId: booking.vehicleId,
-      customerId: targetCust.id,
-      pricingType: booking.pricingType,
-      status: 'confirmed',
-      startDate: booking.startDate,
-      endDate: booking.endDate,
-      rate: booking.rate,
-      units: booking.units,
-      baseRentalFee: booking.rentalFee,
-      deposit: booking.securityDepositOnPickup, // security deposit upon delivery
-      discount: 0,
-      surcharges: booking.deliveryFee > 0 ? [{ id: `sur-${Date.now()}`, reason: `Phí giao xe: ${booking.pickupLocation}`, amount: booking.deliveryFee }] : [],
-      totalServiceFee: booking.totalEstimatedAmount,
-      amountPaid: booking.bookingDepositPaid, // online deposit paid
-      note: `[Đặt xe trực tuyến #${booking.id}] ${booking.notes || ''} · Phương thức: ${paymentMethod}`,
-      createdAt: nowIso,
-      createdBy: 'Hệ thống Đặt xe Trực tuyến (Web)'
-    };
-
-    setContracts((prev) => [newContract, ...prev]);
-
-    // 3. Update online booking status
-    setOnlineBookings((prev) =>
-      prev.map((b) =>
-        b.id === bookingId
-          ? {
-              ...b,
-              status: 'confirmed',
-              paymentMethod,
-              verifiedAt: nowIso,
-              contractId
-            }
-          : b
-      )
-    );
-
-    addLog(
-      'Xác nhận cọc trực tuyến',
-      `Khách ${booking.customerName} đã thanh toán cọc giữ chỗ ${booking.bookingDepositPaid.toLocaleString('vi-VN')} đ cho đơn ${booking.id}. Tự động tạo HĐ ${contractId}`,
-      'payment'
-    );
-
-    if (isBackendConnected) {
-      confirmBookingPaymentApi(bookingId).catch((err) =>
-        console.error('[DriveRent] Failed to sync payment to backend:', err)
-      );
-    }
-
-    showToast(`Xác nhận thanh toán cọc thành công! Lịch xe đã được giữ cho đơn ${bookingId}`, 'success');
-    return true;
   };
 
-  const cancelOnlineBooking = (bookingId: string, reason: string): boolean => {
-    const booking = onlineBookings.find((b) => b.id === bookingId);
-    if (!booking) return false;
-
-    setOnlineBookings((prev) =>
-      prev.map((b) =>
-        b.id === bookingId
-          ? {
-              ...b,
-              status: b.bookingDepositPaid > 0 ? 'refund_pending' : 'cancelled',
-              notes: `${b.notes || ''} [Lý do hủy: ${reason}]`
-            }
-          : b
-      )
-    );
-
-    // Cancel linked contract if present
-    if (booking.contractId) {
-      cancelContract(booking.contractId, `Khách hủy đơn online ${booking.id}: ${reason}`);
+  const cancelOnlineBooking = async (bookingId: string, reason: string): Promise<boolean> => {
+    try {
+      const cancelled = await cancelBookingApi(bookingId, reason);
+      setOnlineBookings((prev) =>
+        prev.map((b) => (b.id === cancelled.id ? cancelled : b))
+      );
+      await refreshData();
+      const refundText =
+        cancelled.refundAmount !== undefined && cancelled.refundAmount !== null
+          ? ` Số tiền hoàn dự kiến: ${cancelled.refundAmount.toLocaleString('vi-VN')} đ.`
+          : '';
+      showToast(`Đã hủy đơn ${cancelled.id}.${refundText}`, 'info');
+      return true;
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Không thể hủy đơn đặt xe. Vui lòng thử lại.';
+      showToast(msg, 'error');
+      return false;
     }
-
-    addLog(
-      'Hủy đơn đặt online',
-      `Đơn đặt xe ${booking.id} đã bị hủy. ${booking.bookingDepositPaid > 0 ? 'Chuyển sang Chờ hoàn cọc theo chính sách' : ''}`,
-      'contract'
-    );
-
-    showToast(`Đã tiếp nhận yêu cầu hủy đơn ${bookingId}!`, 'info');
-    return true;
   };
 
   const changeOnlineBookingDates = (bookingId: string, newStart: string, newEnd: string): boolean => {

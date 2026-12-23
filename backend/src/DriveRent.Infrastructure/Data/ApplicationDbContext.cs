@@ -17,6 +17,7 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     }
 
     /// <summary>Bảng phương tiện xe ô tô và xe máy</summary>
+    public DbSet<PickupPolicy> PickupPolicies => Set<PickupPolicy>();
     public DbSet<Vehicle> Vehicles => Set<Vehicle>();
 
     /// <summary>Bảng hồ sơ khách hàng</summary>
@@ -60,6 +61,13 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
         });
 
         // 3. Cấu hình bảng RentalContract và các đối tượng sở hữu (Owned Entities)
+        // Không để thao tác trễ ghi đè gia hạn, bàn giao hoặc hủy ở phiên khác.
+        modelBuilder.Entity<PickupPolicy>().Property(x => x.Version).IsConcurrencyToken();
+        modelBuilder.Entity<RentalContract>().Property(x => x.ExtensionMinutes).IsConcurrencyToken();
+        modelBuilder.Entity<RentalContract>().Property(x => x.Status).IsConcurrencyToken();
+        modelBuilder.Entity<OnlineBooking>().Property(x => x.ExtensionMinutes).IsConcurrencyToken();
+        modelBuilder.Entity<OnlineBooking>().Property(x => x.ContractId).IsConcurrencyToken();
+        modelBuilder.Entity<OnlineBooking>().Property(x => x.Status).IsConcurrencyToken();
         modelBuilder.Entity<RentalContract>(entity =>
         {
             entity.HasKey(e => e.Id);

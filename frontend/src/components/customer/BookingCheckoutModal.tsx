@@ -32,6 +32,13 @@ import {
   Navigation
 } from 'lucide-react';
 import { formatVND, formatDate, formatDateTime } from '../../utils/formatters';
+import { PickupPolicy } from '../../types';
+import {
+  ApiHttpError,
+  createBookingApi,
+  fetchPickupPolicyApi,
+  notifyBookingPaymentApi
+} from '../../services/api';
 
 // Hàm tự động định dạng số điện thoại Việt Nam (09xx xxx xxx hoặc 0xxx xxx xxx)
 const formatVNPhoneNumber = (val: string): string => {
@@ -104,7 +111,11 @@ export const BookingCheckoutModal: React.FC = () => {
   const [identityNumber, setIdentityNumber] = useState('');
   const [specificAddress, setSpecificAddress] = useState('');
   const [notes, setNotes] = useState('');
-  const [agreedTerms, setAgreedTerms] = useState(true);
+  const [agreedTerms, setAgreedTerms] = useState(false);
+  const [pickupPolicy, setPickupPolicy] = useState<PickupPolicy | null>(null);
+  const [policyLoading, setPolicyLoading] = useState(false);
+  const [policyError, setPolicyError] = useState('');
+  const [isCreatingBooking, setIsCreatingBooking] = useState(false);
   const [showQuickTerms, setShowQuickTerms] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -113,51 +124,108 @@ export const BookingCheckoutModal: React.FC = () => {
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [confirmedBookingId, setConfirmedBookingId] = useState<string | null>(null);
   const holdToastShownForIdRef = useRef<string | null>(null);
+  const initializedDraftIdRef = useRef<string | null>(null);
 
-  // Sync state when active checkout booking changes (auto-fill logged-in customer info)
+  // Chỉ khởi tạo form & bước 'info' khi mở một bản nháp mới; không reset bước khi POST thành công đổi sang ID server hoặc khi notify-payment
   useEffect(() => {
-    if (activeCheckoutBooking) {
-      setStep('info');
-      const isCustomerLoggedIn = isLoggedIn && currentUser?.role === 'customer';
-      const defaultName =
-        activeCheckoutBooking.customerName || (isCustomerLoggedIn ? currentUser.name : '');
-      const defaultPhone =
-        activeCheckoutBooking.customerPhone || (isCustomerLoggedIn ? currentUser.phone : '');
-      setCustomerName(defaultName);
-      setCustomerPhone(formatVNPhoneNumber(defaultPhone));
-      setCustomerEmail(activeCheckoutBooking.customerEmail || '');
-      const rawPickup = (activeCheckoutBooking.pickupLocation || '').trim();
-      const matchedLoc = QUICK_PICKUP_LOCATIONS.find(
-        (loc) =>
-          rawPickup === loc.fullText ||
-          rawPickup === loc.label ||
-          (rawPickup &&
-            (loc.fullText.toLowerCase().includes(rawPickup.toLowerCase()) ||
-              rawPickup.toLowerCase().includes(loc.label.toLowerCase())))
-      );
-      setSpecificAddress(matchedLoc ? matchedLoc.fullText : QUICK_PICKUP_LOCATIONS[0].fullText);
-      setNotes(activeCheckoutBooking.notes || '');
-      setTimeLeft(600);
-      setConfirmedBookingId(null);
+    if (!activeCheckoutBooking) {
+      initializedDraftIdRef.current = null;
+      return;
     }
-  }, [activeCheckoutBooking?.id, isLoggedIn, currentUser?.name, currentUser?.phone, currentUser?.role]);
 
-  // Chỉ bắt đầu đếm ngược 10 phút giữ chỗ khi khách bước sang bước thanh toán cọc
+    if (!activeCheckoutBooking.isDraft) {
+      return;
+    }
+
+    if (initializedDraftIdRef.current === activeCheckoutBooking.id) {
+      return;
+    }
+    initializedDraftIdRef.current = activeCheckoutBooking.id;
+
+    setStep('info');
+    const isCustomerLoggedIn = isLoggedIn && currentUser?.role === 'customer';
+    const defaultName =
+      activeCheckoutBooking.customerName || (isCustomerLoggedIn ? currentUser.name : '');
+    const defaultPhone =
+      activeCheckoutBooking.customerPhone || (isCustomerLoggedIn ? currentUser.phone : '');
+    setCustomerName(defaultName);
+    setCustomerPhone(formatVNPhoneNumber(defaultPhone));
+    setCustomerEmail(activeCheckoutBooking.customerEmail || '');
+    const rawPickup = (activeCheckoutBooking.pickupLocation || '').trim();
+    const matchedLoc = QUICK_PICKUP_LOCATIONS.find(
+      (loc) =>
+        rawPickup === loc.fullText ||
+        rawPickup === loc.label ||
+        (rawPickup &&
+          (loc.fullText.toLowerCase().includes(rawPickup.toLowerCase()) ||
+            rawPickup.toLowerCase().includes(loc.label.toLowerCase())))
+    );
+    setSpecificAddress(matchedLoc ? matchedLoc.fullText : QUICK_PICKUP_LOCATIONS[0].fullText);
+    setNotes(activeCheckoutBooking.notes || '');
+    setAgreedTerms(false);
+    setTimeLeft(600);
+    setConfirmedBookingId(null);
+
+    // Tải chính sách đặt & nhận xe thật từ GET /api/pickup-policy
+    const controller = new AbortController();
+    setPolicyLoading(true);
+    setPolicyError('');
+    fetchPickupPolicyApi(controller.signal)
+      .then((policy) => {
+        if (!controller.signal.aborted) {
+          setPickupPolicy(policy);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) {
+          setPickupPolicy(null);
+          setPolicyError(
+            err instanceof Error && err.message
+              ? err.message
+              : 'Không thể tải chính sách đặt và nhận xe.'
+          );
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setPolicyLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [activeCheckoutBooking?.id, activeCheckoutBooking?.isDraft, isLoggedIn, currentUser?.name, currentUser?.phone, currentUser?.role]);
+
+  // Tính đếm ngược theo expiresAt thực từ server (không trừ 1 mỗi giây khi tab ngủ)
   useEffect(() => {
     if (!activeCheckoutBooking || step !== 'payment') return;
 
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          return 0;
-        }
-        return prev - 1;
-      });
+    const computeRemaining = () => {
+      const expMs = Date.parse(activeCheckoutBooking.expiresAt);
+      if (!Number.isFinite(expMs)) return 0;
+      return Math.max(0, Math.floor((expMs - Date.now()) / 1000));
+    };
+
+    setTimeLeft(computeRemaining());
+    const timer = window.setInterval(() => {
+      const rem = computeRemaining();
+      setTimeLeft(rem);
+      if (rem <= 0) {
+        window.clearInterval(timer);
+      }
     }, 1000);
 
-    return () => clearInterval(timer);
-  }, [activeCheckoutBooking, step]);
+    const handleVis = () => {
+      if (document.visibilityState === 'visible') {
+        setTimeLeft(computeRemaining());
+      }
+    };
+    document.addEventListener('visibilitychange', handleVis);
+
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVis);
+    };
+  }, [activeCheckoutBooking?.id, activeCheckoutBooking?.expiresAt, step]);
 
   if (!activeCheckoutBooking) return null;
 
@@ -180,8 +248,10 @@ export const BookingCheckoutModal: React.FC = () => {
     }
   };
 
-  const handleProceedToPayment = (e: React.FormEvent) => {
+  const handleProceedToPayment = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isCreatingBooking) return;
+
     if (!customerName.trim()) {
       showToast(t('checkout.toast_enter_name'), 'error');
       return;
@@ -191,54 +261,106 @@ export const BookingCheckoutModal: React.FC = () => {
       showToast('Vui lòng nhập số điện thoại hợp lệ (10 chữ số: 09xx xxx xxx)', 'error');
       return;
     }
+    if (!pickupPolicy) {
+      showToast('Chưa tải được chính sách đặt & nhận xe. Vui lòng thử lại.', 'error');
+      return;
+    }
     if (!agreedTerms) {
-      showToast('Vui lòng đồng ý với quy định thuê xe & điều khoản cọc để tiếp tục', 'error');
+      showToast('Vui lòng tích đồng ý chính sách đặt & nhận xe trước khi lấy mã QR.', 'error');
       return;
     }
 
-    // Update active booking details
-    activeCheckoutBooking.customerName = customerName;
-    activeCheckoutBooking.customerPhone = customerPhone;
-    activeCheckoutBooking.customerEmail = customerEmail;
-    activeCheckoutBooking.pickupLocation = specificAddress || activeCheckoutBooking.pickupLocation;
-    activeCheckoutBooking.notes = notes;
-
-    // Chỉ hiện thông báo tạo đơn giữ chỗ & bắt đầu đếm ngược 10 phút khi chuyển sang bước thanh toán cọc
-    if (holdToastShownForIdRef.current !== activeCheckoutBooking.id) {
-      holdToastShownForIdRef.current = activeCheckoutBooking.id;
-      activeCheckoutBooking.expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
-      setTimeLeft(600);
-      showToast(
-        `Đã tạo đơn giữ chỗ ${activeCheckoutBooking.id}. Thời gian giữ xe tạm thời là 10 phút.`,
-        'info'
-      );
+    // Nếu là bản nháp (chưa tạo trên server) -> gọi POST /api/bookings thật trước khi hiện QR
+    if (activeCheckoutBooking.isDraft) {
+      setIsCreatingBooking(true);
+      try {
+        const created = await createBookingApi({
+          ...activeCheckoutBooking,
+          customerName: customerName.trim(),
+          customerPhone: customerPhone.trim(),
+          customerEmail: customerEmail.trim(),
+          pickupLocation: specificAddress || activeCheckoutBooking.pickupLocation,
+          notes: notes.trim(),
+          policyVersion: pickupPolicy.version,
+          policyAccepted: true
+        });
+        setActiveCheckoutBooking(created);
+        const expiresMs = Date.parse(created.expiresAt);
+        const remainingSec = Number.isFinite(expiresMs)
+          ? Math.max(0, Math.floor((expiresMs - Date.now()) / 1000))
+          : 600;
+        setTimeLeft(remainingSec || 600);
+        holdToastShownForIdRef.current = created.id;
+        showToast(
+          `Đã tạo đơn giữ chỗ ${created.id}. Vui lòng chuyển khoản cọc giữ chỗ trong thời gian quy định.`,
+          'info'
+        );
+        goToStep('payment');
+      } catch (err: unknown) {
+        if (err instanceof ApiHttpError && err.status === 409) {
+          showToast(
+            err.message || 'Chính sách đặt & nhận xe vừa được cập nhật. Vui lòng xem lại và xác nhận đồng ý.',
+            'warning'
+          );
+          setAgreedTerms(false);
+          try {
+            const refreshed = await fetchPickupPolicyApi();
+            setPickupPolicy(refreshed);
+          } catch {
+            // ignore
+          }
+          return;
+        }
+        const msg =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Không thể tạo đơn đặt xe. Vui lòng thử lại.';
+        showToast(msg, 'error');
+      } finally {
+        setIsCreatingBooking(false);
+      }
+      return;
     }
 
     goToStep('payment');
   };
 
-  const handleSimulatePayment = () => {
+  const handleSimulatePayment = async () => {
+    if (isProcessingPayment) return;
+    if (timeLeft <= 0 || (activeCheckoutBooking.expiresAt && Date.now() >= Date.parse(activeCheckoutBooking.expiresAt))) {
+      showToast('Đơn giữ chỗ đã hết thời gian thanh toán. Vui lòng tạo lại đơn mới.', 'error');
+      return;
+    }
     setIsProcessingPayment(true);
-    showToast('Đang kết nối cổng Napas 247 để kiểm tra thanh toán...', 'info');
-    setTimeout(() => {
-      const success = verifyOnlineBookingPayment(
+    try {
+      const updated = await notifyBookingPaymentApi(
         activeCheckoutBooking.id,
-        'Chuyển khoản VietQR (Cổng trực tuyến Napas 247)'
+        activeCheckoutBooking.customerPhone || customerPhone.trim()
       );
+      setActiveCheckoutBooking(updated);
+      setConfirmedBookingId(updated.id);
+      goToStep('success');
+      showToast(
+        `Đã ghi nhận thông báo chuyển khoản cho đơn ${updated.id}. Nhân viên sẽ kiểm tra và xác nhận sớm nhất.`,
+        'success'
+      );
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Không thể gửi thông báo đã chuyển khoản. Vui lòng thử lại.';
+      showToast(msg, 'error');
+    } finally {
       setIsProcessingPayment(false);
-      if (success) {
-        setConfirmedBookingId(activeCheckoutBooking.id);
-        goToStep('success');
-        showToast('Xác nhận đặt cọc thành công! Xe đã được giữ.', 'success');
-      }
-    }, 1200);
+    }
   };
 
-  const handleCancelBooking = () => {
+  const handleCancelBooking = async () => {
     if (confirm(t('checkout.toast_cancelled') + '?')) {
-      cancelOnlineBooking(activeCheckoutBooking.id, 'Customer cancellation');
+      if (!activeCheckoutBooking.isDraft && isLoggedIn) {
+        await cancelOnlineBooking(activeCheckoutBooking.id, 'Khách hàng hủy đơn');
+      }
       setActiveCheckoutBooking(null);
-      showToast(t('checkout.toast_cancelled'), 'info');
     }
   };
 
@@ -618,14 +740,34 @@ export const BookingCheckoutModal: React.FC = () => {
                   {agreedTerms && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                 </div>
 
-                <div className="flex-1 text-xs space-y-1">
+                <div className="flex-1 text-xs space-y-1.5">
                   <div className="font-bold text-slate-900 leading-snug">
-                    Tôi đã đọc và đồng ý với Quy định thuê xe & Điều khoản đặt cọc giữ chỗ của Nha Trang Car
+                    Tôi đã đọc và đồng ý với Chính sách đặt cọc giữ chỗ &amp; nhận xe của Nha Trang Car *
                   </div>
-                  <p className="text-[11px] text-slate-500 leading-relaxed">
-                    Cam kết hoàn 100% tiền cọc khi thông báo hủy trước 24 giờ hoặc trong trường hợp bất khả kháng (thời tiết bão lũ, chuyến bay bị hủy).
-                  </p>
-                  <div className="pt-1">
+                  {policyLoading ? (
+                    <p className="text-[11px] text-sky-700 flex items-center gap-1.5">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Đang tải điều kiện chính sách hiện hành...</span>
+                    </p>
+                  ) : policyError ? (
+                    <p className="text-[11px] text-rose-600 font-semibold">{policyError}</p>
+                  ) : pickupPolicy ? (
+                    <ul className="text-[11px] text-slate-600 leading-relaxed space-y-0.5 list-disc pl-4">
+                      <li>
+                        Nhận xe trễ quá <strong>{pickupPolicy.warningMinutes} phút</strong>: nhân viên sẽ liên hệ nhắc; quá{' '}
+                        <strong>{pickupPolicy.noShowMinutes} phút</strong> không liên hệ được có thể hủy đơn và giải phóng xe.
+                      </li>
+                      <li>
+                        Hủy trước từ <strong>{pickupPolicy.fullHours} giờ</strong>: hoàn <strong>{pickupPolicy.fullPercent}%</strong> cọc giữ chỗ; trước{' '}
+                        <strong>{pickupPolicy.partialHours}–{pickupPolicy.fullHours} giờ</strong>: hoàn <strong>{pickupPolicy.partialPercent}%</strong>; dưới{' '}
+                        <strong>{pickupPolicy.partialHours} giờ</strong> hoặc không đến nhận xe: hoàn <strong>{pickupPolicy.latePercent}%</strong>.
+                      </li>
+                      <li>
+                        Tiền cọc đảm bảo khi nhận xe được tách riêng với cọc giữ chỗ và không tự động tịch thu.
+                      </li>
+                    </ul>
+                  ) : null}
+                  <div className="pt-0.5">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -635,7 +777,7 @@ export const BookingCheckoutModal: React.FC = () => {
                       className="inline-flex items-center gap-1.5 text-[11px] font-bold text-sky-700 hover:text-sky-800 underline decoration-sky-400 underline-offset-2 cursor-pointer"
                     >
                       <FileText className="w-3.5 h-3.5" />
-                      <span>Xem nhanh tóm tắt quy định thuê xe & quyền lợi cọc (không mất dữ liệu)</span>
+                      <span>Xem nhanh tóm tắt quy định thuê xe &amp; quyền lợi cọc (không mất dữ liệu)</span>
                     </button>
                   </div>
                 </div>
@@ -653,10 +795,20 @@ export const BookingCheckoutModal: React.FC = () => {
 
                 <button
                   type="submit"
-                  className="btn-sheen group px-6 py-3 bg-gradient-to-r from-sky-600 via-cyan-600 to-teal-500 hover:from-sky-700 hover:via-cyan-700 hover:to-teal-600 active:scale-[0.98] text-white rounded-xl text-xs font-bold shadow-md shadow-sky-600/25 flex items-center gap-1.5 transition-all cursor-pointer"
+                  disabled={isCreatingBooking || policyLoading || !pickupPolicy || !agreedTerms}
+                  className="btn-sheen group px-6 py-3 bg-gradient-to-r from-sky-600 via-cyan-600 to-teal-500 hover:from-sky-700 hover:via-cyan-700 hover:to-teal-600 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] text-white rounded-xl text-xs font-bold shadow-md shadow-sky-600/25 flex items-center gap-1.5 transition-all cursor-pointer"
                 >
-                  <span>{t('checkout.btn_proceed_pay')}</span>
-                  <ChevronRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                  {isCreatingBooking ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Đang tạo đơn giữ chỗ...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>{t('checkout.btn_proceed_pay')}</span>
+                      <ChevronRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                    </>
+                  )}
                 </button>
               </div>
             </motion.form>
@@ -890,13 +1042,18 @@ export const BookingCheckoutModal: React.FC = () => {
               <div className="space-y-3 pt-2">
                 <button
                   onClick={handleSimulatePayment}
-                  disabled={isProcessingPayment}
-                  className="btn-sheen w-full py-4 bg-gradient-to-r from-sky-600 via-cyan-600 to-teal-500 hover:from-sky-700 hover:via-cyan-700 hover:to-teal-600 active:scale-[0.98] disabled:opacity-75 disabled:cursor-wait text-white font-black text-sm sm:text-base rounded-2xl shadow-lg shadow-sky-600/30 transition-all flex items-center justify-center gap-2.5 cursor-pointer min-h-[52px]"
+                  disabled={isProcessingPayment || timeLeft <= 0}
+                  className="btn-sheen w-full py-4 bg-gradient-to-r from-sky-600 via-cyan-600 to-teal-500 hover:from-sky-700 hover:via-cyan-700 hover:to-teal-600 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed text-white font-black text-sm sm:text-base rounded-2xl shadow-lg shadow-sky-600/30 transition-all flex items-center justify-center gap-2.5 cursor-pointer min-h-[52px]"
                 >
                   {isProcessingPayment ? (
                     <>
                       <Loader2 className="w-5 h-5 animate-spin text-white" />
-                      <span>Đang kiểm tra giao dịch chuyển khoản...</span>
+                      <span>Đang gửi thông báo chuyển khoản...</span>
+                    </>
+                  ) : timeLeft <= 0 ? (
+                    <>
+                      <AlertCircle className="w-5 h-5 text-white" />
+                      <span>Đơn giữ chỗ đã hết hạn thanh toán</span>
                     </>
                   ) : (
                     <>
@@ -907,14 +1064,20 @@ export const BookingCheckoutModal: React.FC = () => {
                 </button>
 
                 <div className="flex items-center justify-between pt-1">
-                  <button
-                    type="button"
-                    onClick={() => goToStep('info')}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-sky-700 cursor-pointer transition-colors"
-                  >
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>{t('checkout.btn_edit_info')}</span>
-                  </button>
+                  {activeCheckoutBooking.isDraft ? (
+                    <button
+                      type="button"
+                      onClick={() => goToStep('info')}
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-sky-700 cursor-pointer transition-colors"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                      <span>{t('checkout.btn_edit_info')}</span>
+                    </button>
+                  ) : (
+                    <span className="text-[11px] text-slate-500">
+                      Đơn <strong>{activeCheckoutBooking.id}</strong> đã được tạo trên hệ thống.
+                    </span>
+                  )}
 
                   <button
                     type="button"
@@ -979,10 +1142,10 @@ export const BookingCheckoutModal: React.FC = () => {
                   </motion.div>
                 </div>
                 <h3 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                  Đặt cọc giữ xe thành công!
+                  Đã ghi nhận thông báo chuyển khoản!
                 </h3>
                 <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
-                  Lịch xe đã được khóa riêng cho quý khách trên hệ thống. Tin nhắn xác nhận đã gửi đến <strong>{activeCheckoutBooking.customerPhone}</strong>.
+                  Đơn <strong>{activeCheckoutBooking.id}</strong> đang ở trạng thái <strong>Đang xác minh thanh toán</strong>. Nhân viên sẽ đối chiếu giao dịch và xác nhận giữ xe cho quý khách qua số <strong>{activeCheckoutBooking.customerPhone}</strong>.
                 </p>
               </div>
 
@@ -1021,8 +1184,8 @@ export const BookingCheckoutModal: React.FC = () => {
                     <div className="space-y-0.5 flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-1">
                         <h4 className="font-black text-sm text-slate-900 truncate">{vehicle.name}</h4>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                          Đã cọc thành công
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 shrink-0">
+                          Đang chờ xác nhận cọc
                         </span>
                       </div>
                       <p className="text-xs text-slate-500 truncate">
@@ -1077,12 +1240,11 @@ export const BookingCheckoutModal: React.FC = () => {
                   {/* Khối tài chính minh bạch */}
                   <div className="grid grid-cols-2 gap-3 p-3.5 rounded-2xl bg-sky-50/70 border border-sky-100 text-xs">
                     <div>
-                      <span className="text-[11px] font-semibold text-slate-600 block">Tiền cọc giữ xe:</span>
-                      <div className="text-base sm:text-lg font-black font-mono text-emerald-700 flex items-center gap-1">
+                      <span className="text-[11px] font-semibold text-slate-600 block">Tiền cọc giữ chỗ:</span>
+                      <div className="text-base sm:text-lg font-black font-mono text-sky-800 flex items-center gap-1">
                         <span>{formatVND(activeCheckoutBooking.bookingDepositRequired)}</span>
-                        <Check className="w-4 h-4 text-emerald-600 stroke-[3]" />
                       </div>
-                      <span className="text-[10px] text-emerald-800 font-medium">Đã thanh toán qua VietQR</span>
+                      <span className="text-[10px] text-amber-700 font-semibold">Đang chờ nhân viên đối soát</span>
                     </div>
 
                     <div className="text-right">
@@ -1251,10 +1413,12 @@ export const BookingCheckoutModal: React.FC = () => {
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                 <div className="font-bold text-slate-900 flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5 text-sky-600" />
-                  <span>3. Chính sách hoàn cọc & Đổi ngày linh hoạt</span>
+                  <span>3. Chính sách nhận xe trễ &amp; hoàn cọc giữ chỗ</span>
                 </div>
                 <p className="text-[11px] text-slate-600 pl-5">
-                  Hoàn 100% tiền cọc nếu báo trước 24 giờ nhận xe, hoặc hoàn tiền ngay trong trường hợp bất khả kháng (chuyến bay bị hủy, thời tiết bão lũ tại Nha Trang).
+                  {pickupPolicy
+                    ? `Cảnh báo nhận xe trễ sau ${pickupPolicy.warningMinutes} phút, quá ${pickupPolicy.noShowMinutes} phút không liên hệ được có thể hủy và giải phóng xe. Hủy trước từ ${pickupPolicy.fullHours} giờ hoàn ${pickupPolicy.fullPercent}%, trước ${pickupPolicy.partialHours}–${pickupPolicy.fullHours} giờ hoàn ${pickupPolicy.partialPercent}%, hủy muộn hoặc không đến hoàn ${pickupPolicy.latePercent}% cọc giữ chỗ.`
+                    : 'Điều kiện nhận xe trễ và mức hoàn cọc giữ chỗ được áp dụng theo chính sách hiện hành hiển thị tại bước xác nhận đặt xe.'}
                 </p>
               </div>
 

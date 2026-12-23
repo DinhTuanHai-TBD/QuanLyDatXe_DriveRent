@@ -205,6 +205,12 @@ public class BookingService : IBookingService
     /// </summary>
     public async Task<OnlineBooking> CreateAsync(CreateBookingRequest request)
     {
+        // Dùng chính sách từ máy chủ, không tin tỷ lệ do trình duyệt gửi.
+        if (!request.PolicyAccepted)
+            throw new ArgumentException("Vui lòng đồng ý chính sách đặt và nhận xe.");
+        var policy = await _context.PickupPolicies.AsNoTracking().SingleAsync(p => p.Id == 1);
+        if (policy.Version != request.PolicyVersion)
+            throw new InvalidOperationException("Chính sách đã thay đổi. Vui lòng tải lại và xác nhận.");
         var startUtc = EnsureUtc(request.StartDate);
         var endUtc = EnsureUtc(request.EndDate);
         if (endUtc <= startUtc)
@@ -242,6 +248,8 @@ public class BookingService : IBookingService
             RentalFee = rentalFee,
             DeliveryFee = Math.Max(0, request.DeliveryFee),
             TotalEstimatedAmount = totalAmount,
+            PolicySnapshot = System.Text.Json.JsonSerializer.Serialize(policy),
+            PolicyAcceptedAt = DateTime.UtcNow,
             BookingDepositRequired = depositReq,
             BookingDepositPaid = 0,
             RemainingAmountDue = totalAmount - depositReq,
@@ -276,8 +284,16 @@ public class BookingService : IBookingService
         var booking = await _context.OnlineBookings.FirstOrDefaultAsync(b => b.Id == bookingId)
             ?? throw new KeyNotFoundException("Đơn đặt xe không tồn tại");
 
-        if (booking.Status == BookingStatus.Cancelled || booking.Status == BookingStatus.Refunded)
-            throw new ArgumentException("Không thể xác nhận thanh toán cho đơn đặt đã bị hủy.");
+        if (booking.Status is not (BookingStatus.PendingPayment or BookingStatus.VerifyingPayment))
+            throw new ArgumentException("Trạng thái đơn không cho phép xác nhận thanh toán.");
+        if (booking.ExpiresAt <= DateTime.UtcNow)
+        {
+            // Khi hết thời gian giữ chỗ phải kiểm tra lại trước khi nhận tiền.
+            var available = await _vehicleService.CheckAvailabilityAsync(booking.VehicleId,
+                booking.StartDate, booking.EndDate, excludeBookingId: booking.Id);
+            if (!available.Available || booking.EndDate <= DateTime.UtcNow)
+                throw new ArgumentException("Đã hết hạn giữ chỗ và xe không còn khả dụng.");
+        }
 
         booking.Status = BookingStatus.Confirmed;
         booking.BookingDepositPaid = booking.BookingDepositRequired;
@@ -307,8 +323,7 @@ public class BookingService : IBookingService
             throw new ArgumentException("Đơn đặt xe này đã được hủy hoặc đang trong tiến trình hoàn cọc.");
         }
 
-        var hasPaidDeposit = booking.BookingDepositPaid > 0 || booking.Status == BookingStatus.Confirmed;
-        booking.Status = hasPaidDeposit ? BookingStatus.RefundPending : BookingStatus.Cancelled;
+        booking.ApplyCancellation(DateTime.UtcNow);
 
         var actor = string.IsNullOrWhiteSpace(performedBy) ? "Hệ thống" : performedBy.Trim();
         var reasonText = string.IsNullOrWhiteSpace(reason) ? "Khách yêu cầu hủy" : reason.Trim();
@@ -337,6 +352,9 @@ public class BookingService : IBookingService
         {
             throw new InvalidOperationException($"Đơn đặt xe này đã được chuyển đổi thành hợp đồng {booking.ContractId}.");
         }
+
+        if (booking.Status != BookingStatus.Confirmed && booking.PolicyAcceptedAt != null)
+            throw new ArgumentException("Phải xác nhận đã nhận cọc trước khi lập hợp đồng.");
 
         if (booking.Status is BookingStatus.Cancelled or BookingStatus.Expired or BookingStatus.RefundPending or BookingStatus.Refunded)
         {
@@ -428,6 +446,9 @@ public class BookingService : IBookingService
             BaseRentalFee = booking.RentalFee,
             Deposit = securityDeposit,
             Discount = request.Discount,
+            ExtensionMinutes = booking.ExtensionMinutes,
+            PickupLocation = booking.PickupLocation,
+            DeliveryFee = booking.DeliveryFee,
             SurchargesTotal = booking.DeliveryFee,
             TotalServiceFee = totalServiceFee,
             AmountPaid = amountPaid,

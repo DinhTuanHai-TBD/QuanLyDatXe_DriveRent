@@ -198,6 +198,17 @@ using (var scope = app.Services.CreateScope())
                 END $$;
                 """);
         }
+        // Khởi tạo chính sách trước khi tiếp nhận đơn, kể cả khi đã có dữ liệu xe.
+        if (context.Database.IsNpgsql())
+        {
+            using var sql = new StreamReader(typeof(Program).Assembly.GetManifestResourceStream("PickupPolicy.sql")!);
+            await context.Database.ExecuteSqlRawAsync(await sql.ReadToEndAsync());
+        }
+        else if (!await context.PickupPolicies.AnyAsync())
+        {
+            context.PickupPolicies.Add(new DriveRent.Domain.Entities.PickupPolicy());
+            await context.SaveChangesAsync();
+        }
         await DbInitializer.SeedAsync(context);
     }
     catch (Exception ex)
@@ -223,6 +234,16 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 // Ánh xạ các tuyến đường (routes) đến các Controller tương ứng
+// Báo xung đột khi hai phiên cùng sửa trạng thái, tránh ghi đè kết quả mới hơn.
+app.Use(async (ctx, next) =>
+{
+    try { await next(); }
+    catch (DbUpdateConcurrencyException) when (!ctx.Response.HasStarted)
+    {
+        ctx.Response.StatusCode = StatusCodes.Status409Conflict;
+        await ctx.Response.WriteAsJsonAsync(new { message = "Dữ liệu đã thay đổi. Vui lòng tải lại." });
+    }
+});
 app.MapControllers();
 
 // Khởi động lắng nghe và phục vụ các yêu cầu API

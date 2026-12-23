@@ -55,6 +55,10 @@ public class CompleteMaintenanceRequest
 /// </summary>
 public class CreateBookingRequest
 {
+    /// <summary>Phiên bản chính sách được khách đồng ý khi đặt xe.</summary>
+    public int PolicyVersion { get; set; }
+    public bool PolicyAccepted { get; set; }
+
     /// <summary>Mã phương tiện khách hàng muốn đặt</summary>
     public string VehicleId { get; set; } = string.Empty;
 

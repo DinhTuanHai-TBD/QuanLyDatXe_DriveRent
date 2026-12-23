@@ -10,6 +10,7 @@ namespace DriveRent.Application.Interfaces;
 public interface IApplicationDbContext
 {
     /// <summary>Tập hợp dữ liệu phương tiện (Xe ô tô và xe máy)</summary>
+    DbSet<PickupPolicy> PickupPolicies { get; }
     DbSet<Vehicle> Vehicles { get; }
 
     /// <summary>Tập hợp dữ liệu hồ sơ khách hàng thuê xe</summary>

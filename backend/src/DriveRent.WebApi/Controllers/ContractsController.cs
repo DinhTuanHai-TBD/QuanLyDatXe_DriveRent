@@ -75,7 +75,7 @@ public class ContractsController : ControllerBase
                 Image = vehicle == null ? null : vehicle.Image,
                 contract.PricingType, contract.Status, contract.StartDate, contract.EndDate,
                 contract.Units, contract.Rate, contract.Deposit,
-                contract.PickupLocation, contract.ReturnLocation, contract.CreatedAt,
+                contract.PickupLocation, contract.ReturnLocation, contract.CreatedAt, contract.NoShow,
                 // Khi đã quyết toán, hiển thị tổng thực tế thay cho báo giá ban đầu.
                 TotalServiceFee = contract.FinalSettlement == null
                     ? contract.TotalServiceFee : contract.FinalSettlement.TotalServiceFee

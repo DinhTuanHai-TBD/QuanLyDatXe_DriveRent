@@ -175,9 +175,27 @@ public class BookingsController : ControllerBase
     }
 
     /// <summary>
-    /// Xác nhận thanh toán tiền giữ chỗ (Booking Deposit) cho đơn đặt xe trực tuyến (Chỉ Admin hoặc Nhân viên Staff)
-    /// Phương thức: PUT /api/bookings/{id}/confirm-payment
+    /// Khách thông báo đã chuyển khoản cho đơn đang trong hạn.
     /// </summary>
+    [HttpPut("{id}/notify-payment")]
+    [AllowAnonymous]
+    public async Task<IActionResult> NotifyPayment(string id, [FromBody] PaymentNotice request)
+    {
+        // Thông báo của khách không phải chứng từ xác nhận đã thu tiền.
+        var booking = await _bookingService.GetByIdAsync(id);
+        var phone = NormalizePhone(request.CustomerPhone);
+        if (booking == null || phone.Length == 0 || NormalizePhone(booking.CustomerPhone) != phone)
+            return NotFound(new { message = "Không tìm thấy đơn phù hợp." });
+        if (booking.Status != BookingStatus.PendingPayment || booking.ExpiresAt <= DateTime.UtcNow)
+            return Conflict(new { message = "Đơn đã hết hạn hoặc đã được xử lý." });
+        booking.Status = BookingStatus.VerifyingPayment;
+        await _context.SaveChangesAsync();
+        return Ok(booking);
+    }
+
+    public record PaymentNotice(string CustomerPhone);
+
+    /// <summary>Nhân viên đối soát và xác nhận tiền cọc thực thu.</summary>
     [HttpPut("{id}/confirm-payment")]
     [Authorize(Roles = "Admin,Staff")]
     public async Task<IActionResult> ConfirmPayment(string id)

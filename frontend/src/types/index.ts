@@ -169,6 +169,32 @@ export type BookingStatus =
   | 'refund_pending'        // Chờ hoàn cọc
   | 'refunded';             // Đã hoàn cọc
 
+export interface PickupPolicy {
+  version: number;
+  warningMinutes: number;
+  noShowMinutes: number;
+  fullHours: number;
+  partialHours: number;
+  fullPercent: number;
+  partialPercent: number;
+  latePercent: number;
+}
+
+export interface PickupQueueItem {
+  id: string;
+  kind: 'booking' | 'contract';
+  customerName: string;
+  customerPhone: string;
+  vehicleName: string;
+  startDate: string;
+  warningAt: string;
+  noShowAt: string;
+  extensionMinutes: number;
+  canMarkNoShow: boolean;
+  bookingDepositPaid: number;
+  refundIfNoShow: number;
+}
+
 export interface OnlineBooking {
   id: string; // e.g. BK-2026-8812
   vehicleId: string;
@@ -195,6 +221,11 @@ export interface OnlineBooking {
   expiresAt: string; // ISO datetime (10 minutes from creation)
   verifiedAt?: string;
   contractId?: string; // synced contract ID
+  refundAmount?: number | null;
+  noShow?: boolean;
+  pickupPolicy?: PickupPolicy | null;
+  extensionMinutes?: number;
+  isDraft?: boolean;
 }
 
 export interface MaintenanceTask {

@@ -11,7 +11,9 @@ import {
   ContractStatus,
   BookingStatus,
   MaintenanceStatus,
-  PricingType
+  PricingType,
+  PickupPolicy,
+  PickupQueueItem
 } from '../types';
 
 const API_BASE_URL =
@@ -577,12 +579,24 @@ export function mapBackendBooking(bb: any): OnlineBooking {
     createdAt: bb.createdAt ? new Date(bb.createdAt).toISOString() : new Date().toISOString(),
     expiresAt: bb.expiresAt ? new Date(bb.expiresAt).toISOString() : new Date().toISOString(),
     verifiedAt: bb.verifiedAt ? new Date(bb.verifiedAt).toISOString() : undefined,
-    contractId: bb.contractId || undefined
+    contractId: bb.contractId || undefined,
+    refundAmount:
+      bb.refundAmount !== undefined && bb.refundAmount !== null
+        ? Number(bb.refundAmount)
+        : null,
+    noShow: Boolean(bb.noShow),
+    pickupPolicy: bb.pickupPolicy || null,
+    extensionMinutes: Number(bb.extensionMinutes || 0)
   };
 }
 
 export async function fetchBookingsFromApi(): Promise<OnlineBooking[]> {
-  const res = await fetch(`${API_BASE_URL}/bookings`);
+  const token = getAuthToken();
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  const res = await fetch(`${API_BASE_URL}/bookings`, { headers });
   if (!res.ok) throw new Error('Failed to fetch bookings');
   const data = await res.json();
   return data.map(mapBackendBooking);
@@ -637,6 +651,7 @@ export interface CustomerContractHistoryItem {
   pickupLocation: string;
   returnLocation: string;
   createdAt: string;
+  noShow?: boolean;
 }
 
 function mapBackendContractHistoryItem(item: any): CustomerContractHistoryItem {
@@ -665,7 +680,8 @@ function mapBackendContractHistoryItem(item: any): CustomerContractHistoryItem {
     deposit: Number(item.deposit || 0),
     pickupLocation: typeof item.pickupLocation === 'string' ? item.pickupLocation.trim() : '',
     returnLocation: typeof item.returnLocation === 'string' ? item.returnLocation.trim() : '',
-    createdAt: item.createdAt ? new Date(item.createdAt).toISOString() : new Date().toISOString()
+    createdAt: item.createdAt ? new Date(item.createdAt).toISOString() : new Date().toISOString(),
+    noShow: Boolean(item.noShow)
   };
 }
 
@@ -714,6 +730,15 @@ export async function fetchMyContractHistoryFromApi(
   return data.map(mapBackendContractHistoryItem);
 }
 
+export class ApiHttpError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ApiHttpError';
+    this.status = status;
+  }
+}
+
 export async function createBookingApi(booking: any): Promise<OnlineBooking> {
   const body = {
     vehicleId: booking.vehicleId,
@@ -724,26 +749,262 @@ export async function createBookingApi(booking: any): Promise<OnlineBooking> {
     startDate: new Date(booking.startDate).toISOString(),
     endDate: new Date(booking.endDate).toISOString(),
     pricingType: toBackendPricingType(booking.pricingType),
-    notes: booking.notes
+    deliveryFee: Math.max(0, Math.round(Number(booking.deliveryFee || 0))),
+    notes: booking.notes,
+    policyVersion: booking.policyVersion,
+    policyAccepted: Boolean(booking.policyAccepted)
   };
+
+  const token = getAuthToken();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
 
   const res = await fetch(`${API_BASE_URL}/bookings`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(body)
   });
-  if (!res.ok) throw new Error('Failed to create booking');
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new ApiHttpError(
+      errorData.message || 'Không thể tạo đơn đặt xe. Vui lòng thử lại.',
+      res.status
+    );
+  }
+  const data = await res.json();
+  return mapBackendBooking(data);
+}
+
+export async function notifyBookingPaymentApi(
+  id: string,
+  customerPhone: string
+): Promise<OnlineBooking> {
+  const res = await fetch(`${API_BASE_URL}/bookings/${encodeURIComponent(id)}/notify-payment`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ customerPhone })
+  });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new ApiHttpError(
+      errorData.message || 'Không thể báo đã chuyển khoản. Vui lòng thử lại.',
+      res.status
+    );
+  }
   const data = await res.json();
   return mapBackendBooking(data);
 }
 
 export async function confirmBookingPaymentApi(id: string): Promise<OnlineBooking> {
-  const res = await fetch(`${API_BASE_URL}/bookings/${id}/confirm-payment`, {
-    method: 'PUT'
+  const token = getAuthToken();
+  if (!token) {
+    throw new UnauthorizedError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+  }
+  const res = await fetch(`${API_BASE_URL}/bookings/${encodeURIComponent(id)}/confirm-payment`, {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json'
+    }
   });
-  if (!res.ok) throw new Error('Failed to confirm booking payment');
+  if (res.status === 401) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new UnauthorizedError(
+      errorData.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+    );
+  }
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || 'Không thể xác nhận thanh toán cọc.');
+  }
   const data = await res.json();
   return mapBackendBooking(data);
+}
+
+export async function cancelBookingApi(id: string, reason: string): Promise<OnlineBooking> {
+  const token = getAuthToken();
+  if (!token) {
+    throw new UnauthorizedError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+  }
+  const res = await fetch(`${API_BASE_URL}/bookings/${encodeURIComponent(id)}/cancel`, {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ reason: reason || '' })
+  });
+  if (res.status === 401) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new UnauthorizedError(
+      errorData.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+    );
+  }
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || 'Không thể hủy đơn đặt xe. Vui lòng thử lại.');
+  }
+  const data = await res.json();
+  return mapBackendBooking(data);
+}
+
+// ---------------- PICKUP POLICY & QUEUE ----------------
+export async function fetchPickupPolicyApi(signal?: AbortSignal): Promise<PickupPolicy> {
+  const res = await fetch(`${API_BASE_URL}/pickup-policy`, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+    signal
+  });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || 'Không thể tải chính sách đặt và nhận xe.');
+  }
+  const d = await res.json();
+  return {
+    version: Number(d.version || 1),
+    warningMinutes: Number(d.warningMinutes ?? 60),
+    noShowMinutes: Number(d.noShowMinutes ?? 120),
+    fullHours: Number(d.fullHours ?? 24),
+    partialHours: Number(d.partialHours ?? 12),
+    fullPercent: Number(d.fullPercent ?? 100),
+    partialPercent: Number(d.partialPercent ?? 50),
+    latePercent: Number(d.latePercent ?? 0)
+  };
+}
+
+export async function updatePickupPolicyApi(policy: PickupPolicy): Promise<PickupPolicy> {
+  const token = getAuthToken();
+  if (!token) {
+    throw new UnauthorizedError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+  }
+  const res = await fetch(`${API_BASE_URL}/pickup-policy`, {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(policy)
+  });
+  if (res.status === 401) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new UnauthorizedError(
+      errorData.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+    );
+  }
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new ApiHttpError(
+      errorData.message || 'Không thể lưu chính sách đặt và nhận xe.',
+      res.status
+    );
+  }
+  return res.json();
+}
+
+export async function fetchPickupQueueApi(signal?: AbortSignal): Promise<PickupQueueItem[]> {
+  const token = getAuthToken();
+  if (!token) {
+    throw new UnauthorizedError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+  }
+  const res = await fetch(`${API_BASE_URL}/pickup-policy/queue`, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json'
+    },
+    signal
+  });
+  if (res.status === 401) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new UnauthorizedError(
+      errorData.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+    );
+  }
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || 'Không thể tải danh sách chờ nhận xe.');
+  }
+  const data = await res.json();
+  if (!Array.isArray(data)) return [];
+  return data.map((item: any) => ({
+    id: item.id || '',
+    kind: item.kind === 'contract' ? 'contract' : 'booking',
+    customerName: item.customerName || '',
+    customerPhone: item.customerPhone || '',
+    vehicleName: item.vehicleName || '',
+    startDate: item.startDate ? new Date(item.startDate).toISOString() : '',
+    warningAt: item.warningAt ? new Date(item.warningAt).toISOString() : '',
+    noShowAt: item.noShowAt ? new Date(item.noShowAt).toISOString() : '',
+    extensionMinutes: Number(item.extensionMinutes || 0),
+    canMarkNoShow: Boolean(item.canMarkNoShow),
+    bookingDepositPaid: Number(item.bookingDepositPaid || 0),
+    refundIfNoShow: Number(item.refundIfNoShow || 0)
+  }));
+}
+
+export async function extendPickupQueueItemApi(
+  kind: 'booking' | 'contract',
+  id: string,
+  minutes: number
+): Promise<void> {
+  const token = getAuthToken();
+  if (!token) {
+    throw new UnauthorizedError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+  }
+  const res = await fetch(
+    `${API_BASE_URL}/pickup-policy/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/extend`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ minutes })
+    }
+  );
+  if (res.status === 401) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new UnauthorizedError(
+      errorData.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+    );
+  }
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || 'Không thể gia hạn thời gian chờ nhận xe.');
+  }
+}
+
+export async function markPickupQueueNoShowApi(
+  kind: 'booking' | 'contract',
+  id: string
+): Promise<void> {
+  const token = getAuthToken();
+  if (!token) {
+    throw new UnauthorizedError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+  }
+  const res = await fetch(
+    `${API_BASE_URL}/pickup-policy/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/no-show`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ unreachable: true })
+    }
+  );
+  if (res.status === 401) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new UnauthorizedError(
+      errorData.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+    );
+  }
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || 'Không thể đánh dấu khách không đến nhận xe.');
+  }
 }
 
 // ---------------- MAINTENANCE ----------------
