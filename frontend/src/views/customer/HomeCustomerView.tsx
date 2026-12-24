@@ -232,10 +232,10 @@ export const HomeCustomerView: React.FC = () => {
               <div className="grid grid-cols-3 w-full sm:inline-flex sm:w-auto p-1 rounded-2xl bg-sky-50/80 border border-sky-200/80 text-xs font-bold gap-1 shadow-inner">
                 {(
                   [
-                    { id: 'all' as const, label: t('filter.all', 'Tất cả xe') },
+                    { id: 'all' as const, label: t('filter.all', 'Tất cả xe'), icon: Layers },
                     { id: 'car' as const, label: t('filter.car', 'Ô tô'), icon: Car },
                     { id: 'scooter' as const, label: t('filter.scooter', 'Xe máy'), icon: Bike }
-                  ] as Array<{ id: 'all' | 'car' | 'scooter'; label: string; icon?: typeof Car }>
+                  ]
                 ).map((opt) => {
                   const Icon = opt.icon;
                   const isActive = selectedVehicleType === opt.id;
@@ -257,7 +257,7 @@ export const HomeCustomerView: React.FC = () => {
                           className="absolute inset-0 rounded-xl bg-gradient-to-r from-sky-700 to-sky-600 shadow-xs"
                         />
                       )}
-                      {Icon && <Icon className="w-3.5 h-3.5 shrink-0 relative z-10" />}
+                      <Icon className="w-3.5 h-3.5 shrink-0 relative z-10" />
                       <span className="relative z-10">{opt.label}</span>
                     </button>
                   );
