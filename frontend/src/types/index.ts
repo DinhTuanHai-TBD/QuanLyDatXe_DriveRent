@@ -220,6 +220,10 @@ export interface OnlineBooking {
   createdAt: string;
   expiresAt: string; // ISO datetime (10 minutes from creation)
   verifiedAt?: string;
+  paymentNotifiedAt?: string;
+  cancelledAt?: string;
+  warningAt?: string;
+  noShowAt?: string;
   contractId?: string; // synced contract ID
   refundAmount?: number | null;
   noShow?: boolean;

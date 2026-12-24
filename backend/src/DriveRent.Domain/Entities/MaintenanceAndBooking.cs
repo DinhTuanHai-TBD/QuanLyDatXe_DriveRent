@@ -64,6 +64,16 @@ public class OnlineBooking
     [System.ComponentModel.DataAnnotations.Schema.NotMapped]
     public PickupPolicy? PickupPolicy => PolicySnapshot == null ? null :
         System.Text.Json.JsonSerializer.Deserialize<PickupPolicy>(PolicySnapshot);
+    /// <summary>Thời điểm thực tế ghi nhận thông báo chuyển khoản và hủy đơn.</summary>
+    public DateTime? PaymentNotifiedAt { get; set; }
+    public DateTime? CancelledAt { get; set; }
+
+    // Mốc chờ tính tại thời điểm đọc để phản ánh gia hạn, không lưu trạng thái giả.
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public DateTime? WarningAt { get; set; }
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public DateTime? NoShowAt { get; set; }
+
     public DateTime? PolicyAcceptedAt { get; set; }
     public int ExtensionMinutes { get; set; }
     public bool NoShow { get; set; }
@@ -72,6 +82,7 @@ public class OnlineBooking
     /// <summary>Chỉ ghi nhận số tiền chờ hoàn, không tự thực hiện chuyển khoản.</summary>
     public void ApplyCancellation(DateTime now)
     {
+        CancelledAt = now;
         RefundAmount = PickupPolicy?.Refund(BookingDepositPaid, StartDate - now) ?? BookingDepositPaid;
         Status = RefundAmount > 0 ? BookingStatus.RefundPending : BookingStatus.Cancelled;
     }

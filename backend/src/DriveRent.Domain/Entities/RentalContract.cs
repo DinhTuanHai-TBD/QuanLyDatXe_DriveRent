@@ -9,6 +9,8 @@ public class RentalContract
 {
     /// <summary>Gia hạn chờ nhận xe không làm thay đổi thời gian tính tiền thuê.</summary>
     public int ExtensionMinutes { get; set; }
+    /// <summary>Để trống khi hợp đồng cũ không có thời điểm hủy xác thực.</summary>
+    public DateTime? CancelledAt { get; set; }
     public bool NoShow { get; set; }
 
     /// <summary>Mã số hợp đồng (ví dụ: HD-2026-001)</summary>

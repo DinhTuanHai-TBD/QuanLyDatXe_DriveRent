@@ -19,7 +19,8 @@ import {
   ArrowRight,
   TimerOff,
   KeyRound,
-  Receipt
+  Receipt,
+  History
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { BookingStatus, ContractStatus, OnlineBooking, PricingType } from '../../types';
@@ -105,13 +106,13 @@ const CONTRACT_STATUS_META: Record<ContractStatus, StatusMeta> = {
     icon: KeyRound
   },
   pending_settlement: {
-    label: 'Đã trả xe chờ quyết toán',
+    label: 'Chờ quyết toán',
     description: 'Xe đã được hoàn trả, đang chờ quyết toán và hoàn cọc đảm bảo.',
     badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
     icon: Receipt
   },
   completed: {
-    label: 'Hoàn tất',
+    label: 'Hoàn thành',
     description: 'Hợp đồng đã hoàn tất quyết toán và đóng hồ sơ.',
     badgeClass: 'bg-teal-50 text-teal-800 border-teal-200',
     icon: CheckCircle2
@@ -123,6 +124,8 @@ const CONTRACT_STATUS_META: Record<ContractStatus, StatusMeta> = {
     icon: XCircle
   }
 };
+
+const ALERT_BEFORE_MS = 30 * 60 * 1000; // Cảnh báo trước 30 phút
 
 type UnifiedHistoryKind = 'merged' | 'contract' | 'booking';
 
@@ -138,6 +141,9 @@ interface UnifiedHistoryItem {
   pricingType: PricingType;
   startDate: string;
   endDate: string;
+  warningAt?: string;
+  noShowAt?: string;
+  extensionMinutes: number;
   rate: number;
   units: number;
   pickupLocation: string;
@@ -145,6 +151,265 @@ interface UnifiedHistoryItem {
   createdAt: string;
   sortTimestamp: number;
   statusMeta: StatusMeta;
+}
+
+function parseIsoMs(iso?: string): number | null {
+  if (!iso) return null;
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+function formatCountdownMs(diffMs: number): string {
+  const totalSec = Math.max(0, Math.floor(Math.abs(diffMs) / 1000));
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  if (days > 0) return `${days} ngày ${pad(hours)}:${pad(mins)}:${pad(secs)}`;
+  return `${pad(hours)}:${pad(mins)}:${pad(secs)}`;
+}
+
+function resolveDisplayStatus(item: UnifiedHistoryItem, nowMs: number): StatusMeta {
+  const { contract, booking } = item;
+  const startMs = parseIsoMs(item.startDate);
+  const endMs = parseIsoMs(item.endDate);
+  const warningMs = parseIsoMs(item.warningAt);
+  const noShowMs = parseIsoMs(item.noShowAt);
+
+  if (contract) {
+    if (contract.status === 'confirmed') {
+      if (noShowMs !== null && nowMs >= noShowMs) {
+        return {
+          label: 'Quá hạn nhận xe',
+          description: 'Đã quá thời hạn chờ nhận xe theo chính sách. Vui lòng liên hệ cửa hàng ngay.',
+          badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+          icon: AlertTriangle
+        };
+      }
+      if (warningMs !== null && nowMs >= warningMs) {
+        return {
+          label: 'Trễ nhận xe',
+          description: 'Bạn đã trễ giờ nhận xe. Nhân viên sẽ liên hệ hỗ trợ giữ lịch.',
+          badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+          icon: AlertTriangle
+        };
+      }
+      if (startMs !== null && nowMs >= startMs) {
+        return {
+          label: 'Chờ nhận xe',
+          description: 'Đã đến giờ nhận xe. Vui lòng có mặt tại điểm hẹn để làm thủ tục bàn giao.',
+          badgeClass: 'bg-sky-50 text-sky-800 border-sky-200',
+          icon: Clock
+        };
+      }
+      return CONTRACT_STATUS_META.confirmed;
+    }
+
+    if (contract.status === 'rented') {
+      if (endMs !== null && nowMs >= endMs) {
+        return {
+          label: 'Quá hạn trả xe',
+          description: 'Đã quá thời điểm trả xe dự kiến. Vui lòng liên hệ cửa hàng để bàn giao hoặc gia hạn.',
+          badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+          icon: AlertTriangle
+        };
+      }
+      return CONTRACT_STATUS_META.rented;
+    }
+
+    return CONTRACT_STATUS_META[contract.status] || CONTRACT_STATUS_META.confirmed;
+  }
+
+  if (booking) {
+    if (booking.status === 'confirmed') {
+      if (noShowMs !== null && nowMs >= noShowMs) {
+        return {
+          label: 'Quá hạn nhận xe',
+          description: 'Đã quá thời hạn chờ nhận xe theo chính sách. Vui lòng liên hệ cửa hàng ngay.',
+          badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+          icon: AlertTriangle
+        };
+      }
+      if (warningMs !== null && nowMs >= warningMs) {
+        return {
+          label: 'Trễ nhận xe',
+          description: 'Bạn đã trễ giờ nhận xe. Nhân viên sẽ liên hệ hỗ trợ giữ lịch.',
+          badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+          icon: AlertTriangle
+        };
+      }
+      if (startMs !== null && nowMs >= startMs) {
+        return {
+          label: 'Chờ nhận xe',
+          description: 'Đã đến giờ nhận xe. Vui lòng có mặt tại điểm hẹn để bàn giao xe.',
+          badgeClass: 'bg-sky-50 text-sky-800 border-sky-200',
+          icon: Clock
+        };
+      }
+    }
+    return BOOKING_STATUS_META[booking.status] || BOOKING_STATUS_META.pending_payment;
+  }
+
+  return item.statusMeta;
+}
+
+interface TimelineStep {
+  key: string;
+  label: string;
+  timestamp?: string;
+  isEstimated?: boolean;
+  state: 'done' | 'current' | 'upcoming' | 'terminal_error';
+}
+
+function buildProgressSteps(item: UnifiedHistoryItem): TimelineStep[] {
+  const { contract, booking } = item;
+
+  // Đơn online độc lập chưa có hợp đồng
+  if (!contract && booking) {
+    if (booking.status === 'cancelled' || booking.status === 'expired' || booking.status === 'refund_pending' || booking.status === 'refunded') {
+      const endLabel = booking.noShow
+        ? 'Không đến nhận xe'
+        : booking.status === 'expired'
+        ? 'Hết hạn giữ chỗ'
+        : booking.status === 'refund_pending'
+        ? 'Chờ hoàn cọc'
+        : booking.status === 'refunded'
+        ? 'Đã hoàn cọc'
+        : 'Đã hủy';
+      return [
+        { key: 'created', label: 'Đặt đơn', timestamp: booking.createdAt, state: 'done' },
+        ...(booking.paymentNotifiedAt
+          ? [{ key: 'notified', label: 'Báo chuyển cọc', timestamp: booking.paymentNotifiedAt, state: 'done' as const }]
+          : []),
+        ...(booking.verifiedAt
+          ? [{ key: 'verified', label: 'Xác nhận cọc', timestamp: booking.verifiedAt, state: 'done' as const }]
+          : []),
+        {
+          key: 'ended',
+          label: endLabel,
+          timestamp: booking.cancelledAt || (booking.status === 'expired' ? booking.expiresAt : undefined),
+          state: booking.status === 'refunded' ? 'done' : 'terminal_error'
+        }
+      ];
+    }
+
+    const s = booking.status;
+    return [
+      { key: 'created', label: 'Đặt đơn', timestamp: booking.createdAt, state: 'done' },
+      {
+        key: 'payment',
+        label: s === 'verifying_payment' ? 'Đang xác minh' : 'Chờ cọc',
+        timestamp: booking.paymentNotifiedAt,
+        state:
+          s === 'confirmed'
+            ? 'done'
+            : s === 'pending_payment' || s === 'verifying_payment'
+            ? 'current'
+            : 'upcoming'
+      },
+      {
+        key: 'confirmed',
+        label: 'Xác nhận',
+        timestamp: booking.verifiedAt,
+        state: s === 'confirmed' ? 'current' : 'upcoming'
+      },
+      {
+        key: 'pickup',
+        label: 'Nhận xe',
+        timestamp: booking.startDate,
+        isEstimated: true,
+        state: 'upcoming'
+      }
+    ];
+  }
+
+  // Hợp đồng (trực tiếp hoặc đã gộp đơn online)
+  const status = contract?.status || 'confirmed';
+  if (status === 'cancelled') {
+    return [
+      {
+        key: 'created',
+        label: booking ? 'Đặt đơn' : 'Lập hợp đồng',
+        timestamp: booking?.createdAt || contract?.createdAt,
+        state: 'done'
+      },
+      ...(booking?.verifiedAt
+        ? [{ key: 'verified', label: 'Xác nhận cọc', timestamp: booking.verifiedAt, state: 'done' as const }]
+        : []),
+      {
+        key: 'cancelled',
+        label: contract?.noShow || booking?.noShow ? 'Không đến nhận xe' : 'Đã hủy',
+        timestamp: contract?.cancelledAt || booking?.cancelledAt,
+        state: 'terminal_error'
+      }
+    ];
+  }
+
+  const order: Record<ContractStatus, number> = {
+    draft: 0,
+    confirmed: 1,
+    rented: 2,
+    pending_settlement: 3,
+    completed: 4,
+    cancelled: -1
+  };
+  const idx = order[status] ?? 1;
+
+  return [
+    {
+      key: 'created',
+      label: booking ? 'Đặt đơn' : 'Lập HĐ',
+      timestamp: booking?.createdAt || contract?.createdAt,
+      state: idx >= 1 ? 'done' : 'current'
+    },
+    {
+      key: 'confirmed',
+      label: 'Xác nhận',
+      timestamp: booking?.verifiedAt || contract?.createdAt,
+      state: idx > 1 ? 'done' : idx === 1 ? 'current' : 'upcoming'
+    },
+    {
+      key: 'handedOver',
+      label: 'Nhận xe',
+      timestamp: contract?.handedOverAt || item.startDate,
+      isEstimated: !contract?.handedOverAt,
+      state: idx > 2 ? 'done' : idx === 2 ? 'current' : 'upcoming'
+    },
+    {
+      key: 'returned',
+      label: 'Trả xe',
+      timestamp: contract?.returnedAt || item.endDate,
+      isEstimated: !contract?.returnedAt,
+      state: idx > 3 ? 'done' : idx === 3 ? 'current' : 'upcoming'
+    },
+    {
+      key: 'completed',
+      label: 'Hoàn thành',
+      timestamp: contract?.settledAt,
+      state: idx === 4 ? 'done' : 'upcoming'
+    }
+  ];
+}
+
+function buildChangeLogs(item: UnifiedHistoryItem): Array<{ label: string; timestamp: string }> {
+  const { contract, booking } = item;
+  const logs: Array<{ label: string; timestamp: string }> = [];
+  if (booking?.createdAt) logs.push({ label: 'Tạo đơn đặt xe online', timestamp: booking.createdAt });
+  if (booking?.paymentNotifiedAt) logs.push({ label: 'Khách báo đã chuyển khoản cọc', timestamp: booking.paymentNotifiedAt });
+  if (booking?.verifiedAt) logs.push({ label: 'Nhân viên xác nhận cọc giữ chỗ', timestamp: booking.verifiedAt });
+  if (contract?.createdAt) logs.push({ label: 'Lập hợp đồng thuê xe', timestamp: contract.createdAt });
+  if (contract?.handedOverAt) logs.push({ label: 'Đã bàn giao xe', timestamp: contract.handedOverAt });
+  if (contract?.returnedAt) logs.push({ label: 'Đã nhận trả xe', timestamp: contract.returnedAt });
+  if (contract?.settledAt) logs.push({ label: 'Hoàn tất quyết toán', timestamp: contract.settledAt });
+  const cancelledAt = contract?.cancelledAt || booking?.cancelledAt;
+  if (cancelledAt) {
+    logs.push({
+      label: contract?.noShow || booking?.noShow ? 'Đánh dấu không đến nhận xe' : 'Đã hủy',
+      timestamp: cancelledAt
+    });
+  }
+  return logs.sort((a, b) => (Date.parse(b.timestamp) || 0) - (Date.parse(a.timestamp) || 0));
 }
 
 function mergeBookingsAndContracts(
@@ -186,6 +451,9 @@ function mergeBookingsAndContracts(
         pricingType: matchedContract.pricingType,
         startDate: matchedContract.startDate || booking.startDate,
         endDate: matchedContract.endDate || booking.endDate,
+        warningAt: matchedContract.warningAt || booking.warningAt,
+        noShowAt: matchedContract.noShowAt || booking.noShowAt,
+        extensionMinutes: matchedContract.extensionMinutes ?? booking.extensionMinutes ?? 0,
         rate: matchedContract.rate > 0 ? matchedContract.rate : booking.rate,
         units: matchedContract.units > 0 ? matchedContract.units : booking.units,
         pickupLocation,
@@ -203,6 +471,9 @@ function mergeBookingsAndContracts(
         pricingType: booking.pricingType,
         startDate: booking.startDate,
         endDate: booking.endDate,
+        warningAt: booking.warningAt,
+        noShowAt: booking.noShowAt,
+        extensionMinutes: booking.extensionMinutes ?? 0,
         rate: booking.rate,
         units: booking.units,
         pickupLocation: booking.pickupLocation || '',
@@ -227,6 +498,9 @@ function mergeBookingsAndContracts(
       pricingType: contract.pricingType,
       startDate: contract.startDate,
       endDate: contract.endDate,
+      warningAt: contract.warningAt,
+      noShowAt: contract.noShowAt,
+      extensionMinutes: contract.extensionMinutes ?? 0,
       rate: contract.rate,
       units: contract.units,
       pickupLocation: contract.pickupLocation || '',
@@ -258,14 +532,33 @@ export const MyBookingsCustomerView: React.FC = () => {
   const [historyItems, setHistoryItems] = useState<UnifiedHistoryItem[]>([]);
   const [loadState, setLoadState] = useState<LoadState>('idle');
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const [staleWarning, setStaleWarning] = useState<string>('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [cancellingBookingId, setCancellingBookingId] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const requestSeqRef = useRef<number>(0);
+  const hasLoadedOnceRef = useRef<boolean>(false);
 
-  const loadRentalHistory = useCallback(async (signal?: AbortSignal) => {
+  // Đồng hồ thiết bị cập nhật mỗi giây cho đếm ngược & badge theo thời gian thực
+  useEffect(() => {
+    const tick = () => setNowMs(Date.now());
+    const id = window.setInterval(tick, 1000);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') tick();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
+
+  const loadRentalHistory = useCallback(async (signal?: AbortSignal, silent = false) => {
     const seq = ++requestSeqRef.current;
-    setLoadState('loading');
-    setErrorMessage('');
+    if (!silent) {
+      setLoadState('loading');
+      setErrorMessage('');
+    }
 
     try {
       const [bookingsList, contractsList] = await Promise.all([
@@ -275,12 +568,16 @@ export const MyBookingsCustomerView: React.FC = () => {
       if (signal?.aborted || seq !== requestSeqRef.current) return;
       const merged = mergeBookingsAndContracts(bookingsList, contractsList);
       setHistoryItems(merged);
+      setStaleWarning('');
+      hasLoadedOnceRef.current = true;
       setLoadState('success');
     } catch (err: unknown) {
       if (signal?.aborted || seq !== requestSeqRef.current) return;
       if (err instanceof UnauthorizedError) {
         clearAuthToken();
+        hasLoadedOnceRef.current = false;
         setHistoryItems([]);
+        setStaleWarning('');
         setErrorMessage(err.message);
         setLoadState('unauthorized');
         return;
@@ -289,6 +586,11 @@ export const MyBookingsCustomerView: React.FC = () => {
         err instanceof Error && err.message
           ? err.message
           : 'Không thể tải lịch sử đặt xe và hợp đồng của bạn. Vui lòng thử lại.';
+      if (silent && hasLoadedOnceRef.current) {
+        // Giữ nguyên dữ liệu hiện có khi lỗi tạm trong lúc làm mới nền
+        setStaleWarning('Không thể làm mới dữ liệu lúc này. Thông tin đang hiển thị có thể chưa cập nhật mới nhất.');
+        return;
+      }
       setHistoryItems([]);
       setErrorMessage(message);
       setLoadState('error');
@@ -297,8 +599,10 @@ export const MyBookingsCustomerView: React.FC = () => {
 
   // Mỗi lần mở trang hoặc khi đổi tài khoản / đăng nhập lại / đăng xuất: xóa dữ liệu cũ và tải lại từ cả 2 API
   useEffect(() => {
+    hasLoadedOnceRef.current = false;
     setHistoryItems([]);
     setErrorMessage('');
+    setStaleWarning('');
 
     if (!isLoggedIn || !currentUser?.id) {
       requestSeqRef.current += 1;
@@ -307,10 +611,26 @@ export const MyBookingsCustomerView: React.FC = () => {
     }
 
     const controller = new AbortController();
-    loadRentalHistory(controller.signal);
+    void loadRentalHistory(controller.signal, false);
+
+    // Tự làm mới nền mỗi 30 giây và khi quay lại tab (không nháy loading, không gia hạn phiên)
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void loadRentalHistory(undefined, true);
+      }
+    }, 30000);
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void loadRentalHistory(undefined, true);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
       controller.abort();
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [isLoggedIn, currentUser?.id, authSessionVersion, loadRentalHistory]);
 
@@ -327,7 +647,7 @@ export const MyBookingsCustomerView: React.FC = () => {
   };
 
   const handleRetry = () => {
-    loadRentalHistory();
+    void loadRentalHistory(undefined, false);
   };
 
   const handleReLogin = () => {
@@ -345,7 +665,7 @@ export const MyBookingsCustomerView: React.FC = () => {
           ? ` Số tiền hoàn: ${formatVND(cancelled.refundAmount)}.`
           : '';
       showToast(`Đã hủy đơn ${cancelled.id}.${refundText}`, 'info');
-      await loadRentalHistory();
+      await loadRentalHistory(undefined, true);
     } catch (err: unknown) {
       if (err instanceof UnauthorizedError) {
         clearAuthToken();
@@ -361,6 +681,32 @@ export const MyBookingsCustomerView: React.FC = () => {
       setCancellingBookingId(null);
     }
   };
+
+  // Cảnh báo tại trang cho các lượt sắp nhận/trả trong 30 phút hoặc đang trễ/quá hạn
+  const upcomingAlerts: Array<{
+    key: string;
+    code: string;
+    type: 'pickup' | 'return';
+    diff: number;
+  }> = [];
+  for (const item of historyItems) {
+    const startMs = parseIsoMs(item.startDate);
+    const endMs = parseIsoMs(item.endDate);
+    const status = item.contract?.status || item.booking?.status;
+    const code = item.contract?.id || item.booking?.id || '';
+    if (status === 'confirmed' && startMs !== null) {
+      const diff = startMs - nowMs;
+      if (diff <= ALERT_BEFORE_MS) {
+        upcomingAlerts.push({ key: `${item.key}:pickup`, code, type: 'pickup', diff });
+      }
+    }
+    if (item.contract?.status === 'rented' && endMs !== null) {
+      const diff = endMs - nowMs;
+      if (diff <= ALERT_BEFORE_MS) {
+        upcomingAlerts.push({ key: `${item.key}:return`, code, type: 'return', diff });
+      }
+    }
+  }
 
   return (
     <div className="min-h-[75vh] pb-16 sm:pb-24">
@@ -413,6 +759,63 @@ export const MyBookingsCustomerView: React.FC = () => {
           )}
         </section>
 
+        {/* Banner cảnh báo dữ liệu cũ khi làm mới nền lỗi tạm */}
+        {staleWarning && loadState === 'success' && (
+          <div
+            role="status"
+            className="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-900 flex items-center justify-between gap-3"
+          >
+            <div className="flex items-center gap-2 font-semibold">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>{staleWarning}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => void loadRentalHistory(undefined, true)}
+              className="px-2.5 py-1 rounded-lg bg-white border border-amber-300 font-bold text-[11px] hover:bg-amber-100 cursor-pointer shrink-0"
+            >
+              Thử lại
+            </button>
+          </div>
+        )}
+
+        {/* Banner cảnh báo sắp đến / quá giờ nhận hoặc trả xe (trước 30 phút) */}
+        {loadState === 'success' && upcomingAlerts.length > 0 && (
+          <section className="space-y-2" aria-label="Cảnh báo thời gian nhận trả xe">
+            {upcomingAlerts.map((alert) => {
+              const isOverdue = alert.diff <= 0;
+              return (
+                <div
+                  key={alert.key}
+                  className={`rounded-2xl border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2 ${
+                    isOverdue
+                      ? 'bg-rose-50 border-rose-200 text-rose-900'
+                      : 'bg-sky-50 border-sky-200 text-sky-900'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 font-bold">
+                    <AlertTriangle
+                      className={`w-4 h-4 shrink-0 ${isOverdue ? 'text-rose-600' : 'text-sky-600'}`}
+                    />
+                    <span>
+                      {alert.type === 'pickup'
+                        ? isOverdue
+                          ? `Lượt ${alert.code} đã đến/trễ giờ nhận xe`
+                          : `Lượt ${alert.code} sắp đến giờ nhận xe`
+                        : isOverdue
+                        ? `Hợp đồng ${alert.code} đã quá hạn trả xe`
+                        : `Hợp đồng ${alert.code} sắp đến giờ trả xe`}
+                    </span>
+                  </div>
+                  <span className="font-mono font-black">
+                    {isOverdue ? `Quá ${formatCountdownMs(alert.diff)}` : `Còn ${formatCountdownMs(alert.diff)}`}
+                  </span>
+                </div>
+              );
+            })}
+          </section>
+        )}
+
         {/* State 1: Chưa đăng nhập */}
         {!isLoggedIn || !currentUser?.id ? (
           <section className="rounded-3xl bg-white border border-slate-200/85 shadow-xs p-6 sm:p-10 text-center space-y-4">
@@ -447,7 +850,6 @@ export const MyBookingsCustomerView: React.FC = () => {
             </div>
           </section>
         ) : loadState === 'loading' ? (
-          /* State 2: Đang tải */
           <section className="space-y-4" aria-label="Đang tải lịch sử đặt xe và hợp đồng">
             {[0, 1, 2].map((idx) => (
               <div
@@ -482,7 +884,6 @@ export const MyBookingsCustomerView: React.FC = () => {
             ))}
           </section>
         ) : loadState === 'unauthorized' ? (
-          /* State 3: Hết phiên / 401 -> mời đăng nhập lại */
           <section className="rounded-3xl bg-white border border-amber-200 shadow-xs p-6 sm:p-10 text-center space-y-4">
             <div className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" />
@@ -506,7 +907,6 @@ export const MyBookingsCustomerView: React.FC = () => {
             </div>
           </section>
         ) : loadState === 'error' ? (
-          /* State 4: Lỗi tải dữ liệu -> không hiển thị sai 0 lượt */
           <section className="rounded-3xl bg-white border border-rose-200 shadow-xs p-6 sm:p-10 text-center space-y-4">
             <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" />
@@ -531,7 +931,6 @@ export const MyBookingsCustomerView: React.FC = () => {
             </div>
           </section>
         ) : historyItems.length === 0 ? (
-          /* State 5: Chưa có lượt thuê nào */
           <section className="rounded-3xl bg-white border border-slate-200/85 shadow-xs p-6 sm:p-10 text-center space-y-4">
             <div className="w-14 h-14 rounded-2xl bg-slate-100 border border-slate-200 text-slate-500 flex items-center justify-center mx-auto">
               <ClipboardList className="w-6 h-6" />
@@ -558,10 +957,10 @@ export const MyBookingsCustomerView: React.FC = () => {
             </div>
           </section>
         ) : (
-          /* State 6: Danh sách lịch sử chung (đơn online + hợp đồng đã gộp theo contractId) */
           <section className="space-y-4" aria-label="Lịch sử đặt xe và hợp đồng của tôi">
             {historyItems.map((item) => {
-              const { statusMeta, contract, booking } = item;
+              const { contract, booking } = item;
+              const statusMeta = resolveDisplayStatus(item, nowMs);
               const StatusIcon = statusMeta.icon;
               const fallbackVehicle = vehicles.find((v) => v.id === item.vehicleId);
               const transV = fallbackVehicle ? translateVehicle(fallbackVehicle) : null;
@@ -579,6 +978,27 @@ export const MyBookingsCustomerView: React.FC = () => {
                   ? booking.bookingDepositPaid
                   : booking.bookingDepositRequired
                 : 0;
+
+              const progressSteps = buildProgressSteps(item);
+              const changeLogs = buildChangeLogs(item);
+
+              const startMs = parseIsoMs(item.startDate);
+              const endMs = parseIsoMs(item.endDate);
+              const activeStatus = contract?.status || booking?.status;
+              const countdownInfo =
+                activeStatus === 'confirmed' && startMs !== null
+                  ? {
+                      label: nowMs < startMs ? 'Nhận xe sau:' : 'Đã quá giờ nhận:',
+                      value: formatCountdownMs(startMs - nowMs),
+                      isLate: nowMs >= startMs
+                    }
+                  : contract?.status === 'rented' && endMs !== null
+                  ? {
+                      label: nowMs < endMs ? 'Trả xe sau:' : 'Quá hạn trả:',
+                      value: formatCountdownMs(endMs - nowMs),
+                      isLate: nowMs >= endMs
+                    }
+                  : null;
 
               return (
                 <article
@@ -603,7 +1023,6 @@ export const MyBookingsCustomerView: React.FC = () => {
                         )}
                       </button>
 
-                      {/* Khi đã gộp đơn online + hợp đồng: hiển thị rõ cả mã đơn online */}
                       {item.kind === 'merged' && booking && (
                         <button
                           type="button"
@@ -660,7 +1079,7 @@ export const MyBookingsCustomerView: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Main grid: Vehicle + Schedule & Locations + Financial Summary */}
+                  {/* Main grid */}
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
                     {/* Vehicle info */}
                     <div className="md:col-span-4 flex items-center gap-3.5">
@@ -694,7 +1113,7 @@ export const MyBookingsCustomerView: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Schedule & Pickup / Return Locations */}
+                    {/* Schedule & Locations & Countdown */}
                     <div className="md:col-span-5 rounded-2xl bg-slate-50/90 border border-slate-200/70 p-3.5 space-y-2 text-xs">
                       <div className="flex items-start gap-2 text-slate-700">
                         <Calendar className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
@@ -709,6 +1128,19 @@ export const MyBookingsCustomerView: React.FC = () => {
                             </strong>
                             {item.rate > 0 && ` · Đơn giá ${formatVND(item.rate)}/${unitLabel}`}
                           </div>
+                          {countdownInfo && (
+                            <div
+                              className={`inline-flex items-center gap-1.5 mt-1 px-2 py-0.5 rounded-md font-mono text-[11px] font-bold border ${
+                                countdownInfo.isLate
+                                  ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                  : 'bg-sky-50 text-sky-800 border-sky-200'
+                              }`}
+                            >
+                              <Clock className="w-3 h-3 shrink-0" />
+                              <span>{countdownInfo.label}</span>
+                              <span>{countdownInfo.value}</span>
+                            </div>
+                          )}
                         </div>
                       </div>
 
@@ -739,7 +1171,7 @@ export const MyBookingsCustomerView: React.FC = () => {
                       )}
                     </div>
 
-                    {/* Amounts: clearly distinguish contract security deposit vs online booking hold deposit */}
+                    {/* Amounts */}
                     <div className="md:col-span-3 rounded-2xl bg-sky-50/50 border border-sky-100 p-3.5 space-y-1.5 text-xs">
                       {contract ? (
                         <>
@@ -831,6 +1263,73 @@ export const MyBookingsCustomerView: React.FC = () => {
                         </>
                       ) : null}
                     </div>
+                  </div>
+
+                  {/* Thanh tiến trình & Lịch sử thay đổi */}
+                  <div className="pt-3.5 border-t border-slate-100 space-y-3">
+                    <div className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-2 overflow-x-auto pb-1">
+                      {progressSteps.map((st, idx) => {
+                        const dotClass =
+                          st.state === 'done'
+                            ? 'bg-emerald-600 text-white border-emerald-600'
+                            : st.state === 'current'
+                            ? 'bg-sky-600 text-white border-sky-600 ring-4 ring-sky-100'
+                            : st.state === 'terminal_error'
+                            ? 'bg-rose-600 text-white border-rose-600'
+                            : 'bg-white text-slate-400 border-slate-300';
+                        return (
+                          <div key={st.key} className="flex-1 min-w-[92px] flex flex-col items-center text-center gap-1 relative">
+                            <div
+                              className={`w-6 h-6 rounded-full border-2 flex items-center justify-center text-[10px] font-bold z-10 ${dotClass}`}
+                            >
+                              {st.state === 'done' ? (
+                                <Check className="w-3 h-3 stroke-[3]" />
+                              ) : st.state === 'terminal_error' ? (
+                                <XCircle className="w-3 h-3" />
+                              ) : (
+                                idx + 1
+                              )}
+                            </div>
+                            <span
+                              className={`text-[11px] font-bold leading-tight ${
+                                st.state === 'terminal_error'
+                                  ? 'text-rose-700'
+                                  : st.state === 'current'
+                                  ? 'text-sky-800'
+                                  : st.state === 'done'
+                                  ? 'text-slate-800'
+                                  : 'text-slate-400'
+                              }`}
+                            >
+                              {st.label}
+                            </span>
+                            {st.timestamp && (
+                              <span className="text-[10px] text-slate-500 font-mono leading-tight">
+                                {st.isEstimated ? 'Dự kiến: ' : ''}
+                                {formatDateTime(st.timestamp)}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {changeLogs.length > 0 && (
+                      <details className="rounded-xl bg-slate-50/80 border border-slate-200/70 px-3 py-2 text-[11px]">
+                        <summary className="cursor-pointer font-bold text-slate-700 flex items-center gap-1.5 select-none">
+                          <History className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                          <span>Lịch sử thay đổi ({changeLogs.length} mốc)</span>
+                        </summary>
+                        <ul className="mt-2 pt-2 border-t border-slate-200/60 space-y-1">
+                          {changeLogs.map((log, i) => (
+                            <li key={`${log.label}:${i}`} className="flex flex-wrap items-center justify-between gap-2 text-slate-600">
+                              <span className="font-medium text-slate-700">{log.label}</span>
+                              <span className="font-mono text-[10px] text-slate-500">{formatDateTime(log.timestamp)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
                   </div>
                 </article>
               );

@@ -20,4 +20,13 @@ BEGIN
         ALTER TABLE public.pickup_policies ENABLE ROW LEVEL SECURITY;
         INSERT INTO public.pickup_policies VALUES (1,1,60,120,24,12,100,50,0);
     END IF;
+    -- Chỉ lưu các sự kiện mới. Không suy diễn thời điểm từ lịch thuê cũ.
+    IF (SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public'
+        AND ((table_name = 'online_bookings' AND column_name IN ('payment_notified_at','cancelled_at'))
+          OR (table_name = 'rental_contracts' AND column_name = 'cancelled_at'))) < 3 THEN
+        ALTER TABLE public.online_bookings
+            ADD COLUMN IF NOT EXISTS payment_notified_at timestamptz,
+            ADD COLUMN IF NOT EXISTS cancelled_at timestamptz;
+        ALTER TABLE public.rental_contracts ADD COLUMN IF NOT EXISTS cancelled_at timestamptz;
+    END IF;
 END $$;

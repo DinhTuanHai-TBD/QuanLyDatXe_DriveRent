@@ -579,6 +579,10 @@ export function mapBackendBooking(bb: any): OnlineBooking {
     createdAt: bb.createdAt ? new Date(bb.createdAt).toISOString() : new Date().toISOString(),
     expiresAt: bb.expiresAt ? new Date(bb.expiresAt).toISOString() : new Date().toISOString(),
     verifiedAt: bb.verifiedAt ? new Date(bb.verifiedAt).toISOString() : undefined,
+    paymentNotifiedAt: bb.paymentNotifiedAt ? new Date(bb.paymentNotifiedAt).toISOString() : undefined,
+    cancelledAt: bb.cancelledAt ? new Date(bb.cancelledAt).toISOString() : undefined,
+    warningAt: bb.warningAt ? new Date(bb.warningAt).toISOString() : undefined,
+    noShowAt: bb.noShowAt ? new Date(bb.noShowAt).toISOString() : undefined,
     contractId: bb.contractId || undefined,
     refundAmount:
       bb.refundAmount !== undefined && bb.refundAmount !== null
@@ -651,6 +655,13 @@ export interface CustomerContractHistoryItem {
   pickupLocation: string;
   returnLocation: string;
   createdAt: string;
+  warningAt?: string;
+  noShowAt?: string;
+  extensionMinutes?: number;
+  handedOverAt?: string;
+  returnedAt?: string;
+  settledAt?: string;
+  cancelledAt?: string;
   noShow?: boolean;
 }
 
@@ -681,6 +692,13 @@ function mapBackendContractHistoryItem(item: any): CustomerContractHistoryItem {
     pickupLocation: typeof item.pickupLocation === 'string' ? item.pickupLocation.trim() : '',
     returnLocation: typeof item.returnLocation === 'string' ? item.returnLocation.trim() : '',
     createdAt: item.createdAt ? new Date(item.createdAt).toISOString() : new Date().toISOString(),
+    warningAt: item.warningAt ? new Date(item.warningAt).toISOString() : undefined,
+    noShowAt: item.noShowAt ? new Date(item.noShowAt).toISOString() : undefined,
+    extensionMinutes: Number(item.extensionMinutes || 0),
+    handedOverAt: item.handedOverAt ? new Date(item.handedOverAt).toISOString() : undefined,
+    returnedAt: item.returnedAt ? new Date(item.returnedAt).toISOString() : undefined,
+    settledAt: item.settledAt ? new Date(item.settledAt).toISOString() : undefined,
+    cancelledAt: item.cancelledAt ? new Date(item.cancelledAt).toISOString() : undefined,
     noShow: Boolean(item.noShow)
   };
 }

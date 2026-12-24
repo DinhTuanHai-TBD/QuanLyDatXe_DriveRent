@@ -66,9 +66,16 @@ public class ContractsController : ControllerBase
             where Regex.IsMatch(customer.Phone, pattern)
             join vehicle in _context.Vehicles on contract.VehicleId equals vehicle.Id into vehicles
             from vehicle in vehicles.DefaultIfEmpty()
+            join b in _context.OnlineBookings on contract.Id equals b.ContractId into linked
+            from booking in linked.DefaultIfEmpty()
             orderby contract.CreatedAt descending
             select new
             {
+                Snapshot = booking == null ? null : booking.PolicySnapshot,
+                contract.ExtensionMinutes, contract.CancelledAt,
+                HandedOverAt = contract.HandoverRecord == null ? (DateTime?)null : contract.HandoverRecord!.ActualTime,
+                ReturnedAt = contract.ReturnRecord == null ? (DateTime?)null : contract.ReturnRecord!.ActualTime,
+                SettledAt = contract.FinalSettlement == null ? (DateTime?)null : contract.FinalSettlement!.SettledAt,
                 contract.Id, contract.VehicleId,
                 VehicleName = vehicle == null ? null : vehicle.Name,
                 PlateNumber = vehicle == null ? null : vehicle.PlateNumber,
@@ -78,9 +85,26 @@ public class ContractsController : ControllerBase
                 contract.PickupLocation, contract.ReturnLocation, contract.CreatedAt, contract.NoShow,
                 // Khi đã quyết toán, hiển thị tổng thực tế thay cho báo giá ban đầu.
                 TotalServiceFee = contract.FinalSettlement == null
-                    ? contract.TotalServiceFee : contract.FinalSettlement.TotalServiceFee
+                    ? contract.TotalServiceFee : contract.FinalSettlement!.TotalServiceFee
             }).ToListAsync(cancellationToken);
-        return Ok(history);
+        if (history.Count == 0) return Ok(Array.Empty<object>());
+        var current = await _context.PickupPolicies.AsNoTracking().SingleAsync(p => p.Id == 1, cancellationToken);
+        // Dùng cùng mốc với danh sách chờ của nhân viên. Không tự chuyển trạng thái bàn giao.
+        return Ok(history.Select(h =>
+        {
+            var policy = h.Snapshot == null ? current :
+                System.Text.Json.JsonSerializer.Deserialize<DriveRent.Domain.Entities.PickupPolicy>(h.Snapshot) ?? current;
+            var due = h.StartDate.AddMinutes(h.ExtensionMinutes);
+            return new
+            {
+                h.Id, h.VehicleId, h.VehicleName, h.PlateNumber, h.Image, h.PricingType, h.Status,
+                h.StartDate, h.EndDate, h.Units, h.Rate, h.Deposit, h.PickupLocation, h.ReturnLocation,
+                h.CreatedAt, h.NoShow, h.TotalServiceFee, h.ExtensionMinutes, h.CancelledAt,
+                h.HandedOverAt, h.ReturnedAt, h.SettledAt,
+                WarningAt = due.AddMinutes(policy.WarningMinutes),
+                NoShowAt = due.AddMinutes(policy.NoShowMinutes)
+            };
+        }));
     }
 
     /// <summary>

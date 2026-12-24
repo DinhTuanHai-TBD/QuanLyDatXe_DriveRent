@@ -415,6 +415,9 @@ public class ContractService : IContractService
             throw new ArgumentException("Không thể hủy hợp đồng đã bàn giao xe hoặc đã quyết toán. Vui lòng thực hiện quy trình nhận trả xe.");
         }
 
+        // Dùng chung thời điểm cho hợp đồng và đơn liên kết, kể cả khi sát mốc hoàn cọc.
+        var cancelledAt = DateTime.UtcNow;
+        contract.CancelledAt = cancelledAt;
         contract.Status = ContractStatus.Cancelled;
 
         var actor = string.IsNullOrWhiteSpace(performedBy) ? "Nhân viên" : performedBy.Trim();
@@ -427,7 +430,7 @@ public class ContractService : IContractService
         if (linkedBooking != null && linkedBooking.Status != BookingStatus.Cancelled && linkedBooking.Status != BookingStatus.Refunded)
         {
             linkedBooking.NoShow = contract.NoShow;
-            linkedBooking.ApplyCancellation(DateTime.UtcNow);
+            linkedBooking.ApplyCancellation(cancelledAt);
             linkedBooking.Notes = string.IsNullOrWhiteSpace(linkedBooking.Notes)
                 ? cancelLog
                 : $"{linkedBooking.Notes}\n{cancelLog}";

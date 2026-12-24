@@ -129,8 +129,15 @@ public class BookingsController : ControllerBase
 
         // Phản ánh thời hạn giữ chỗ khi đọc, không ghi đè trạng thái thanh toán trong CSDL.
         var now = DateTime.UtcNow;
+        if (myBookings.Count == 0) return Ok(myBookings);
+        var current = await _context.PickupPolicies.AsNoTracking().SingleAsync(p => p.Id == 1, HttpContext.RequestAborted);
         foreach (var booking in myBookings)
         {
+            // Ưu tiên chính sách khách đã xác nhận, kể cả khi cửa hàng đổi cấu hình.
+            var policy = booking.PickupPolicy ?? current;
+            var due = booking.StartDate.AddMinutes(booking.ExtensionMinutes);
+            booking.WarningAt = due.AddMinutes(policy.WarningMinutes);
+            booking.NoShowAt = due.AddMinutes(policy.NoShowMinutes);
             if (booking.Status == BookingStatus.PendingPayment && booking.ExpiresAt <= now)
                 booking.Status = BookingStatus.Expired;
         }
@@ -188,6 +195,7 @@ public class BookingsController : ControllerBase
             return NotFound(new { message = "Không tìm thấy đơn phù hợp." });
         if (booking.Status != BookingStatus.PendingPayment || booking.ExpiresAt <= DateTime.UtcNow)
             return Conflict(new { message = "Đơn đã hết hạn hoặc đã được xử lý." });
+        booking.PaymentNotifiedAt = DateTime.UtcNow;
         booking.Status = BookingStatus.VerifyingPayment;
         await _context.SaveChangesAsync();
         return Ok(booking);
