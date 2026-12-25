@@ -234,5 +234,42 @@ body.admin-bar header {
   }
 }
 
-
-
+/* =========================================================
+   PREVENT iOS AUTO-ZOOM ON FORM FOCUS (MOBILE PORTRAIT & LANDSCAPE)
+   Unlayered để ghi đè các lớp Tailwind v4 text-xs / text-sm trên mobile
+   mà không ảnh hưởng desktop, checkbox/radio/button hay thao tác zoom tay.
+   ========================================================= */
+@media (max-width: 767px), ((hover: none) and (pointer: coarse)) {
+  input:not([type]),
+  input[type="text"],
+  input[type="search"],
+  input[type="password"],
+  input[type="tel"],
+  input[type="email"],
+  input[type="number"],
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"],
+  textarea,
+  select,
+  [contenteditable=""],
+  [contenteditable="true"],
+  [contenteditable="plaintext-only"],
+  input:not([type]):focus,
+  input[type="text"]:focus,
+  input[type="search"]:focus,
+  input[type="password"]:focus,
+  input[type="tel"]:focus,
+  input[type="email"]:focus,
+  input[type="number"]:focus,
+  input[type="date"]:focus,
+  input[type="time"]:focus,
+  input[type="datetime-local"]:focus,
+  textarea:focus,
+  select:focus,
+  [contenteditable=""]:focus,
+  [contenteditable="true"]:focus,
+  [contenteditable="plaintext-only"]:focus {
+    font-size: 16px;
+  }
+}
