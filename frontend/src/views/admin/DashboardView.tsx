@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { PickupQueueItem } from '../../types';
 import {
@@ -62,6 +62,17 @@ export const DashboardView: React.FC = () => {
   const [queueActionId, setQueueActionId] = useState<string | null>(null);
   const [unreachableChecked, setUnreachableChecked] = useState<Record<string, boolean>>({});
   const [confirmingBookingId, setConfirmingBookingId] = useState<string | null>(null);
+  const [highlightedQueueKey, setHighlightedQueueKey] = useState<string | null>(null);
+  const pickupCardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const highlightTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (highlightTimerRef.current !== null) {
+        window.clearTimeout(highlightTimerRef.current);
+      }
+    };
+  }, []);
 
   const loadPickupQueue = useCallback(async (silent = false) => {
     if (!silent) setQueueLoading(true);
@@ -136,9 +147,41 @@ export const DashboardView: React.FC = () => {
 
   const verifyingBookings = onlineBookings.filter((b) => b.status === 'verifying_payment');
   const nowMs = Date.now();
-  const lateWarningCount = pickupQueue.filter(
-    (item) => item.canMarkNoShow || (item.warningAt && nowMs >= Date.parse(item.warningAt))
-  ).length;
+  const isLatePickupItem = (item: PickupQueueItem, currentMs: number) =>
+    Boolean(item.canMarkNoShow || (item.warningAt && currentMs >= Date.parse(item.warningAt)));
+  const firstLatePickupItem = pickupQueue.find((item) => isLatePickupItem(item, nowMs));
+  const lateWarningCount = pickupQueue.filter((item) => isLatePickupItem(item, nowMs)).length;
+
+  const handleJumpToFirstLatePickup = () => {
+    const currentNow = Date.now();
+    const targetItem =
+      pickupQueue.find((item) => isLatePickupItem(item, currentNow)) ?? firstLatePickupItem;
+    if (!targetItem) return;
+
+    const targetKey = `${targetItem.kind}:${targetItem.id}`;
+    const cardEl = pickupCardRefs.current[targetKey];
+    if (!cardEl) return;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    cardEl.scrollIntoView({
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      block: 'start'
+    });
+    cardEl.focus({ preventScroll: true });
+
+    setHighlightedQueueKey(targetKey);
+    if (highlightTimerRef.current !== null) {
+      window.clearTimeout(highlightTimerRef.current);
+    }
+    highlightTimerRef.current = window.setTimeout(() => {
+      setHighlightedQueueKey((current) => (current === targetKey ? null : current));
+      highlightTimerRef.current = null;
+    }, 2500);
+  };
 
   // Metrics
   const totalVehicles = vehicles.length;
@@ -231,14 +274,24 @@ export const DashboardView: React.FC = () => {
                   Có {lateWarningCount} lượt đặt/hợp đồng đang trễ giờ nhận xe cần liên hệ khách!
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() => void loadPickupQueue(false)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-900 font-bold text-[11px] hover:bg-amber-100 cursor-pointer"
-              >
-                <RefreshCw className={`w-3 h-3 ${queueLoading ? 'animate-spin' : ''}`} />
-                <span>Làm mới</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleJumpToFirstLatePickup}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-600 text-white border border-amber-700 font-bold text-[11px] hover:bg-amber-700 focus:outline-hidden focus:ring-2 focus:ring-amber-500/50 cursor-pointer"
+                >
+                  <span>Xem ngay</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void loadPickupQueue(false)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-900 font-bold text-[11px] hover:bg-amber-100 cursor-pointer"
+                >
+                  <RefreshCw className={`w-3 h-3 ${queueLoading ? 'animate-spin' : ''}`} />
+                  <span>Làm mới</span>
+                </button>
+              </div>
             </div>
           )}
 
@@ -350,12 +403,19 @@ export const DashboardView: React.FC = () => {
                   const key = `${item.kind}:${item.id}`;
                   const isBusy = queueActionId === key;
                   const isWarning = item.warningAt ? nowMs >= Date.parse(item.warningAt) : false;
+                  const isHighlighted = highlightedQueueKey === key;
 
                   return (
                     <div
                       key={key}
-                      className={`p-3.5 rounded-xl border text-xs space-y-2.5 ${
-                        item.canMarkNoShow
+                      ref={(el) => {
+                        pickupCardRefs.current[key] = el;
+                      }}
+                      tabIndex={-1}
+                      className={`p-3.5 rounded-xl border text-xs space-y-2.5 scroll-mt-24 outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500 transition-shadow motion-reduce:transition-none ${
+                        isHighlighted
+                          ? 'ring-2 ring-amber-500 ring-offset-2 bg-amber-100/70 border-amber-400'
+                          : item.canMarkNoShow
                           ? 'bg-rose-50/50 border-rose-200'
                           : isWarning
                           ? 'bg-amber-50/50 border-amber-200'
