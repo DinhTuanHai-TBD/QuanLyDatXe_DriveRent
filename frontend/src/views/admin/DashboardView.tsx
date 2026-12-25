@@ -274,24 +274,14 @@ export const DashboardView: React.FC = () => {
                   Có {lateWarningCount} lượt đặt/hợp đồng đang trễ giờ nhận xe cần liên hệ khách!
                 </span>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleJumpToFirstLatePickup}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-600 text-white border border-amber-700 font-bold text-[11px] hover:bg-amber-700 focus:outline-hidden focus:ring-2 focus:ring-amber-500/50 cursor-pointer"
-                >
-                  <span>Xem ngay</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void loadPickupQueue(false)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-900 font-bold text-[11px] hover:bg-amber-100 cursor-pointer"
-                >
-                  <RefreshCw className={`w-3 h-3 ${queueLoading ? 'animate-spin' : ''}`} />
-                  <span>Làm mới</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={handleJumpToFirstLatePickup}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-600 text-white border border-amber-700 font-bold text-[11px] hover:bg-amber-700 focus:outline-hidden focus:ring-2 focus:ring-amber-500/50 cursor-pointer shrink-0"
+              >
+                <span>Xem ngay</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
             </div>
           )}
 
