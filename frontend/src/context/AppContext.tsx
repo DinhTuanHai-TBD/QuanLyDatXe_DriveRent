@@ -96,6 +96,9 @@ interface AppContextType {
   setCustomerTab: (tab: CustomerTab) => void;
   activeTab: ActiveTab;
   setActiveTab: (tab: ActiveTab) => void;
+  schedulePickupQueueRequestId: number;
+  openSchedulePickupQueue: () => void;
+  consumeSchedulePickupQueueRequest: () => void;
   vehicles: Vehicle[];
   customers: Customer[];
   contracts: RentalContract[];
@@ -495,6 +498,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isAdminLoginModalOpen, setIsAdminLoginModalOpen] = useState(false);
   const [isCustomerAuthModalOpen, setIsCustomerAuthModalOpen] = useState(false);
   const [customerAuthTab, setCustomerAuthTab] = useState<'login' | 'register'>('login');
+  const [schedulePickupQueueRequestId, setSchedulePickupQueueRequestId] = useState(0);
+
+  const openSchedulePickupQueue = useCallback(() => {
+    setSchedulePickupQueueRequestId((prev) => prev + 1);
+    setActiveTab('schedule');
+  }, []);
+
+  const consumeSchedulePickupQueueRequest = useCallback(() => {
+    setSchedulePickupQueueRequestId(0);
+  }, []);
 
   const openVehicleDetailModal = (vehicle: Vehicle, durationTab: 'day' | 'month' = 'day') => {
     setActiveDetailDurationTab(durationTab);
@@ -2262,6 +2275,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         customerAuthTab,
         setCustomerAuthTab,
         openCustomerAuthModal,
+        schedulePickupQueueRequestId,
+        openSchedulePickupQueue,
+        consumeSchedulePickupQueueRequest,
 
         selectedVehicleId,
         setSelectedVehicleId,

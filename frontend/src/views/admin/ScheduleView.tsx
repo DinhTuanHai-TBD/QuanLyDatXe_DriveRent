@@ -1,6 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
-import { RentalContract, Vehicle } from '../../types';
+import { PickupQueueItem, RentalContract, Vehicle } from '../../types';
+import {
+  fetchPickupQueueApi,
+  extendPickupQueueItemApi,
+  markPickupQueueNoShowApi
+} from '../../services/api';
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -10,9 +15,15 @@ import {
   Wrench,
   AlertTriangle,
   Info,
-  Car
+  Car,
+  Phone,
+  RefreshCw,
+  Loader2,
+  XCircle,
+  X
 } from 'lucide-react';
 import {
+  formatVND,
   formatDate,
   formatDateTime,
   formatTimeOnly,
@@ -31,8 +42,155 @@ export const ScheduleView: React.FC = () => {
     setIsCreateContractOpen,
     setActiveTab,
     extendContract,
+    refreshData,
+    schedulePickupQueueRequestId,
+    consumeSchedulePickupQueueRequest,
     showToast
   } = useApp();
+
+  // Danh sách chờ nhận xe (mặc định ẩn, chỉ mở khi bấm cảnh báo trễ từ Tổng quan)
+  const [isPickupQueueOpen, setIsPickupQueueOpen] = useState(false);
+  const [pickupQueue, setPickupQueue] = useState<PickupQueueItem[]>([]);
+  const [queueLoading, setQueueLoading] = useState(false);
+  const [queueError, setQueueError] = useState('');
+  const [queueActionId, setQueueActionId] = useState<string | null>(null);
+  const [unreachableChecked, setUnreachableChecked] = useState<Record<string, boolean>>({});
+  const [highlightedQueueKey, setHighlightedQueueKey] = useState<string | null>(null);
+  const queuePanelRef = useRef<HTMLDivElement | null>(null);
+  const pickupCardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const highlightTimerRef = useRef<number | null>(null);
+  const pendingFocusFirstLateRef = useRef(false);
+
+  const isLatePickupItem = (item: PickupQueueItem, currentMs: number) =>
+    Boolean(item.canMarkNoShow || (item.warningAt && currentMs >= Date.parse(item.warningAt)));
+
+  const loadPickupQueue = useCallback(async (silent = false) => {
+    if (!silent) setQueueLoading(true);
+    setQueueError('');
+    try {
+      const items = await fetchPickupQueueApi();
+      setPickupQueue(items);
+    } catch (err: unknown) {
+      setQueueError(
+        err instanceof Error && err.message ? err.message : 'Không thể tải danh sách chờ nhận xe.'
+      );
+    } finally {
+      if (!silent) setQueueLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (highlightTimerRef.current !== null) {
+        window.clearTimeout(highlightTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (schedulePickupQueueRequestId > 0) {
+      consumeSchedulePickupQueueRequest();
+      setIsPickupQueueOpen(true);
+      pendingFocusFirstLateRef.current = true;
+      void loadPickupQueue(false);
+    }
+  }, [schedulePickupQueueRequestId, consumeSchedulePickupQueueRequest, loadPickupQueue]);
+
+  useEffect(() => {
+    if (!isPickupQueueOpen || queueLoading || !pendingFocusFirstLateRef.current) return;
+    pendingFocusFirstLateRef.current = false;
+
+    const currentNow = Date.now();
+    const firstLateItem = pickupQueue.find((item) => isLatePickupItem(item, currentNow));
+    const targetKey = firstLateItem ? `${firstLateItem.kind}:${firstLateItem.id}` : null;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const rafId = window.requestAnimationFrame(() => {
+      const targetEl = targetKey ? pickupCardRefs.current[targetKey] : queuePanelRef.current;
+      if (targetEl) {
+        targetEl.scrollIntoView({
+          behavior: prefersReducedMotion ? 'auto' : 'smooth',
+          block: 'start'
+        });
+        targetEl.focus({ preventScroll: true });
+      }
+      if (targetKey) {
+        setHighlightedQueueKey(targetKey);
+        if (highlightTimerRef.current !== null) {
+          window.clearTimeout(highlightTimerRef.current);
+        }
+        highlightTimerRef.current = window.setTimeout(() => {
+          setHighlightedQueueKey((current) => (current === targetKey ? null : current));
+          highlightTimerRef.current = null;
+        }, 2500);
+      }
+    });
+
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isPickupQueueOpen, queueLoading, pickupQueue]);
+
+  const handleClosePickupQueue = () => {
+    pendingFocusFirstLateRef.current = false;
+    setIsPickupQueueOpen(false);
+    setHighlightedQueueKey(null);
+    if (highlightTimerRef.current !== null) {
+      window.clearTimeout(highlightTimerRef.current);
+      highlightTimerRef.current = null;
+    }
+  };
+
+  const handleExtendPickup = async (item: PickupQueueItem, minutes = 30) => {
+    const key = `${item.kind}:${item.id}`;
+    setQueueActionId(key);
+    try {
+      await extendPickupQueueItemApi(item.kind, item.id, minutes);
+      showToast(`Đã gia hạn chờ nhận xe +${minutes} phút cho ${item.id}.`, 'success');
+      await Promise.all([loadPickupQueue(true), refreshData()]);
+    } catch (err: unknown) {
+      showToast(
+        err instanceof Error && err.message ? err.message : 'Không thể gia hạn chờ nhận xe.',
+        'error'
+      );
+    } finally {
+      setQueueActionId(null);
+    }
+  };
+
+  const handleMarkNoShow = async (item: PickupQueueItem) => {
+    const key = `${item.kind}:${item.id}`;
+    if (!item.canMarkNoShow) {
+      showToast('Chưa quá hạn đánh dấu không đến nhận xe.', 'warning');
+      return;
+    }
+    if (!unreachableChecked[key]) {
+      showToast('Vui lòng xác nhận đã liên hệ khách nhưng không được trước khi đánh dấu không đến.', 'warning');
+      return;
+    }
+    setQueueActionId(key);
+    try {
+      await markPickupQueueNoShowApi(item.kind, item.id);
+      setUnreachableChecked((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+      showToast(`Đã đánh dấu không đến và giải phóng xe cho ${item.id}.`, 'info');
+      await Promise.all([loadPickupQueue(true), refreshData()]);
+    } catch (err: unknown) {
+      showToast(
+        err instanceof Error && err.message ? err.message : 'Không thể đánh dấu không đến.',
+        'error'
+      );
+    } finally {
+      setQueueActionId(null);
+    }
+  };
+
+  const nowMs = Date.now();
 
   const [viewScope, setViewScope] = useState<'day' | 'week' | 'month'>('week');
   // Current anchor date (default today)
@@ -171,6 +329,174 @@ export const ScheduleView: React.FC = () => {
           <span>Đặt lịch / Tạo hợp đồng</span>
         </button>
       </div>
+
+      {/* Danh sách chờ nhận xe từ GET /api/pickup-policy/queue (chỉ mở từ cảnh báo trễ) */}
+      {isPickupQueueOpen && (
+        <div
+          ref={queuePanelRef}
+          tabIndex={-1}
+          className="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 space-y-3 scroll-mt-24 outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+              <Clock className="w-4 h-4 text-sky-600" />
+              <span>Danh sách chờ nhận xe ({pickupQueue.length})</span>
+            </h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void loadPickupQueue(false)}
+                disabled={queueLoading}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3 h-3 text-sky-600 ${queueLoading ? 'animate-spin' : ''}`} />
+                <span>Làm mới</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleClosePickupQueue}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>Đóng</span>
+              </button>
+            </div>
+          </div>
+
+          {queueLoading && pickupQueue.length === 0 ? (
+            <div className="flex items-center gap-2 text-xs text-slate-500 py-2">
+              <Loader2 className="w-4 h-4 animate-spin text-sky-600" />
+              <span>Đang tải danh sách chờ nhận xe...</span>
+            </div>
+          ) : queueError ? (
+            <p className="text-xs text-rose-600 font-semibold">{queueError}</p>
+          ) : pickupQueue.length === 0 ? (
+            <p className="text-xs text-slate-500">Hiện không có đơn/hợp đồng nào đang chờ nhận xe.</p>
+          ) : (
+            <div className="space-y-2.5">
+              {pickupQueue.map((item) => {
+                const key = `${item.kind}:${item.id}`;
+                const isBusy = queueActionId === key;
+                const isWarning = item.warningAt ? nowMs >= Date.parse(item.warningAt) : false;
+                const isHighlighted = highlightedQueueKey === key;
+
+                return (
+                  <div
+                    key={key}
+                    ref={(el) => {
+                      pickupCardRefs.current[key] = el;
+                    }}
+                    tabIndex={-1}
+                    className={`p-3.5 rounded-xl border text-xs space-y-2.5 scroll-mt-24 outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500 transition-shadow motion-reduce:transition-none ${
+                      isHighlighted
+                        ? 'ring-2 ring-amber-500 ring-offset-2 bg-amber-100/70 border-amber-400'
+                        : item.canMarkNoShow
+                        ? 'bg-rose-50/50 border-rose-200'
+                        : isWarning
+                        ? 'bg-amber-50/50 border-amber-200'
+                        : 'bg-slate-50/70 border-slate-200'
+                    }`}
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="space-y-0.5 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono font-black text-slate-900">{item.id}</span>
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                              item.kind === 'contract'
+                                ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                : 'bg-sky-50 text-sky-700 border-sky-200'
+                            }`}
+                          >
+                            {item.kind === 'contract' ? 'Hợp đồng' : 'Đơn online'}
+                          </span>
+                          {item.canMarkNoShow ? (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">
+                              Quá hạn nhận xe
+                            </span>
+                          ) : isWarning ? (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                              Trễ giờ nhận
+                            </span>
+                          ) : null}
+                          {item.extensionMinutes > 0 && (
+                            <span className="text-[10px] font-semibold text-sky-700">
+                              Đã gia hạn +{item.extensionMinutes} phút
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-slate-700">
+                          <strong>{item.customerName}</strong> · {item.vehicleName} · Hẹn nhận:{' '}
+                          <strong>{formatDateTime(item.startDate)}</strong>
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          Cảnh báo: {formatDateTime(item.warningAt)} · Hạn không đến:{' '}
+                          {formatDateTime(item.noShowAt)}
+                          {item.bookingDepositPaid > 0 && (
+                            <>
+                              {' '}· Cọc giữ chỗ: <strong className="font-mono">{formatVND(item.bookingDepositPaid)}</strong>
+                              {' '}· Hoàn nếu không đến: <strong className="font-mono">{formatVND(item.refundIfNoShow)}</strong>
+                            </>
+                          )}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {item.customerPhone && (
+                          <a
+                            href={`tel:${item.customerPhone}`}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-sky-50 border border-slate-200 text-sky-700 font-bold text-[11px]"
+                          >
+                            <Phone className="w-3.5 h-3.5" />
+                            <span>Gọi {item.customerPhone}</span>
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleExtendPickup(item, 30)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-sky-50 border border-sky-200 text-sky-800 font-bold text-[11px] cursor-pointer disabled:opacity-50"
+                        >
+                          <Clock className="w-3.5 h-3.5" />
+                          <span>Gia hạn +30p</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {item.canMarkNoShow && (
+                      <div className="pt-2 border-t border-rose-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <label className="inline-flex items-center gap-2 text-[11px] font-semibold text-rose-900 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(unreachableChecked[key])}
+                            onChange={(e) =>
+                              setUnreachableChecked((prev) => ({
+                                ...prev,
+                                [key]: e.target.checked
+                              }))
+                            }
+                            className="w-3.5 h-3.5 rounded border-rose-300 text-rose-600 focus:ring-rose-500 cursor-pointer"
+                          />
+                          <span>Xác nhận đã liên hệ khách nhưng không liên lạc được</span>
+                        </label>
+                        <button
+                          type="button"
+                          disabled={isBusy || !unreachableChecked[key]}
+                          onClick={() => void handleMarkNoShow(item)}
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-[11px] cursor-pointer shrink-0"
+                        >
+                          {isBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <XCircle className="w-3.5 h-3.5" />}
+                          <span>Đánh dấu không đến &amp; giải phóng xe</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Timeline Controls */}
       <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-3">
