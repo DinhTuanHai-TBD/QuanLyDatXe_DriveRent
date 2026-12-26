@@ -106,6 +106,16 @@ export function canExtendPickupWait(
   return display.key === 'late_pickup' || display.key === 'overdue_pickup';
 }
 
+/**
+ * Kiểm tra hợp đồng có được phép in hay không:
+ * Chặn in đối với hợp đồng ở trạng thái Không đến nhận xe (cancelled + noShow).
+ */
+export function canPrintContract(
+  contract: Pick<RentalContract, 'status' | 'noShow'>
+): boolean {
+  return !(contract.status === 'cancelled' && Boolean(contract.noShow));
+}
+
 export function getContractDisplayStatus(
   contract: Pick<
     RentalContract,

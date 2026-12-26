@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { X, Printer, Download, CheckCircle2 } from 'lucide-react';
+import { X, Printer } from 'lucide-react';
 import {
   formatVND,
   formatDate,
@@ -8,6 +8,7 @@ import {
   getPricingUnitLabel,
   getPricingTypeLabel
 } from '../../utils/formatters';
+import { canPrintContract } from '../../utils/contractDisplayStatus';
 import logoTransparent from '../../assets/images/logo_transparent.png';
 
 export const PrintContractModal: React.FC = () => {
@@ -18,16 +19,31 @@ export const PrintContractModal: React.FC = () => {
     contracts,
     vehicles,
     customers,
-    settings
+    settings,
+    showToast
   } = useApp();
 
   const contract = contracts.find((c) => c.id === selectedContractId);
-  if (!isPrintContractOpen || !contract) return null;
+  const isPrintable = contract ? canPrintContract(contract) : false;
+
+  useEffect(() => {
+    if (isPrintContractOpen && contract && !isPrintable) {
+      setIsPrintContractOpen(false);
+      showToast('Không thể in hợp đồng ở trạng thái Không đến nhận xe.', 'warning');
+    }
+  }, [isPrintContractOpen, contract, isPrintable, setIsPrintContractOpen, showToast]);
+
+  if (!isPrintContractOpen || !contract || !isPrintable) return null;
 
   const vehicle = vehicles.find((v) => v.id === contract.vehicleId);
   const customer = customers.find((c) => c.id === contract.customerId);
 
   const handlePrint = () => {
+    if (!canPrintContract(contract)) {
+      setIsPrintContractOpen(false);
+      showToast('Không thể in hợp đồng ở trạng thái Không đến nhận xe.', 'warning');
+      return;
+    }
     window.print();
   };
 

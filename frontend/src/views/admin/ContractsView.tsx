@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { RentalContract } from '../../types';
 import {
@@ -10,6 +10,7 @@ import {
   Search,
   Plus,
   Printer,
+  Car,
   Clock,
   CheckCircle2,
   RotateCcw,
@@ -32,7 +33,8 @@ import {
   ContractDisplayStatusKey,
   getContractDisplayStatus,
   canHandoverContract,
-  canExtendPickupWait
+  canExtendPickupWait,
+  canPrintContract
 } from '../../utils/contractDisplayStatus';
 
 export const ContractsView: React.FC = () => {
@@ -62,6 +64,17 @@ export const ContractsView: React.FC = () => {
   // Cancel reason state
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('Khách đổi kế hoạch chuyến đi');
+  const [vehicleImgFailed, setVehicleImgFailed] = useState(false);
+
+  useEffect(() => {
+    setVehicleImgFailed(false);
+  }, [selectedContractId]);
+
+  const fallbackText = (value?: string | number | null) => {
+    if (value === null || value === undefined) return 'Chưa cập nhật';
+    const str = String(value).trim();
+    return str.length > 0 ? str : 'Chưa cập nhật';
+  };
 
   // No-show confirmation modal state (phải tick không liên lạc được)
   const [noShowTarget, setNoShowTarget] = useState<RentalContract | null>(null);
@@ -529,45 +542,128 @@ export const ContractsView: React.FC = () => {
               {/* Vehicle & Customer Summary */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Vehicle */}
-                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2.5">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                     Phương tiện thuê
                   </span>
-                  <div className="flex items-center gap-3">
-                    <img
-                      src={selectedVehicle?.image}
-                      alt={selectedVehicle?.name}
-                      referrerPolicy="no-referrer"
-                      className="w-14 h-14 rounded-lg object-cover border border-slate-200"
-                    />
-                    <div>
-                      <p className="font-extrabold text-slate-900 text-sm">{selectedVehicle?.name}</p>
-                      <p className="font-mono font-bold text-xs text-sky-700">{selectedVehicle?.plateNumber}</p>
-                      <p className="text-[11px] text-slate-500">{selectedVehicle?.category} · Đời {selectedVehicle?.year}</p>
+                  <div className="flex items-start gap-3">
+                    <div className="w-28 h-20 sm:w-32 sm:h-24 rounded-lg bg-white border border-slate-200 p-1 flex items-center justify-center shrink-0 overflow-hidden">
+                      {selectedVehicle?.image && !vehicleImgFailed ? (
+                        <img
+                          src={selectedVehicle.image}
+                          alt={selectedVehicle.name}
+                          referrerPolicy="no-referrer"
+                          onError={() => setVehicleImgFailed(true)}
+                          className="w-full h-full object-contain"
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center justify-center text-slate-400 gap-1">
+                          <Car className="w-6 h-6" />
+                          <span className="text-[10px]">Không có ảnh</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="font-extrabold text-slate-900 text-sm break-words">
+                        {fallbackText(selectedVehicle?.name)}
+                      </p>
+                      <p className="font-mono font-bold text-xs text-sky-700">
+                        {fallbackText(selectedVehicle?.plateNumber)}
+                      </p>
+                      <p className="text-[11px] text-slate-600">
+                        Phân loại: <strong>{fallbackText(selectedVehicle?.category)}</strong> · Đời:{' '}
+                        <strong>{selectedVehicle?.year ? selectedVehicle.year : 'Chưa cập nhật'}</strong>
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        Màu: {fallbackText(selectedVehicle?.color)} · Hộp số: {fallbackText(selectedVehicle?.transmission)}
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        Odo hiện tại:{' '}
+                        <strong className="font-mono text-slate-700">
+                          {selectedVehicle?.currentOdometer !== undefined
+                            ? `${selectedVehicle.currentOdometer.toLocaleString('vi-VN')} km`
+                            : 'Chưa cập nhật'}
+                        </strong>
+                      </p>
                     </div>
                   </div>
                 </div>
 
                 {/* Customer */}
-                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                     Khách hàng
                   </span>
-                  <div>
-                    <p className="font-extrabold text-slate-900 text-sm">{selectedCustomer?.fullName}</p>
-                    <p className="text-slate-600 font-mono">{selectedCustomer?.phone}</p>
-                    <p className="text-slate-500 text-[11px] mt-1">CCCD: {selectedCustomer?.identityNumber}</p>
-                    <p className="text-slate-500 text-[11px]">Nơi ở: {selectedCustomer?.address}</p>
+                  <div className="space-y-0.5">
+                    <p className="font-extrabold text-slate-900 text-sm break-words">
+                      {fallbackText(selectedCustomer?.fullName)}
+                    </p>
+                    <p className="text-slate-700 font-mono text-xs">
+                      SĐT:{' '}
+                      {selectedCustomer?.phone ? (
+                        <a href={`tel:${selectedCustomer.phone}`} className="text-sky-700 font-bold hover:underline">
+                          {selectedCustomer.phone}
+                        </a>
+                      ) : (
+                        'Chưa cập nhật'
+                      )}
+                    </p>
+                    <p className="text-slate-600 text-[11px]">
+                      CCCD / Hộ chiếu: <strong className="font-mono">{fallbackText(selectedCustomer?.identityNumber)}</strong>
+                    </p>
+                    <p className="text-slate-600 text-[11px]">
+                      GPLX: <strong className="font-mono">{fallbackText(selectedCustomer?.driverLicense)}</strong>
+                    </p>
+                    {selectedCustomer?.email && (
+                      <p className="text-slate-600 text-[11px] break-all">
+                        Email: <strong>{selectedCustomer.email}</strong>
+                      </p>
+                    )}
+                    <p className="text-slate-500 text-[11px] break-words">
+                      Địa chỉ: {fallbackText(selectedCustomer?.address)}
+                      {selectedCustomer?.city ? `, ${selectedCustomer.city}` : ''}
+                    </p>
                   </div>
                 </div>
               </div>
 
+              {/* Tình trạng Không đến nhận xe (nếu có) */}
+              {selectedContract.status === 'cancelled' && selectedContract.noShow && (
+                <div className="p-4 bg-rose-50/70 rounded-xl border border-rose-200 space-y-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700 block">
+                    Tình trạng không đến nhận xe
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-rose-900">
+                    <div>
+                      <span className="text-rose-700/80 block">Mốc quá hạn nhận:</span>
+                      <strong>{selectedContract.noShowAt ? formatDateTime(selectedContract.noShowAt) : 'Chưa cập nhật'}</strong>
+                    </div>
+                    <div>
+                      <span className="text-rose-700/80 block">Tiền cọc hợp đồng:</span>
+                      <strong className="font-mono">{formatVND(selectedContract.deposit)}</strong>
+                    </div>
+                    <div>
+                      <span className="text-rose-700/80 block">Lý do / ghi chú:</span>
+                      <strong className="break-words">{fallbackText(selectedContract.note)}</strong>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Rental Timeline */}
               <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                  Thời hạn & Hình thức tính cước
+                  Thời hạn, Ngày lập & Hình thức tính cước
                 </span>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div>
+                    <span className="text-slate-500 block">Ngày lập HĐ:</span>
+                    <strong className="text-slate-900">{formatDateTime(selectedContract.createdAt)}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 block">Người lập:</span>
+                    <strong className="text-slate-900">{fallbackText(selectedContract.createdBy)}</strong>
+                  </div>
                   <div>
                     <span className="text-slate-500 block">Bắt đầu:</span>
                     <strong className="text-slate-900">{formatDateTime(selectedContract.startDate)}</strong>
@@ -576,27 +672,33 @@ export const ContractsView: React.FC = () => {
                     <span className="text-slate-500 block">Kết thúc dự kiến:</span>
                     <strong className="text-slate-900">{formatDateTime(selectedContract.endDate)}</strong>
                   </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-200/80">
                   <div>
                     <span className="text-slate-500 block">Gói &amp; Số lượng:</span>
                     <strong className="text-blue-700">
                       {selectedContract.units} {getPricingUnitLabel(selectedContract.pricingType)}
                     </strong>
                   </div>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200/80">
                   <div>
                     <span className="text-slate-500 block">Nơi nhận xe:</span>
                     <strong className="text-slate-900 break-words">
-                      {selectedContract.pickupLocation || 'Chưa cập nhật'}
+                      {fallbackText(selectedContract.pickupLocation)}
                     </strong>
                   </div>
                   <div>
                     <span className="text-slate-500 block">Nơi trả xe:</span>
                     <strong className="text-slate-900 break-words">
-                      {selectedContract.returnLocation || 'Chưa cập nhật'}
+                      {fallbackText(selectedContract.returnLocation)}
                     </strong>
                   </div>
                 </div>
+                {selectedContract.note && !(selectedContract.status === 'cancelled' && selectedContract.noShow) && (
+                  <div className="pt-2 border-t border-slate-200/80 text-slate-600">
+                    <span className="text-slate-500">Ghi chú: </span>
+                    <strong className="text-slate-800 break-words">{selectedContract.note}</strong>
+                  </div>
+                )}
               </div>
 
               {/* Handover inspection info if exists */}
@@ -706,6 +808,16 @@ export const ContractsView: React.FC = () => {
                     <span>Tổng tiền dịch vụ:</span>
                     <span className="font-mono text-blue-700 text-base">{formatVND(selectedContract.totalServiceFee)}</span>
                   </div>
+                  <div className="flex justify-between text-emerald-700 font-semibold">
+                    <span>Đã thanh toán:</span>
+                    <span className="font-mono">{formatVND(selectedContract.amountPaid)}</span>
+                  </div>
+                  <div className="flex justify-between text-amber-800 font-semibold">
+                    <span>Còn lại cần thu:</span>
+                    <span className="font-mono">
+                      {formatVND(Math.max(0, selectedContract.totalServiceFee - selectedContract.amountPaid))}
+                    </span>
+                  </div>
                   <div className="flex justify-between pt-1 border-t border-indigo-200 text-indigo-900 font-bold bg-indigo-50/70 p-2 rounded-lg">
                     <span>TIỀN CỌC ĐẢM BẢO (TÁCH RIÊNG):</span>
                     <span className="font-mono text-sm">{formatVND(selectedContract.deposit)}</span>
@@ -717,14 +829,20 @@ export const ContractsView: React.FC = () => {
             {/* Actions Bar Depending on Status (Requirement!) */}
             <div className="shrink-0 p-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
               <div className="flex flex-wrap items-center gap-2">
-                {/* Print button always available */}
-                <button
-                  onClick={() => setIsPrintContractOpen(true)}
-                  className="px-3 py-2 text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 flex items-center gap-1.5 shadow-2xs"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>In hợp đồng</span>
-                </button>
+                {/* Print button hidden when contract is No-Show */}
+                {canPrintContract(selectedContract) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!canPrintContract(selectedContract)) return;
+                      setIsPrintContractOpen(true);
+                    }}
+                    className="px-3 py-2 text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>In hợp đồng</span>
+                  </button>
+                )}
 
                 {/* Cancel action if not completed or cancelled */}
                 {selectedContract.status !== 'completed' && selectedContract.status !== 'cancelled' && (

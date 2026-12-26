@@ -62,6 +62,7 @@ export interface Customer {
   id: string;
   fullName: string;
   phone: string;
+  email?: string;
   identityNumber: string; // CCCD
   driverLicense: string;  // GPLX
   address: string;

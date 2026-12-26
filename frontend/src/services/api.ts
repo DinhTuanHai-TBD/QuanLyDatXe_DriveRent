@@ -1137,6 +1137,7 @@ function mapBackendCustomer(c: any): Customer {
     id: c.id,
     fullName: c.fullName || '',
     phone: c.phone || '',
+    email: typeof c.email === 'string' && c.email.trim() ? c.email.trim() : undefined,
     identityNumber: c.identityNumber || '',
     driverLicense: c.driverLicense || '',
     address: c.address || '',
