@@ -156,6 +156,10 @@ export interface RentalContract {
   finalSettlement?: FinalSettlement;
   createdAt: string;
   createdBy: string;
+  warningAt?: string;
+  noShowAt?: string;
+  extensionMinutes?: number;
+  noShow?: boolean;
 }
 
 export type MaintenanceStatus = 'upcoming' | 'overdue' | 'in_progress' | 'completed';

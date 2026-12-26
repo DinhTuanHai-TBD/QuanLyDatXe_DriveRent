@@ -457,6 +457,9 @@ public class BookingService : IBookingService
             CreatedBy = string.IsNullOrWhiteSpace(performedBy) ? "Hệ thống" : performedBy.Trim()
         };
 
+        // Trả đúng mốc đã thỏa thuận ngay sau khi chuyển đơn thành hợp đồng.
+        contract.SetPickupDeadlines(booking.PickupPolicy ??
+            await _context.PickupPolicies.AsNoTracking().SingleAsync(p => p.Id == 1));
         _context.RentalContracts.Add(contract);
 
         // Gắn mã hợp đồng ngược lại vào đơn đặt online và chốt trạng thái Confirmed

@@ -28,10 +28,10 @@ import {
   formatDate,
   formatDateTime,
   getVehicleStatusBadge,
-  getContractStatusBadge,
   getPricingUnitLabel,
   getVehicleMonthlyPrice
 } from '../../utils/formatters';
+import { getContractDisplayStatus } from '../../utils/contractDisplayStatus';
 import { updateVehicleImagesApi } from '../../services/api';
 import {
   VehicleImageUploadSlots,
@@ -50,8 +50,19 @@ export const FleetView: React.FC = () => {
     setIsCreateContractOpen,
     checkVehicleAvailability,
     updateVehicle,
-    showToast
+    showToast,
+    liveNowMs
   } = useApp();
+
+  // Cảnh báo hợp đồng gắn với xe (không đổi tình trạng gốc của xe)
+  const getVehicleContractAlert = (vehicleId: string) => {
+    const activeAlerts = contracts
+      .filter((c) => c.vehicleId === vehicleId && (c.status === 'confirmed' || c.status === 'rented' || c.status === 'pending_settlement'))
+      .map((c) => getContractDisplayStatus(c, liveNowMs))
+      .filter((d) => d.isUrgent)
+      .sort((a, b) => a.priority - b.priority);
+    return activeAlerts[0] || null;
+  };
 
   // Display mode
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
@@ -330,6 +341,7 @@ export const FleetView: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {filteredVehicles.map((v) => {
             const badge = getVehicleStatusBadge(v.status);
+            const contractAlert = getVehicleContractAlert(v.id);
             return (
               <div
                 key={v.id}
@@ -343,13 +355,22 @@ export const FleetView: React.FC = () => {
                     referrerPolicy="no-referrer"
                     className="max-w-full max-h-full w-auto h-auto object-contain drop-shadow-[0_8px_14px_rgba(15,23,42,0.12)] group-hover:scale-105 transition-transform duration-300"
                   />
-                  <div className="absolute top-2.5 left-2.5">
+                  <div className="absolute top-2.5 left-2.5 flex flex-wrap items-center gap-1.5 max-w-[calc(100%-1.25rem)]">
                     <span
                       className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold border shadow-xs ${badge.bg} ${badge.textCol} ${badge.border}`}
                     >
                       <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />
                       {badge.text}
                     </span>
+                    {contractAlert && (
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold border shadow-xs ${contractAlert.bg} ${contractAlert.textCol} ${contractAlert.border}`}
+                        title={contractAlert.timeNote || contractAlert.text}
+                      >
+                        <AlertCircle className="w-3 h-3 shrink-0" />
+                        <span>{contractAlert.text}</span>
+                      </span>
+                    )}
                   </div>
                   <div className="absolute bottom-2.5 right-2.5">
                     <span className="px-2 py-0.5 rounded bg-slate-900/80 text-white font-mono font-bold text-xs shadow-2xs backdrop-blur-xs">
@@ -685,15 +706,20 @@ export const FleetView: React.FC = () => {
                 ) : (
                   <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg overflow-hidden">
                     {vehicleContracts.map((c) => {
-                      const cBadge = getContractStatusBadge(c.status);
+                      const cBadge = getContractDisplayStatus(c, liveNowMs);
                       return (
                         <div key={c.id} className="p-3 text-xs flex items-center justify-between hover:bg-slate-50">
                           <div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                               <span className="font-bold text-slate-900">{c.id}</span>
                               <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${cBadge.bg} ${cBadge.textCol} ${cBadge.border}`}>
                                 {cBadge.text}
                               </span>
+                              {cBadge.timeNote && (
+                                <span className="text-[10px] font-semibold text-slate-500">
+                                  {cBadge.timeNote}
+                                </span>
+                              )}
                             </div>
                             <p className="text-slate-500 mt-0.5">
                               {formatDateTime(c.startDate)} → {formatDateTime(c.endDate)} ({c.units} {getPricingUnitLabel(c.pricingType)})

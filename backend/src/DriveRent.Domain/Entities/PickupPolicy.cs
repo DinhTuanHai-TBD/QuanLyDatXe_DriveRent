@@ -15,6 +15,17 @@ public sealed class PickupPolicy
     public int PartialPercent { get; set; } = 50;
     public int LatePercent { get; set; }
 
+    /// <summary>Mốc chờ chung cho quản trị, lịch nhận xe và lịch sử khách hàng.</summary>
+    public (DateTime WarningAt, DateTime NoShowAt) Deadlines(DateTime start, int extensionMinutes)
+    {
+        var due = start.AddMinutes(extensionMinutes);
+        return (due.AddMinutes(WarningMinutes), due.AddMinutes(NoShowMinutes));
+    }
+
+    /// <summary>Ưu tiên điều kiện đã chốt khi đặt xe, dùng cấu hình cửa hàng cho hợp đồng trực tiếp.</summary>
+    public PickupPolicy ForSnapshot(string? snapshot) => string.IsNullOrEmpty(snapshot)
+        ? this : System.Text.Json.JsonSerializer.Deserialize<PickupPolicy>(snapshot) ?? this;
+
     /// <summary>Kiểm tra thứ tự các mốc và tỷ lệ hoàn cọc trước khi lưu.</summary>
     public bool IsValid() =>
         WarningMinutes >= 1 && WarningMinutes < NoShowMinutes && NoShowMinutes <= 1440 &&

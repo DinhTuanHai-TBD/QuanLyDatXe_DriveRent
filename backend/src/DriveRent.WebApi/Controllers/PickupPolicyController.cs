@@ -65,14 +65,13 @@ public class PickupPolicyController(IApplicationDbContext db, IBookingService bo
         {
             var agreed = r.Booking?.PickupPolicy;
             var policy = agreed ?? current;
-            var due = r.StartDate.AddMinutes(r.ExtensionMinutes);
-            var noShowAt = due.AddMinutes(policy.NoShowMinutes);
+            var deadlines = policy.Deadlines(r.StartDate, r.ExtensionMinutes);
             var paid = r.Booking?.BookingDepositPaid ?? 0;
             return new
             {
                 r.Id, r.Kind, r.CustomerName, r.CustomerPhone, r.VehicleName, r.StartDate,
-                r.ExtensionMinutes, WarningAt = due.AddMinutes(policy.WarningMinutes), NoShowAt = noShowAt,
-                CanMarkNoShow = now >= noShowAt, BookingDepositPaid = paid,
+                r.ExtensionMinutes, deadlines.WarningAt, deadlines.NoShowAt,
+                CanMarkNoShow = now >= deadlines.NoShowAt, BookingDepositPaid = paid,
                 RefundIfNoShow = agreed?.Refund(paid, TimeSpan.Zero) ?? paid
             };
         }));
@@ -104,7 +103,7 @@ public class PickupPolicyController(IApplicationDbContext db, IBookingService bo
         var extension = contract?.ExtensionMinutes ?? booking!.ExtensionMinutes;
         var policy = booking?.PickupPolicy ?? await Get();
         var now = DateTime.UtcNow;
-        var deadline = start.AddMinutes(extension + policy.NoShowMinutes);
+        var deadline = policy.Deadlines(start, extension).NoShowAt;
         if (actionName == "extend")
         {
             // Khi hạn đã qua, cho khách đủ số phút gia hạn kể từ lúc nhân viên xác nhận.

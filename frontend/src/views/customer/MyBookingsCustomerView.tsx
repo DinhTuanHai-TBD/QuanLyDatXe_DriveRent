@@ -215,7 +215,24 @@ function resolveDisplayStatus(item: UnifiedHistoryItem, nowMs: number): StatusMe
           icon: AlertTriangle
         };
       }
+      if (endMs !== null && nowMs >= endMs - 30 * 60 * 1000) {
+        return {
+          label: 'Sắp đến hạn trả',
+          description: 'Còn dưới 30 phút đến hạn trả xe. Vui lòng chuẩn bị bàn giao hoặc liên hệ gia hạn.',
+          badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+          icon: Clock
+        };
+      }
       return CONTRACT_STATUS_META.rented;
+    }
+
+    if (contract.status === 'cancelled' && contract.noShow) {
+      return {
+        label: 'Không đến nhận xe',
+        description: 'Hợp đồng đã đóng do quá hạn nhận xe và không liên lạc được.',
+        badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+        icon: XCircle
+      };
     }
 
     return CONTRACT_STATUS_META[contract.status] || CONTRACT_STATUS_META.confirmed;

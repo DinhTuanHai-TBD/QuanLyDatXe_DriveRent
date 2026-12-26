@@ -27,11 +27,11 @@ import {
   formatDate,
   formatDateTime,
   formatTimeOnly,
-  getContractStatusBadge,
   getVehicleStatusBadge,
   getPricingUnitLabel,
   getPricingTypeLabel
 } from '../../utils/formatters';
+import { getContractDisplayStatus } from '../../utils/contractDisplayStatus';
 
 export const ScheduleView: React.FC = () => {
   const {
@@ -45,7 +45,8 @@ export const ScheduleView: React.FC = () => {
     refreshData,
     schedulePickupQueueRequestId,
     consumeSchedulePickupQueueRequest,
-    showToast
+    showToast,
+    liveNowMs
   } = useApp();
 
   // Danh sách chờ nhận xe (mặc định ẩn, chỉ mở khi bấm cảnh báo trễ từ Tổng quan)
@@ -200,6 +201,7 @@ export const ScheduleView: React.FC = () => {
   const [isExtendModalOpen, setIsExtendModalOpen] = useState(false);
   const [extendingContract, setExtendingContract] = useState<RentalContract | null>(null);
   const [extensionUnits, setExtensionUnits] = useState<number>(1);
+  const [isExtendingContract, setIsExtendingContract] = useState(false);
 
   // Navigate dates
   const handlePrev = () => {
@@ -281,8 +283,8 @@ export const ScheduleView: React.FC = () => {
     setIsExtendModalOpen(true);
   };
 
-  const handleConfirmExtend = () => {
-    if (!extendingContract) return;
+  const handleConfirmExtend = async () => {
+    if (!extendingContract || isExtendingContract) return;
 
     const oldEnd = new Date(extendingContract.endDate);
     const newEnd = new Date(oldEnd);
@@ -295,16 +297,21 @@ export const ScheduleView: React.FC = () => {
     }
 
     const extraFee = extensionUnits * extendingContract.rate;
-    const ok = extendContract(
-      extendingContract.id,
-      newEnd.toISOString(),
-      extensionUnits,
-      extraFee
-    );
+    setIsExtendingContract(true);
+    try {
+      const ok = await extendContract(
+        extendingContract.id,
+        newEnd.toISOString(),
+        extensionUnits,
+        extraFee
+      );
 
-    if (ok) {
-      setIsExtendModalOpen(false);
-      setExtendingContract(null);
+      if (ok) {
+        setIsExtendModalOpen(false);
+        setExtendingContract(null);
+      }
+    } finally {
+      setIsExtendingContract(false);
     }
   };
 
@@ -656,19 +663,25 @@ export const ScheduleView: React.FC = () => {
 
                             {/* Rental blocks */}
                             {dayContracts.map((c) => {
-                              const isRented = c.status === 'rented';
-                              const isConfirmed = c.status === 'confirmed';
-                              const isSettlement = c.status === 'pending_settlement';
-                              
+                              const display = getContractDisplayStatus(c, liveNowMs);
                               let bg = 'bg-slate-100 text-slate-800 border-slate-200';
-                              if (isRented) bg = 'bg-blue-600 text-white border-blue-700 shadow-2xs';
-                              else if (isConfirmed) bg = 'bg-indigo-600 text-white border-indigo-700 shadow-2xs';
-                              else if (isSettlement) bg = 'bg-amber-500 text-white border-amber-600';
+                              if (display.key === 'overdue_pickup' || display.key === 'overdue_return') {
+                                bg = 'bg-rose-600 text-white border-rose-700 shadow-2xs';
+                              } else if (display.key === 'late_pickup' || display.key === 'due_soon_return') {
+                                bg = 'bg-amber-500 text-white border-amber-600 shadow-2xs';
+                              } else if (display.key === 'rented') {
+                                bg = 'bg-blue-600 text-white border-blue-700 shadow-2xs';
+                              } else if (display.key === 'confirmed' || display.key === 'awaiting_pickup') {
+                                bg = 'bg-indigo-600 text-white border-indigo-700 shadow-2xs';
+                              } else if (display.key === 'pending_settlement') {
+                                bg = 'bg-purple-600 text-white border-purple-700 shadow-2xs';
+                              }
 
                               return (
                                 <div
                                   key={c.id}
                                   className={`p-1.5 rounded border text-[10px] cursor-pointer hover:opacity-90 transition-all ${bg}`}
+                                  title={`${c.id} · ${display.text}${display.timeNote ? ` (${display.timeNote})` : ''}`}
                                 >
                                   <div
                                     onClick={() => {
@@ -677,14 +690,14 @@ export const ScheduleView: React.FC = () => {
                                     }}
                                     className="font-bold truncate"
                                   >
-                                    {c.id}
+                                    {c.id} · {display.text}
                                   </div>
                                   <div className="text-[9px] opacity-90 truncate">
                                     {formatTimeOnly(c.startDate)} - {formatTimeOnly(c.endDate)}
                                   </div>
 
                                   {/* Quick extend button if rented */}
-                                  {isRented && (
+                                  {c.status === 'rented' && (
                                     <button
                                       onClick={(e) => {
                                         e.stopPropagation();

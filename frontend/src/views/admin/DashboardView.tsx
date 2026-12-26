@@ -26,9 +26,9 @@ import {
   formatDate,
   formatDateTime,
   formatTimeOnly,
-  getVehicleStatusBadge,
-  getContractStatusBadge
+  getVehicleStatusBadge
 } from '../../utils/formatters';
+import { getContractDisplayStatus } from '../../utils/contractDisplayStatus';
 
 export const DashboardView: React.FC = () => {
   const {
@@ -47,7 +47,8 @@ export const DashboardView: React.FC = () => {
     verifyOnlineBookingPayment,
     cancelOnlineBooking,
     openSchedulePickupQueue,
-    refreshData
+    refreshData,
+    liveNowMs
   } = useApp();
 
   // Cảnh báo trễ nhận xe (tự làm mới định kỳ 30 giây)
@@ -66,17 +67,26 @@ export const DashboardView: React.FC = () => {
   useEffect(() => {
     void loadPickupQueue();
     const intervalId = window.setInterval(() => {
-      void loadPickupQueue();
-      void refreshData();
+      if (document.visibilityState === 'visible') {
+        void loadPickupQueue();
+      }
     }, 30000);
-    return () => window.clearInterval(intervalId);
-  }, [loadPickupQueue, refreshData]);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void loadPickupQueue();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [loadPickupQueue]);
 
   const verifyingBookings = onlineBookings.filter((b) => b.status === 'verifying_payment');
-  const nowMs = Date.now();
   const isLatePickupItem = (item: PickupQueueItem, currentMs: number) =>
     Boolean(item.canMarkNoShow || (item.warningAt && currentMs >= Date.parse(item.warningAt)));
-  const lateWarningCount = pickupQueue.filter((item) => isLatePickupItem(item, nowMs)).length;
+  const lateWarningCount = pickupQueue.filter((item) => isLatePickupItem(item, liveNowMs)).length;
 
   // Metrics
   const totalVehicles = vehicles.length;
@@ -127,11 +137,9 @@ export const DashboardView: React.FC = () => {
   });
 
   // Overdue contracts (rented contracts past endDate)
-  const now = new Date();
-  const overdueContracts = contracts.filter((c) => {
-    if (c.status !== 'rented') return false;
-    return new Date(c.endDate) < now;
-  });
+  const overdueContracts = contracts.filter(
+    (c) => getContractDisplayStatus(c, liveNowMs).key === 'overdue_return'
+  );
 
   // Upcoming / Overdue maintenance
   const urgentMaintenanceTasks = maintenanceTasks.filter(

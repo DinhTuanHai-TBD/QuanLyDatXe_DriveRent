@@ -135,9 +135,7 @@ public class BookingsController : ControllerBase
         {
             // Ưu tiên chính sách khách đã xác nhận, kể cả khi cửa hàng đổi cấu hình.
             var policy = booking.PickupPolicy ?? current;
-            var due = booking.StartDate.AddMinutes(booking.ExtensionMinutes);
-            booking.WarningAt = due.AddMinutes(policy.WarningMinutes);
-            booking.NoShowAt = due.AddMinutes(policy.NoShowMinutes);
+            (booking.WarningAt, booking.NoShowAt) = policy.Deadlines(booking.StartDate, booking.ExtensionMinutes);
             if (booking.Status == BookingStatus.PendingPayment && booking.ExpiresAt <= now)
                 booking.Status = BookingStatus.Expired;
         }

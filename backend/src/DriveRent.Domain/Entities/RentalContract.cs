@@ -9,6 +9,19 @@ public class RentalContract
 {
     /// <summary>Gia hạn chờ nhận xe không làm thay đổi thời gian tính tiền thuê.</summary>
     public int ExtensionMinutes { get; set; }
+
+    /// <summary>Mốc cảnh báo và quá hạn chỉ phục vụ hiển thị, không thay đổi trạng thái bàn giao.</summary>
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public DateTime? WarningAt { get; private set; }
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public DateTime? NoShowAt { get; private set; }
+
+    /// <summary>Tính lại mốc chờ theo chính sách áp dụng cho lượt thuê này.</summary>
+    public void SetPickupDeadlines(PickupPolicy policy)
+    {
+        (WarningAt, NoShowAt) = policy.Deadlines(StartDate, ExtensionMinutes);
+    }
+
     /// <summary>Để trống khi hợp đồng cũ không có thời điểm hủy xác thực.</summary>
     public DateTime? CancelledAt { get; set; }
     public bool NoShow { get; set; }

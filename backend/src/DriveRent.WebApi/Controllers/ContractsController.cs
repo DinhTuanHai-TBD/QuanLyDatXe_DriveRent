@@ -36,6 +36,7 @@ public class ContractsController : ControllerBase
     /// Phương thức: GET /api/contracts?status=Rented
     /// </summary>
     [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [Authorize(Roles = "Admin,Staff,Technician")]
     public async Task<IActionResult> GetAll([FromQuery] ContractStatus? status)
     {
@@ -92,17 +93,14 @@ public class ContractsController : ControllerBase
         // Dùng cùng mốc với danh sách chờ của nhân viên. Không tự chuyển trạng thái bàn giao.
         return Ok(history.Select(h =>
         {
-            var policy = h.Snapshot == null ? current :
-                System.Text.Json.JsonSerializer.Deserialize<DriveRent.Domain.Entities.PickupPolicy>(h.Snapshot) ?? current;
-            var due = h.StartDate.AddMinutes(h.ExtensionMinutes);
+            var deadlines = current.ForSnapshot(h.Snapshot).Deadlines(h.StartDate, h.ExtensionMinutes);
             return new
             {
                 h.Id, h.VehicleId, h.VehicleName, h.PlateNumber, h.Image, h.PricingType, h.Status,
                 h.StartDate, h.EndDate, h.Units, h.Rate, h.Deposit, h.PickupLocation, h.ReturnLocation,
                 h.CreatedAt, h.NoShow, h.TotalServiceFee, h.ExtensionMinutes, h.CancelledAt,
                 h.HandedOverAt, h.ReturnedAt, h.SettledAt,
-                WarningAt = due.AddMinutes(policy.WarningMinutes),
-                NoShowAt = due.AddMinutes(policy.NoShowMinutes)
+                deadlines.WarningAt, deadlines.NoShowAt
             };
         }));
     }
@@ -146,6 +144,7 @@ public class ContractsController : ControllerBase
     /// Phương thức: GET /api/contracts/{id}
     /// </summary>
     [HttpGet("{id}")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [Authorize]
     public async Task<IActionResult> GetById(string id)
     {

@@ -60,7 +60,9 @@ public class ContractService : IContractService
         if (status.HasValue)
             query = query.Where(c => c.Status == status.Value);
 
-        return await query.OrderByDescending(c => c.CreatedAt).ToListAsync();
+        var contracts = await query.AsNoTracking().OrderByDescending(c => c.CreatedAt).ToListAsync();
+        await PopulatePickupDeadlinesAsync(contracts);
+        return contracts;
     }
 
     /// <summary>
@@ -68,7 +70,24 @@ public class ContractService : IContractService
     /// </summary>
     public async Task<RentalContract?> GetByIdAsync(string id)
     {
-        return await _context.RentalContracts.FirstOrDefaultAsync(c => c.Id == id);
+        var contract = await _context.RentalContracts.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id);
+        if (contract != null) await PopulatePickupDeadlinesAsync([contract]);
+        return contract;
+    }
+
+    /// <summary>Đọc chính sách theo lô cho hợp đồng chờ nhận xe, tránh truy vấn riêng từng dòng.</summary>
+    private async Task PopulatePickupDeadlinesAsync(IEnumerable<RentalContract> contracts)
+    {
+        var waiting = contracts.Where(c => c.Status == ContractStatus.Confirmed).ToArray();
+        if (waiting.Length == 0) return;
+        var ids = waiting.Select(c => c.Id).ToArray();
+        var current = await _context.PickupPolicies.AsNoTracking().SingleAsync(p => p.Id == 1);
+        var snapshots = await _context.OnlineBookings.AsNoTracking()
+            .Where(b => b.ContractId != null && ids.Contains(b.ContractId) && b.PolicySnapshot != null)
+            .Select(b => new { b.ContractId, b.PolicySnapshot })
+            .ToDictionaryAsync(b => b.ContractId!, b => b.PolicySnapshot);
+        foreach (var contract in waiting)
+            contract.SetPickupDeadlines(current.ForSnapshot(snapshots.GetValueOrDefault(contract.Id)));
     }
 
     /// <summary>
@@ -158,6 +177,7 @@ public class ContractService : IContractService
             CreatedBy = string.IsNullOrWhiteSpace(performedBy) ? "Hệ thống" : performedBy.Trim()
         };
 
+        contract.SetPickupDeadlines(await _context.PickupPolicies.AsNoTracking().SingleAsync(p => p.Id == 1));
         _context.RentalContracts.Add(contract);
         await _context.SaveChangesAsync();
         return contract;
@@ -379,6 +399,7 @@ public class ContractService : IContractService
         var newUnits = RentalPricing.BillableUnits(duration, contract.PricingType);
 
         var newBaseFee = newUnits * contract.Rate;
+        await PopulatePickupDeadlinesAsync([contract]);
         contract.EndDate = newEndUtc;
         contract.Units = newUnits;
         contract.BaseRentalFee = newBaseFee;

@@ -324,7 +324,14 @@ export function mapBackendContract(bc: any): RentalContract {
     returnRecord: bc.returnRecord || undefined,
     finalSettlement: bc.finalSettlement || undefined,
     createdAt: bc.createdAt ? new Date(bc.createdAt).toISOString() : new Date().toISOString(),
-    createdBy: bc.createdBy || 'Hệ thống'
+    createdBy: bc.createdBy || 'Hệ thống',
+    warningAt: bc.warningAt ? new Date(bc.warningAt).toISOString() : undefined,
+    noShowAt: bc.noShowAt ? new Date(bc.noShowAt).toISOString() : undefined,
+    extensionMinutes:
+      bc.extensionMinutes !== undefined && bc.extensionMinutes !== null
+        ? Math.max(0, Number(bc.extensionMinutes || 0))
+        : 0,
+    noShow: Boolean(bc.noShow)
   };
 }
 
@@ -388,6 +395,38 @@ export async function createContractApi(contract: any): Promise<RentalContract> 
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));
     throw new Error(errorData.message || 'Không thể tạo hợp đồng trên máy chủ. Vui lòng thử lại.');
+  }
+  const data = await res.json();
+  return mapBackendContract(data);
+}
+
+export async function extendContractRentalApi(
+  id: string,
+  newEndDate: string
+): Promise<RentalContract> {
+  const token = getAuthToken();
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Accept: 'application/json'
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const res = await fetch(`${API_BASE_URL}/contracts/${encodeURIComponent(id)}/extend`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ newEndDate: new Date(newEndDate).toISOString() })
+  });
+  if (res.status === 401) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new UnauthorizedError(
+      errorData.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+    );
+  }
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || 'Không thể gia hạn thời gian thuê. Vui lòng thử lại.');
   }
   const data = await res.json();
   return mapBackendContract(data);

@@ -1,30 +1,37 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { RentalContract, ContractStatus } from '../../types';
+import { RentalContract } from '../../types';
 import {
-  FileText,
+  extendPickupQueueItemApi,
+  markPickupQueueNoShowApi,
+  extendContractRentalApi
+} from '../../services/api';
+import {
   Search,
-  Filter,
   Plus,
-  Eye,
   Printer,
-  Car,
   Clock,
   CheckCircle2,
-  AlertTriangle,
   RotateCcw,
   Ban,
   Receipt,
   X,
-  ChevronRight
+  Phone,
+  Loader2,
+  XCircle,
+  CalendarPlus
 } from 'lucide-react';
 import {
   formatVND,
   formatDate,
   formatDateTime,
-  getContractStatusBadge,
   getPricingUnitLabel
 } from '../../utils/formatters';
+import {
+  CONTRACT_DISPLAY_STATUS_OPTIONS,
+  ContractDisplayStatusKey,
+  getContractDisplayStatus
+} from '../../utils/contractDisplayStatus';
 
 export const ContractsView: React.FC = () => {
   const {
@@ -39,38 +46,151 @@ export const ContractsView: React.FC = () => {
     setIsSettlementModalOpen,
     setIsPrintContractOpen,
     setActiveContractForAction,
-    cancelContract
+    cancelContract,
+    refreshData,
+    showToast,
+    liveNowMs
   } = useApp();
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | ContractStatus>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'urgent' | ContractDisplayStatusKey>('all');
   const [dateFilter, setDateFilter] = useState('');
+  const [actionBusyId, setActionBusyId] = useState<string | null>(null);
 
   // Cancel reason state
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('Khách đổi kế hoạch chuyến đi');
 
-  // Filter contracts
-  const filteredContracts = contracts.filter((c) => {
-    const term = searchTerm.toLowerCase().trim();
-    const cust = customers.find((cu) => cu.id === c.customerId);
-    const veh = vehicles.find((v) => v.id === c.vehicleId);
+  // No-show confirmation modal state (phải tick không liên lạc được)
+  const [noShowTarget, setNoShowTarget] = useState<RentalContract | null>(null);
+  const [noShowUnreachableChecked, setNoShowUnreachableChecked] = useState(false);
+  const [isNoShowSubmitting, setIsNoShowSubmitting] = useState(false);
 
-    if (term) {
-      const matchId = c.id.toLowerCase().includes(term);
-      const matchCust = cust?.fullName.toLowerCase().includes(term) || cust?.phone.includes(term);
-      const matchVeh = veh?.name.toLowerCase().includes(term) || veh?.plateNumber.toLowerCase().includes(term);
-      if (!matchId && !matchCust && !matchVeh) return false;
+  // Rental extend modal state (gọi API POST /api/contracts/{id}/extend)
+  const [extendTarget, setExtendTarget] = useState<RentalContract | null>(null);
+  const [extendNewEndDate, setExtendNewEndDate] = useState('');
+  const [isExtendSubmitting, setIsExtendSubmitting] = useState(false);
+
+  const toDateTimeLocalValue = (iso: string) => {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
+  const openRentalExtendModal = (c: RentalContract) => {
+    const base = new Date(c.endDate);
+    if (!Number.isNaN(base.getTime())) {
+      if (c.pricingType === 'monthly') base.setDate(base.getDate() + 30);
+      else if (c.pricingType === 'hourly') base.setHours(base.getHours() + 1);
+      else base.setDate(base.getDate() + 1);
     }
+    setExtendTarget(c);
+    setExtendNewEndDate(toDateTimeLocalValue(base.toISOString()));
+  };
 
-    if (statusFilter !== 'all' && c.status !== statusFilter) return false;
-
-    if (dateFilter) {
-      if (!c.startDate.startsWith(dateFilter) && !c.endDate.startsWith(dateFilter)) return false;
+  const handleExtendPickupWait = async (c: RentalContract) => {
+    setActionBusyId(c.id);
+    try {
+      await extendPickupQueueItemApi('contract', c.id, 30);
+      showToast(`Đã gia hạn chờ nhận xe +30 phút cho ${c.id}.`, 'success');
+      await refreshData();
+    } catch (err: unknown) {
+      showToast(
+        err instanceof Error && err.message ? err.message : 'Không thể gia hạn chờ nhận xe.',
+        'error'
+      );
+    } finally {
+      setActionBusyId(null);
     }
+  };
 
-    return true;
-  });
+  const handleConfirmNoShow = async () => {
+    if (!noShowTarget || !noShowUnreachableChecked) return;
+    setIsNoShowSubmitting(true);
+    try {
+      await markPickupQueueNoShowApi('contract', noShowTarget.id);
+      showToast(`Đã xác nhận không đến và giải phóng xe cho ${noShowTarget.id}.`, 'info');
+      setNoShowTarget(null);
+      setNoShowUnreachableChecked(false);
+      await refreshData();
+    } catch (err: unknown) {
+      showToast(
+        err instanceof Error && err.message ? err.message : 'Không thể xác nhận không đến nhận xe.',
+        'error'
+      );
+    } finally {
+      setIsNoShowSubmitting(false);
+    }
+  };
+
+  const handleConfirmRentalExtend = async () => {
+    if (!extendTarget || !extendNewEndDate) return;
+    const parsedNewEnd = new Date(extendNewEndDate);
+    const currentEnd = new Date(extendTarget.endDate);
+    if (Number.isNaN(parsedNewEnd.getTime()) || parsedNewEnd.getTime() <= currentEnd.getTime()) {
+      showToast('Thời gian kết thúc mới phải lớn hơn thời gian kết thúc hiện tại.', 'warning');
+      return;
+    }
+    setIsExtendSubmitting(true);
+    try {
+      await extendContractRentalApi(extendTarget.id, parsedNewEnd.toISOString());
+      showToast(`Đã gia hạn thuê cho hợp đồng ${extendTarget.id}.`, 'success');
+      setExtendTarget(null);
+      await refreshData();
+    } catch (err: unknown) {
+      showToast(
+        err instanceof Error && err.message ? err.message : 'Không thể gia hạn hợp đồng thuê.',
+        'error'
+      );
+    } finally {
+      setIsExtendSubmitting(false);
+    }
+  };
+
+  // Tính trạng thái hiển thị theo giờ cho từng hợp đồng
+  const contractsWithDisplay = contracts.map((c) => ({
+    contract: c,
+    display: getContractDisplayStatus(c, liveNowMs)
+  }));
+
+  const statusCounts = contractsWithDisplay.reduce<Record<string, number>>((acc, item) => {
+    acc[item.display.key] = (acc[item.display.key] || 0) + 1;
+    if (item.display.isUrgent) {
+      acc.urgent = (acc.urgent || 0) + 1;
+    }
+    return acc;
+  }, {});
+
+  // Filter & ưu tiên hợp đồng cần xử lý lên đầu
+  const filteredContracts = contractsWithDisplay
+    .filter(({ contract: c, display }) => {
+      const term = searchTerm.toLowerCase().trim();
+      const cust = customers.find((cu) => cu.id === c.customerId);
+      const veh = vehicles.find((v) => v.id === c.vehicleId);
+
+      if (term) {
+        const matchId = c.id.toLowerCase().includes(term);
+        const matchCust = cust?.fullName.toLowerCase().includes(term) || cust?.phone.includes(term);
+        const matchVeh = veh?.name.toLowerCase().includes(term) || veh?.plateNumber.toLowerCase().includes(term);
+        if (!matchId && !matchCust && !matchVeh) return false;
+      }
+
+      if (statusFilter === 'urgent' && !display.isUrgent) return false;
+      if (statusFilter !== 'all' && statusFilter !== 'urgent' && display.key !== statusFilter) return false;
+
+      if (dateFilter) {
+        if (!c.startDate.startsWith(dateFilter) && !c.endDate.startsWith(dateFilter)) return false;
+      }
+
+      return true;
+    })
+    .sort((a, b) => {
+      if (a.display.priority !== b.display.priority) {
+        return a.display.priority - b.display.priority;
+      }
+      return Date.parse(b.contract.createdAt) - Date.parse(a.contract.createdAt);
+    });
 
   const selectedContract = contracts.find((c) => c.id === selectedContractId);
   const selectedVehicle = selectedContract ? vehicles.find((v) => v.id === selectedContract.vehicleId) : null;
@@ -114,16 +234,16 @@ export const ContractsView: React.FC = () => {
           {/* Status filter */}
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as any)}
+            onChange={(e) => setStatusFilter(e.target.value as 'all' | 'urgent' | ContractDisplayStatusKey)}
             className="px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-sky-500 shrink-0 cursor-pointer"
           >
             <option value="all">Tất cả trạng thái ({contracts.length})</option>
-            <option value="draft">Nháp ({contracts.filter((c) => c.status === 'draft').length})</option>
-            <option value="confirmed">Đã xác nhận ({contracts.filter((c) => c.status === 'confirmed').length})</option>
-            <option value="rented">Đang thuê ({contracts.filter((c) => c.status === 'rented').length})</option>
-            <option value="pending_settlement">Chờ quyết toán ({contracts.filter((c) => c.status === 'pending_settlement').length})</option>
-            <option value="completed">Hoàn tất ({contracts.filter((c) => c.status === 'completed').length})</option>
-            <option value="cancelled">Đã hủy ({contracts.filter((c) => c.status === 'cancelled').length})</option>
+            <option value="urgent">Cần xử lý ({statusCounts.urgent || 0})</option>
+            {CONTRACT_DISPLAY_STATUS_OPTIONS.map((opt) => (
+              <option key={opt.key} value={opt.key}>
+                {opt.label} ({statusCounts[opt.key] || 0})
+              </option>
+            ))}
           </select>
 
           {/* Date filter */}
@@ -163,13 +283,13 @@ export const ContractsView: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredContracts.map((c) => {
+              {filteredContracts.map(({ contract: c, display }) => {
                 const vehicle = vehicles.find((v) => v.id === c.vehicleId);
                 const customer = customers.find((cu) => cu.id === c.customerId);
-                const badge = getContractStatusBadge(c.status);
+                const isBusy = actionBusyId === c.id;
 
                 return (
-                  <tr key={c.id} className="hover:bg-slate-50/70 transition-colors">
+                  <tr key={c.id} className={`hover:bg-slate-50/70 transition-colors ${display.rowClass}`}>
                     {/* Contract ID */}
                     <td className="py-3 px-4">
                       <span className="font-mono font-bold text-slate-900 block">{c.id}</span>
@@ -213,16 +333,143 @@ export const ContractsView: React.FC = () => {
                     {/* Status Badge */}
                     <td className="py-3 px-4 text-center">
                       <span
-                        className={`inline-block px-2.5 py-0.5 rounded-md font-bold text-[11px] border ${badge.bg} ${badge.textCol} ${badge.border}`}
+                        className={`inline-block px-2.5 py-0.5 rounded-md font-bold text-[11px] border ${display.bg} ${display.textCol} ${display.border}`}
                       >
-                        {badge.text}
+                        {display.text}
                       </span>
+                      {display.timeNote && (
+                        <div className="text-[10px] font-semibold text-slate-600 mt-1">
+                          {display.timeNote}
+                        </div>
+                      )}
                     </td>
 
                     {/* Actions */}
                     <td className="py-3 px-4 text-right">
-                      <div className="flex items-center justify-end gap-1">
+                      <div className="flex flex-wrap items-center justify-end gap-1.5">
+                        {display.key === 'awaiting_pickup' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveContractForAction(c);
+                              setIsHandoverModalOpen(true);
+                            }}
+                            className="px-2.5 py-1 text-[11px] font-bold text-white bg-orange-500 hover:bg-orange-600 rounded-md cursor-pointer"
+                          >
+                            Bàn giao
+                          </button>
+                        )}
+
+                        {display.key === 'late_pickup' && (
+                          <>
+                            {customer?.phone && (
+                              <a
+                                href={`tel:${customer.phone}`}
+                                className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold text-sky-700 bg-white border border-sky-200 hover:bg-sky-50 rounded-md"
+                              >
+                                <Phone className="w-3 h-3" />
+                                <span>Gọi</span>
+                              </a>
+                            )}
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => void handleExtendPickupWait(c)}
+                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-md cursor-pointer disabled:opacity-50"
+                            >
+                              {isBusy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Clock className="w-3 h-3" />}
+                              <span>Gia hạn chờ</span>
+                            </button>
+                          </>
+                        )}
+
+                        {display.key === 'overdue_pickup' && (
+                          <>
+                            {customer?.phone && (
+                              <a
+                                href={`tel:${customer.phone}`}
+                                className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold text-sky-700 bg-white border border-sky-200 hover:bg-sky-50 rounded-md"
+                              >
+                                <Phone className="w-3 h-3" />
+                                <span>Gọi</span>
+                              </a>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setNoShowTarget(c);
+                                setNoShowUnreachableChecked(false);
+                              }}
+                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-md cursor-pointer"
+                            >
+                              <XCircle className="w-3 h-3" />
+                              <span>Không đến</span>
+                            </button>
+                          </>
+                        )}
+
+                        {(display.key === 'rented' || display.key === 'due_soon_return') && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openRentalExtendModal(c)}
+                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-md cursor-pointer"
+                            >
+                              <CalendarPlus className="w-3 h-3" />
+                              <span>Gia hạn thuê</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveContractForAction(c);
+                                setIsReturnModalOpen(true);
+                              }}
+                              className="px-2.5 py-1 text-[11px] font-bold text-white bg-sky-600 hover:bg-sky-700 rounded-md cursor-pointer"
+                            >
+                              Nhận trả
+                            </button>
+                          </>
+                        )}
+
+                        {display.key === 'overdue_return' && (
+                          <>
+                            {customer?.phone && (
+                              <a
+                                href={`tel:${customer.phone}`}
+                                className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold text-sky-700 bg-white border border-sky-200 hover:bg-sky-50 rounded-md"
+                              >
+                                <Phone className="w-3 h-3" />
+                                <span>Gọi</span>
+                              </a>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveContractForAction(c);
+                                setIsReturnModalOpen(true);
+                              }}
+                              className="px-2.5 py-1 text-[11px] font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-md cursor-pointer"
+                            >
+                              Nhận trả
+                            </button>
+                          </>
+                        )}
+
+                        {display.key === 'pending_settlement' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveContractForAction(c);
+                              setIsSettlementModalOpen(true);
+                            }}
+                            className="px-2.5 py-1 text-[11px] font-bold text-white bg-orange-500 hover:bg-orange-600 rounded-md cursor-pointer"
+                          >
+                            Quyết toán
+                          </button>
+                        )}
+
                         <button
+                          type="button"
                           onClick={() => setSelectedContractId(c.id)}
                           className="px-2.5 py-1 text-xs font-bold text-sky-600 hover:text-sky-800 hover:bg-sky-50 rounded transition-colors cursor-pointer"
                         >
@@ -250,11 +497,18 @@ export const ContractsView: React.FC = () => {
                 </span>
                 <h3 className="text-lg font-extrabold text-slate-900">Chi tiết hợp đồng cho thuê</h3>
                 {(() => {
-                  const b = getContractStatusBadge(selectedContract.status);
+                  const b = getContractDisplayStatus(selectedContract, liveNowMs);
                   return (
-                    <span className={`px-2.5 py-0.5 rounded-md text-xs font-bold border ${b.bg} ${b.textCol} ${b.border}`}>
-                      {b.text}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className={`px-2.5 py-0.5 rounded-md text-xs font-bold border ${b.bg} ${b.textCol} ${b.border}`}>
+                        {b.text}
+                      </span>
+                      {b.timeNote && (
+                        <span className="text-[11px] font-semibold text-slate-600">
+                          ({b.timeNote})
+                        </span>
+                      )}
+                    </div>
                   );
                 })()}
               </div>
@@ -480,7 +734,39 @@ export const ContractsView: React.FC = () => {
               </div>
 
               {/* Main Workflow Buttons */}
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {(() => {
+                  const selectedDisplay = getContractDisplayStatus(selectedContract, liveNowMs);
+                  return (
+                    <>
+                      {(selectedDisplay.key === 'late_pickup' || selectedDisplay.key === 'overdue_pickup') && (
+                        <button
+                          type="button"
+                          disabled={actionBusyId === selectedContract.id}
+                          onClick={() => void handleExtendPickupWait(selectedContract)}
+                          className="px-3.5 py-2 text-xs font-bold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-xl flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        >
+                          <Clock className="w-3.5 h-3.5" />
+                          <span>Gia hạn chờ +30p</span>
+                        </button>
+                      )}
+                      {selectedDisplay.key === 'overdue_pickup' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNoShowTarget(selectedContract);
+                            setNoShowUnreachableChecked(false);
+                          }}
+                          className="px-3.5 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <XCircle className="w-3.5 h-3.5" />
+                          <span>Xác nhận không đến</span>
+                        </button>
+                      )}
+                    </>
+                  );
+                })()}
+
                 {/* Status: Confirmed -> Giao xe */}
                 {selectedContract.status === 'confirmed' && (
                   <button
@@ -495,18 +781,28 @@ export const ContractsView: React.FC = () => {
                   </button>
                 )}
 
-                {/* Status: Rented -> Nhận xe */}
+                {/* Status: Rented -> Gia hạn thuê + Nhận xe */}
                 {selectedContract.status === 'rented' && (
-                  <button
-                    onClick={() => {
-                      setActiveContractForAction(selectedContract);
-                      setIsReturnModalOpen(true);
-                    }}
-                    className="px-5 py-2.5 text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 active:bg-sky-800 rounded-xl shadow-sm shadow-sky-500/20 flex items-center gap-1.5 transition-all cursor-pointer"
-                  >
-                    <RotateCcw className="w-4 h-4" />
-                    <span>Nhận trả xe</span>
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => openRentalExtendModal(selectedContract)}
+                      className="px-3.5 py-2 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <CalendarPlus className="w-4 h-4" />
+                      <span>Gia hạn thuê</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        setActiveContractForAction(selectedContract);
+                        setIsReturnModalOpen(true);
+                      }}
+                      className="px-5 py-2.5 text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 active:bg-sky-800 rounded-xl shadow-sm shadow-sky-500/20 flex items-center gap-1.5 transition-all cursor-pointer"
+                    >
+                      <RotateCcw className="w-4 h-4" />
+                      <span>Nhận trả xe</span>
+                    </button>
+                  </>
                 )}
 
                 {/* Status: Pending Settlement -> Quyết toán */}
@@ -530,6 +826,97 @@ export const ContractsView: React.FC = () => {
                   Đóng
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* No-Show Confirmation Modal */}
+      {noShowTarget && (
+        <div className="fixed inset-0 z-60 bg-slate-900/60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 border border-slate-200 shadow-2xl">
+            <h4 className="font-extrabold text-base text-rose-700 flex items-center gap-2">
+              <XCircle className="w-5 h-5" />
+              <span>Xác nhận khách không đến ({noShowTarget.id})</span>
+            </h4>
+            <p className="text-xs text-slate-600">
+              Thao tác này sẽ đánh dấu hợp đồng <strong>Không đến nhận xe</strong> và giải phóng xe về trạng thái sẵn sàng.
+            </p>
+            <label className="flex items-start gap-2.5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-900 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={noShowUnreachableChecked}
+                onChange={(e) => setNoShowUnreachableChecked(e.target.checked)}
+                className="mt-0.5 w-4 h-4 rounded border-rose-300 text-rose-600 focus:ring-rose-500 cursor-pointer"
+              />
+              <span>Xác nhận đã liên hệ khách nhưng không liên lạc được</span>
+            </label>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={isNoShowSubmitting}
+                onClick={() => {
+                  setNoShowTarget(null);
+                  setNoShowUnreachableChecked(false);
+                }}
+                className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
+              >
+                Đóng
+              </button>
+              <button
+                type="button"
+                disabled={isNoShowSubmitting || !noShowUnreachableChecked}
+                onClick={() => void handleConfirmNoShow()}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg cursor-pointer"
+              >
+                {isNoShowSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>Xác nhận không đến</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Rental Extend Modal (POST /api/contracts/{id}/extend) */}
+      {extendTarget && (
+        <div className="fixed inset-0 z-60 bg-slate-900/60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 border border-slate-200 shadow-2xl">
+            <h4 className="font-extrabold text-base text-indigo-800 flex items-center gap-2">
+              <CalendarPlus className="w-5 h-5" />
+              <span>Gia hạn thuê hợp đồng {extendTarget.id}</span>
+            </h4>
+            <p className="text-xs text-slate-600">
+              Hạn trả hiện tại: <strong>{formatDateTime(extendTarget.endDate)}</strong>
+            </p>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Thời gian trả xe mới *
+              </label>
+              <input
+                type="datetime-local"
+                value={extendNewEndDate}
+                onChange={(e) => setExtendNewEndDate(e.target.value)}
+                className="w-full text-xs px-3 py-2 border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={isExtendSubmitting}
+                onClick={() => setExtendTarget(null)}
+                className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                disabled={isExtendSubmitting || !extendNewEndDate}
+                onClick={() => void handleConfirmRentalExtend()}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-lg cursor-pointer"
+              >
+                {isExtendSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>Xác nhận gia hạn</span>
+              </button>
             </div>
           </div>
         </div>

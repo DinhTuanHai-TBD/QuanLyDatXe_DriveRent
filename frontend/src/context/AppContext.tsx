@@ -38,6 +38,7 @@ import {
   createVehicleApi,
   updateVehicleStatusApi,
   createContractApi,
+  extendContractRentalApi,
   handoverContractApi,
   returnContractApi,
   settleContractApi,
@@ -89,6 +90,7 @@ interface AppContextType {
   authSessionVersion: number;
   isBackendConnected: boolean;
   isSyncing: boolean;
+  liveNowMs: number;
   refreshData: () => Promise<void>;
   appMode: AppMode;
   setAppMode: (mode: AppMode) => void;
@@ -190,7 +192,12 @@ interface AppContextType {
   returnVehicle: (contractId: string, record: ReturnRecord) => Promise<boolean>;
   settleContract: (contractId: string, settlement: FinalSettlement) => Promise<boolean>;
   cancelContract: (contractId: string, reason: string) => Promise<boolean>;
-  extendContract: (contractId: string, newEndDate: string, extraUnits: number, extraFee: number) => boolean;
+  extendContract: (
+    contractId: string,
+    newEndDate: string,
+    extraUnits: number,
+    extraFee: number
+  ) => Promise<boolean>;
 
   // Maintenance operations
   addMaintenanceTask: (task: Omit<MaintenanceTask, 'id'>) => MaintenanceTask;
@@ -499,6 +506,61 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isCustomerAuthModalOpen, setIsCustomerAuthModalOpen] = useState(false);
   const [customerAuthTab, setCustomerAuthTab] = useState<'login' | 'register'>('login');
   const [schedulePickupQueueRequestId, setSchedulePickupQueueRequestId] = useState(0);
+  const [liveNowMs, setLiveNowMs] = useState<number>(() => Date.now());
+  const contractsRevisionRef = useRef(0);
+
+  // Tự cập nhật đồng hồ và tải lại hợp đồng + đơn chờ xác nhận cọc nền 1 lần/30 giây khi tab đang hiện (không gia hạn phiên đăng nhập)
+  useEffect(() => {
+    let isMounted = true;
+    let isPolling = false;
+    const pollAdminDataSilently = async () => {
+      if (!isMounted || isPolling || document.visibilityState !== 'visible') return;
+      setLiveNowMs(Date.now());
+      if (appMode !== 'admin' || !isLoggedIn) return;
+      isPolling = true;
+      const pollRevision = contractsRevisionRef.current;
+      try {
+        const latestContracts = await fetchContractsFromApi();
+        if (
+          isMounted &&
+          Array.isArray(latestContracts) &&
+          contractsRevisionRef.current === pollRevision
+        ) {
+          setContracts(latestContracts);
+        }
+      } catch {
+        // Giữ dữ liệu hợp đồng hiện có khi lỗi polling tạm thời
+      }
+
+      try {
+        const latestBookings = await fetchBookingsFromApi();
+        if (isMounted && Array.isArray(latestBookings)) {
+          setOnlineBookings(latestBookings);
+        }
+      } catch {
+        // Giữ dữ liệu đơn đặt xe hiện có khi lỗi polling tạm thời
+      } finally {
+        isPolling = false;
+      }
+    };
+
+    const intervalId = window.setInterval(() => {
+      void pollAdminDataSilently();
+    }, 30000);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void pollAdminDataSilently();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      isMounted = false;
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [appMode, isLoggedIn]);
 
   const openSchedulePickupQueue = useCallback(() => {
     setSchedulePickupQueueRequestId((prev) => prev + 1);
@@ -1879,6 +1941,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     }
 
+    contractsRevisionRef.current += 1;
     setContracts((prev) =>
       prev.map((c) =>
         c.id === contractId
@@ -2059,6 +2122,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     }
 
+    contractsRevisionRef.current += 1;
     setContracts((prev) =>
       prev.map((c) =>
         c.id === contractId
@@ -2086,12 +2150,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return true;
   };
 
-  const extendContract = (
+  const extendContract = async (
     contractId: string,
     newEndDate: string,
     extraUnits: number,
     extraFee: number
-  ): boolean => {
+  ): Promise<boolean> => {
     const contract = contracts.find((c) => c.id === contractId);
     if (!contract) {
       showToast('Không tìm thấy hợp đồng', 'error');
@@ -2105,21 +2169,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return false;
     }
 
+    let updatedFromServer: RentalContract | null = null;
+    if (isBackendConnected) {
+      try {
+        updatedFromServer = await extendContractRentalApi(contractId, newEndDate);
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Không thể lưu gia hạn hợp đồng lên máy chủ. Vui lòng thử lại.';
+        showToast(msg, 'error');
+        return false;
+      }
+    }
+
+    contractsRevisionRef.current += 1;
     setContracts((prev) =>
       prev.map((c) =>
         c.id === contractId
-          ? {
-              ...c,
-              endDate: newEndDate,
-              units: c.units + extraUnits,
-              baseRentalFee: c.baseRentalFee + extraFee,
-              totalServiceFee: c.totalServiceFee + extraFee
-            }
+          ? updatedFromServer
+            ? { ...c, ...updatedFromServer }
+            : {
+                ...c,
+                endDate: newEndDate,
+                units: c.units + extraUnits,
+                baseRentalFee: c.baseRentalFee + extraFee,
+                totalServiceFee: c.totalServiceFee + extraFee
+              }
           : c
       )
     );
 
-    showToast(`Đã gia hạn hợp đồng ${contractId} đến ${new Date(newEndDate).toLocaleString('vi-VN')}`, 'success');
+    const displayEnd = updatedFromServer?.endDate || newEndDate;
+    showToast(`Đã gia hạn hợp đồng ${contractId} đến ${new Date(displayEnd).toLocaleString('vi-VN')}`, 'success');
     addLog('Gia hạn hợp đồng', `Gia hạn ${contractId} thêm ${extraUnits} đơn vị (Phí thêm: ${extraFee.toLocaleString('vi-VN')} đ)`, 'contract');
     return true;
   };
@@ -2275,6 +2357,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         customerAuthTab,
         setCustomerAuthTab,
         openCustomerAuthModal,
+        liveNowMs,
         schedulePickupQueueRequestId,
         openSchedulePickupQueue,
         consumeSchedulePickupQueueRequest,
