@@ -70,6 +70,42 @@ function parseIsoMs(value?: string): number | null {
   return Number.isNaN(ms) ? null : ms;
 }
 
+/**
+ * Kiểm tra hợp đồng có được phép bàn giao xe hay không:
+ * Chỉ cho phép khi ở trạng thái Confirmed, chưa quá hạn nhận xe (overdue_pickup) và chưa đến endDate.
+ */
+export function canHandoverContract(
+  contract: Pick<
+    RentalContract,
+    'status' | 'startDate' | 'endDate' | 'warningAt' | 'noShowAt' | 'extensionMinutes' | 'noShow'
+  >,
+  nowMs: number = Date.now()
+): boolean {
+  if (contract.status !== 'confirmed') return false;
+  const endMs = parseIsoMs(contract.endDate);
+  if (endMs !== null && nowMs >= endMs) return false;
+  const display = getContractDisplayStatus(contract, nowMs);
+  return display.key !== 'overdue_pickup';
+}
+
+/**
+ * Kiểm tra hợp đồng có được phép gia hạn chờ nhận xe hay không:
+ * Chỉ cho phép khi đang trễ/quá hạn nhận và chưa hết thời gian thuê (endDate).
+ */
+export function canExtendPickupWait(
+  contract: Pick<
+    RentalContract,
+    'status' | 'startDate' | 'endDate' | 'warningAt' | 'noShowAt' | 'extensionMinutes' | 'noShow'
+  >,
+  nowMs: number = Date.now()
+): boolean {
+  if (contract.status !== 'confirmed') return false;
+  const endMs = parseIsoMs(contract.endDate);
+  if (endMs !== null && nowMs >= endMs) return false;
+  const display = getContractDisplayStatus(contract, nowMs);
+  return display.key === 'late_pickup' || display.key === 'overdue_pickup';
+}
+
 export function getContractDisplayStatus(
   contract: Pick<
     RentalContract,

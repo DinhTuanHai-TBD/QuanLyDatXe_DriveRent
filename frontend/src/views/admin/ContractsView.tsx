@@ -30,7 +30,9 @@ import {
 import {
   CONTRACT_DISPLAY_STATUS_OPTIONS,
   ContractDisplayStatusKey,
-  getContractDisplayStatus
+  getContractDisplayStatus,
+  canHandoverContract,
+  canExtendPickupWait
 } from '../../utils/contractDisplayStatus';
 
 export const ContractsView: React.FC = () => {
@@ -347,7 +349,7 @@ export const ContractsView: React.FC = () => {
                     {/* Actions */}
                     <td className="py-3 px-4 text-right">
                       <div className="flex flex-wrap items-center justify-end gap-1.5">
-                        {display.key === 'awaiting_pickup' && (
+                        {display.key === 'awaiting_pickup' && canHandoverContract(c, liveNowMs) && (
                           <button
                             type="button"
                             onClick={() => {
@@ -371,15 +373,17 @@ export const ContractsView: React.FC = () => {
                                 <span>Gọi</span>
                               </a>
                             )}
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => void handleExtendPickupWait(c)}
-                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-md cursor-pointer disabled:opacity-50"
-                            >
-                              {isBusy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Clock className="w-3 h-3" />}
-                              <span>Gia hạn chờ</span>
-                            </button>
+                            {canExtendPickupWait(c, liveNowMs) && (
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => void handleExtendPickupWait(c)}
+                                className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-md cursor-pointer disabled:opacity-50"
+                              >
+                                {isBusy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Clock className="w-3 h-3" />}
+                                <span>Gia hạn chờ</span>
+                              </button>
+                            )}
                           </>
                         )}
 
@@ -487,15 +491,15 @@ export const ContractsView: React.FC = () => {
 
       {/* Contract Detail Modal with Actions */}
       {selectedContract && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto border border-slate-200 shadow-2xl animate-in fade-in zoom-in-95 flex flex-col">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[92vh] overflow-hidden border border-slate-200 shadow-2xl animate-in fade-in zoom-in-95 flex flex-col">
             {/* Header */}
-            <div className="p-5 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
-              <div className="flex items-center gap-3">
-                <span className="font-mono font-bold text-xs bg-sky-50 text-sky-700 px-2.5 py-1 rounded-md border border-sky-200">
+            <div className="shrink-0 p-4 sm:p-5 border-b border-slate-100 flex items-start sm:items-center justify-between gap-2 bg-white">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <span className="font-mono font-bold text-xs bg-sky-50 text-sky-700 px-2.5 py-1 rounded-md border border-sky-200 shrink-0">
                   {selectedContract.id}
                 </span>
-                <h3 className="text-lg font-extrabold text-slate-900">Chi tiết hợp đồng cho thuê</h3>
+                <h3 className="text-base sm:text-lg font-extrabold text-slate-900">Chi tiết hợp đồng cho thuê</h3>
                 {(() => {
                   const b = getContractDisplayStatus(selectedContract, liveNowMs);
                   return (
@@ -514,14 +518,14 @@ export const ContractsView: React.FC = () => {
               </div>
               <button
                 onClick={() => setSelectedContractId(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Content */}
-            <div className="p-6 space-y-6 text-xs flex-1">
+            <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 text-xs">
               {/* Vehicle & Customer Summary */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Vehicle */}
@@ -711,8 +715,8 @@ export const ContractsView: React.FC = () => {
             </div>
 
             {/* Actions Bar Depending on Status (Requirement!) */}
-            <div className="p-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50 sticky bottom-0">
-              <div className="flex items-center gap-2">
+            <div className="shrink-0 p-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+              <div className="flex flex-wrap items-center gap-2">
                 {/* Print button always available */}
                 <button
                   onClick={() => setIsPrintContractOpen(true)}
@@ -739,7 +743,7 @@ export const ContractsView: React.FC = () => {
                   const selectedDisplay = getContractDisplayStatus(selectedContract, liveNowMs);
                   return (
                     <>
-                      {(selectedDisplay.key === 'late_pickup' || selectedDisplay.key === 'overdue_pickup') && (
+                      {canExtendPickupWait(selectedContract, liveNowMs) && (
                         <button
                           type="button"
                           disabled={actionBusyId === selectedContract.id}
@@ -767,8 +771,8 @@ export const ContractsView: React.FC = () => {
                   );
                 })()}
 
-                {/* Status: Confirmed -> Giao xe */}
-                {selectedContract.status === 'confirmed' && (
+                {/* Status: Confirmed -> Giao xe (chặn khi quá hạn nhận hoặc đã đến endDate) */}
+                {canHandoverContract(selectedContract, liveNowMs) && (
                   <button
                     onClick={() => {
                       setActiveContractForAction(selectedContract);

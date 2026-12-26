@@ -28,7 +28,7 @@ import {
   formatTimeOnly,
   getVehicleStatusBadge
 } from '../../utils/formatters';
-import { getContractDisplayStatus } from '../../utils/contractDisplayStatus';
+import { getContractDisplayStatus, canHandoverContract } from '../../utils/contractDisplayStatus';
 
 export const DashboardView: React.FC = () => {
   const {
@@ -488,15 +488,17 @@ export const DashboardView: React.FC = () => {
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => {
-                            setActiveContractForAction(c);
-                            setIsHandoverModalOpen(true);
-                          }}
-                          className="px-3.5 py-1.5 text-xs font-bold rounded-xl bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white shadow-sm shadow-orange-500/20 transition-all cursor-pointer"
-                        >
-                          Bàn giao xe
-                        </button>
+                        {canHandoverContract(c, liveNowMs) && (
+                          <button
+                            onClick={() => {
+                              setActiveContractForAction(c);
+                              setIsHandoverModalOpen(true);
+                            }}
+                            className="px-3.5 py-1.5 text-xs font-bold rounded-xl bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white shadow-sm shadow-orange-500/20 transition-all cursor-pointer"
+                          >
+                            Bàn giao xe
+                          </button>
+                        )}
                         <button
                           onClick={() => {
                             setSelectedContractId(c.id);

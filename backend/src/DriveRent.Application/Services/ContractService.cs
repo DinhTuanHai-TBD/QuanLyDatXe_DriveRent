@@ -193,9 +193,16 @@ public class ContractService : IContractService
         var contract = await _context.RentalContracts.FirstOrDefaultAsync(c => c.Id == contractId)
             ?? throw new ArgumentException("Hợp đồng không tồn tại");
 
-        // Không cho thao tác từ màn hình cũ khôi phục hợp đồng khách không đến.
-        if (contract.Status == ContractStatus.Cancelled)
-            throw new ArgumentException("Hợp đồng đã hủy.");
+        if (contract.Status != ContractStatus.Confirmed)
+            throw new ArgumentException("Chỉ có thể giao xe cho hợp đồng đã xác nhận và chưa bàn giao.");
+
+        // Đối chiếu giờ máy chủ với hạn đã cộng gia hạn, kể cả khi biểu mẫu mở từ trước.
+        await PopulatePickupDeadlinesAsync([contract]);
+        var now = DateTime.UtcNow;
+        if (now >= EnsureUtc(contract.EndDate))
+            throw new ArgumentException("Đã hết thời gian thuê. Không thể bàn giao xe.");
+        if (contract.NoShowAt is not DateTime deadline || now >= EnsureUtc(deadline))
+            throw new ArgumentException("Đã quá hạn nhận xe. Không thể bàn giao xe.");
 
         var vehicle = await _context.Vehicles.FirstOrDefaultAsync(v => v.Id == contract.VehicleId)
             ?? throw new ArgumentException("Phương tiện không tồn tại");

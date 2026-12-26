@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { formatDateTime, formatDate, formatVND } from '../../utils/formatters';
 import { uploadImageToStorageApi } from '../../services/api';
+import { canHandoverContract } from '../../utils/contractDisplayStatus';
 
 export const HandoverReturnModal: React.FC = () => {
   const {
@@ -28,12 +29,14 @@ export const HandoverReturnModal: React.FC = () => {
     setIsReturnModalOpen,
     activeContractForAction,
     setActiveContractForAction,
+    contracts,
     vehicles,
     customers,
     handoverVehicle,
     returnVehicle,
     setIsSettlementModalOpen,
     currentUser,
+    liveNowMs,
     showToast
   } = useApp();
 
@@ -77,6 +80,9 @@ export const HandoverReturnModal: React.FC = () => {
 
   const contract = activeContractForAction;
   if (!contract) return null;
+
+  const liveContract = contracts.find((c) => c.id === contract.id) || contract;
+  const isHandoverAllowed = canHandoverContract(liveContract, liveNowMs);
 
   const vehicle = vehicles.find((v) => v.id === contract.vehicleId);
   const customer = customers.find((c) => c.id === contract.customerId);
@@ -130,6 +136,10 @@ export const HandoverReturnModal: React.FC = () => {
   // Submit Handover
   const handleSubmitHandover = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canHandoverContract(liveContract, Date.now())) {
+      showToast('Hợp đồng đã quá hạn nhận xe hoặc đã hết thời gian thuê, không thể bàn giao xe.', 'error');
+      return;
+    }
     if (handoverOdo <= 0) {
       showToast('Vui lòng nhập số km lúc bàn giao xe', 'error');
       return;
@@ -373,6 +383,15 @@ export const HandoverReturnModal: React.FC = () => {
               </div>
             </div>
 
+            {!isHandoverAllowed && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>
+                  Hợp đồng đã quá hạn nhận xe hoặc đã hết thời gian thuê, không thể bàn giao xe.
+                </span>
+              </div>
+            )}
+
             {/* Submit */}
             <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
               <button
@@ -384,8 +403,8 @@ export const HandoverReturnModal: React.FC = () => {
               </button>
               <button
                 type="submit"
-                disabled={uploadingHandoverPhoto}
-                className="px-5 py-2.5 text-xs font-bold text-white bg-orange-500 hover:bg-orange-600 active:bg-orange-700 disabled:opacity-60 rounded-xl shadow-sm shadow-orange-500/20 flex items-center gap-2 transition-all cursor-pointer"
+                disabled={uploadingHandoverPhoto || !isHandoverAllowed}
+                className="px-5 py-2.5 text-xs font-bold text-white bg-orange-500 hover:bg-orange-600 active:bg-orange-700 disabled:opacity-60 disabled:cursor-not-allowed rounded-xl shadow-sm shadow-orange-500/20 flex items-center gap-2 transition-all cursor-pointer"
               >
                 <Check className="w-4 h-4" />
                 <span>Xác nhận bàn giao xe</span>
